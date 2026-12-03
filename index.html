@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>姑苏柴影 · 作品集</title>
+  <style>
+    :root {
+      --bg-deep: #14110f;
+      --bg-card: #1f1915;
+      --bg-card-hover: #29211b;
+      --border: rgba(232, 198, 146, 0.22);
+      --border-hover: rgba(242, 198, 128, 0.55);
+      --paper: #f3e8d2;
+      --muted: #b5a38c;
+      --amber: #e6a85c;
+      --cinnabar: #b83b2a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(230, 168, 92, 0.14), transparent 55%),
+        linear-gradient(180deg, #171310 0%, #100d0b 100%);
+      color: var(--paper);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+                   "Microsoft YaHei", "Noto Serif SC", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: max(40px, env(safe-area-inset-top) + 28px) 20px max(48px, env(safe-area-inset-bottom) + 32px);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .seal {
+      display: inline-block;
+      padding: 3px 10px;
+      border: 1px solid rgba(184, 59, 42, 0.75);
+      border-radius: 4px;
+      color: #e4715f;
+      font-size: 12px;
+      letter-spacing: 0.25em;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(26px, 6vw, 36px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--paper);
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(160deg, var(--bg-card) 0%, #181310 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 22px 20px;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 85% 15%, rgba(230, 168, 92, 0.14), transparent 60%);
+      pointer-events: none;
+    }
+
+    .card:hover, .card:active {
+      transform: translateY(-2px);
+      border-color: var(--border-hover);
+      background: linear-gradient(160deg, var(--bg-card-hover) 0%, #1c1612 100%);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .tag {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      background: rgba(230, 168, 92, 0.12);
+      border: 1px solid rgba(230, 168, 92, 0.25);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+      color: var(--paper);
+    }
+
+    .card p {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .enter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid rgba(232, 198, 146, 0.12);
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+    }
+
+    .arrow {
+      transition: transform 0.2s ease;
+    }
+
+    .card:hover .arrow {
+      transform: translateX(4px);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="seal">交互动画</div>
+      <h1>姑苏柴影</h1>
+      <p class="subtitle">点击卡片即可在手机或电脑浏览器直接体验</p>
+    </header>
+
+    <section class="grid" aria-label="作品列表">
+      <a class="card" href="./shiba-shadow-theater/">
+        <div>
+          <span class="tag">2.5D 传统皮影 · 连贯长卷</span>
+          <h2>柴影戏窗</h2>
+          <p>姑苏五景无缝长卷（虎丘秋韵、枫桥夜泊、拙政荷风、平江水巷、姑苏新韵），支持昼夜切换、灯暗换幕与推镜赏影。</p>
+        </div>
+        <div class="enter">
+          <span>进入戏窗</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+
+      <a class="card" href="./shiba-shadowplay/">
+        <div>
+          <span class="tag">3D 立体书 · 虎丘金秋</span>
+          <h2>柴影山行</h2>
+          <p>金秋虎丘 3D 纸雕立体场景，随柴犬漫步银杏枫林与古塔之间，自由切换视角与日夜光影。</p>
+        </div>
+        <div class="enter">
+          <span>进入山行</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+    </section>
+  </main>
+</body>
+</html>

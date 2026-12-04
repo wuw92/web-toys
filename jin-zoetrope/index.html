@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>晋灯走马 · 山西古建光学走马灯</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0d0b0a;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "PingFang SC", "Microsoft YaHei", serif;
+    color: #e8d5b0;
+  }
+  #stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  #stage.dragging {
+    cursor: grabbing;
+  }
+
+  /* 顶部短暂浮现的朱砂印章卷名 */
+  #reel-banner {
+    position: fixed;
+    top: 26px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px 8px 14px;
+    background: rgba(18, 13, 11, 0.72);
+    border: 1px solid rgba(196, 148, 78, 0.42);
+    border-radius: 3px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 0 12px rgba(212, 152, 68, 0.08);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 20;
+  }
+  #reel-banner.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .seal-chop {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: #a82e20;
+    color: #f6e7cf;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 2px;
+    border: 1px solid rgba(240, 178, 136, 0.45);
+    box-shadow: inset 0 0 4px rgba(60, 8, 4, 0.55);
+    letter-spacing: 0;
+    line-height: 1;
+  }
+  .banner-title {
+    font-size: 19px;
+    letter-spacing: 0.24em;
+    color: #f0dcb8;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+    padding-left: 2px;
+  }
+  .banner-sub {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: rgba(218, 184, 126, 0.72);
+    border-left: 1px solid rgba(196, 148, 78, 0.32);
+    padding-left: 10px;
+  }
+
+  /* 右下角极简 4 钮 */
+  #controls {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    display: flex;
+    gap: 8px;
+    z-index: 30;
+  }
+  .ctrl-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(20, 15, 12, 0.64);
+    border: 1px solid rgba(188, 142, 74, 0.45);
+    color: #e4cfa6;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    padding: 7px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.12s;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    outline: none;
+  }
+  .ctrl-btn:hover {
+    background: rgba(38, 27, 19, 0.82);
+    border-color: rgba(224, 176, 98, 0.78);
+    color: #fff0d0;
+  }
+  .ctrl-btn:active {
+    transform: translateY(1px);
+  }
+  .ctrl-btn.active {
+    background: rgba(118, 72, 26, 0.56);
+    border-color: rgba(232, 180, 92, 0.85);
+    color: #ffefc8;
+    box-shadow: 0 0 12px rgba(224, 156, 56, 0.24), inset 0 0 8px rgba(242, 186, 88, 0.14);
+  }
+
+  @media (max-width: 600px) {
+    #reel-banner {
+      top: 18px;
+      padding: 6px 14px 6px 10px;
+      gap: 8px;
+    }
+    .banner-title {
+      font-size: 16px;
+      letter-spacing: 0.2em;
+    }
+    .banner-sub {
+      display: none;
+    }
+    #controls {
+      right: 12px;
+      bottom: 14px;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      font-size: 12px;
+      padding: 7px 10px;
+      letter-spacing: 0.08em;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="晋灯走马 复古光学走马灯"></canvas>
+
+<div id="reel-banner" role="status" aria-live="polite">
+  <span class="seal-chop">晋</span>
+  <span class="banner-title" id="banner-title">云冈飞天</span>
+  <span class="banner-sub" id="banner-sub">大同石窟伎乐</span>
+</div>
+
+<div id="controls" role="toolbar" aria-label="走马灯控制">
+  <button class="ctrl-btn" id="btn-reel" type="button" title="切换山西古建画卷">换卷</button>
+  <button class="ctrl-btn active" id="btn-spin" type="button" title="切换恒速自动旋转或手动搓动">常转</button>
+  <button class="ctrl-btn active" id="btn-proj" type="button" title="切换墙面光学投影或纯筒赏影">投影</button>
+  <button class="ctrl-btn" id="btn-audio" type="button" title="开启或关闭棘轮与古韵乐音">乐音</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const NUM_FRAMES = 12;
+  const NUM_SLITS = 12;
+  const NUM_RATCHET = 24;
+  const AUTO_OMEGA = 2.85; // rad/s (> 2.2 rad/s POV threshold)
+  const MAX_OMEGA = 10.5;
+  const FRICTION = 0.56;
+
+  const REELS = [
+    { id: 'yungang', name: '云冈飞天', sub: '大同石窟伎乐' },
+    { id: 'yingxian', name: '应县木塔', sub: '朔州释迦古塔' },
+    { id: 'pingyao', name: '平遥夜巡', sub: '古城更夫打更' }
+  ];
+
+  // =========================================================================
+  // 1. DOM & State
+  // =========================================================================
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const bannerEl = document.getElementById('reel-banner');
+  const bannerTitleEl = document.getElementById('banner-title');
+  const bannerSubEl = document.getElementById('banner-sub');
+  const btnReel = document.getElementById('btn-reel');
+  const btnSpin = document.getElementById('btn-spin');
+  const btnProj = document.getElementById('btn-proj');
+  const btnAudio = document.getElementById('btn-audio');
+
+  const state = {
+    w: window.innerWidth,
+    h: window.innerHeight,
+    dpr: 1,
+    isMobile: window.innerWidth <= 640,
+
+    // Layout geometry (computed on resize)
+    cx: 0,
+    cy: 0,
+    R: 150,
+    H: 185,
+    ry: 34,
+    tableY: 0,
+
+    // Optical & mechanical kinematics
+    theta: 0.35,          // drum rotation angle (rad)
+    omega: AUTO_OMEGA,    // angular velocity (rad/s)
+    fanAngle: 0,          // top brass pinwheel angle
+    autoSpin: true,
+    projectionOn: true,
+    projAlpha: 1,         // smooth lerp for wall projection
+    audioOn: false,
+
+    // Reel & transition
+    reelIdx: 0,
+    nextReelIdx: -1,
+    fadePhase: 0,         // 0: idle, 1: dimming, 2: brightening
+    fadeTimer: 0,
+    lampDim: 1,           // 1 = full brightness, drops to 0.35 during switch
+
+    // Pointer interaction
+    dragging: false,
+    lastX: 0,
+    lastTime: 0,
+    velSamples: [],
+
+    // Ratchet audio tracker
+    lastRatchetIdx: 0,
+
+    // Time & ambient
+    t: 0,
+    flicker: 0,
+    dust: []
+  };
+
+  // Expose minimal read-only state hook for verification
+  window.__JIN_ZOETROPE__ = {
+    getState: () => ({
+      reel: REELS[state.reelIdx].id,
+      reelName: REELS[state.reelIdx].name,
+      omega: state.omega,
+      theta: state.theta,
+      autoSpin: state.autoSpin,
+      projectionOn: state.projectionOn,
+      audioOn: state.audioOn
+    })
+  };
+
+  // =========================================================================
+  // 2. Banner Toast (2.2s Cinnabar Seal Title)
+  // =========================================================================
+  let bannerTimer = null;
+  function showBanner(idx) {
+    const r = REELS[idx];
+    bannerTitleEl.textContent = r.name;
+    bannerSubEl.textContent = r.sub;
+    bannerEl.classList.add('visible');
+    if (bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => {
+      bannerEl.classList.remove('visible');
+    }, 2200);
+  }
+
+  // =========================================================================
+  // 3. Pre-baked Offscreen Assets (Zero per-frame radial gradients!)
+  // =========================================================================
+  const assets = {
+    bg: document.createElement('canvas'),
+    candleGlow: document.createElement('canvas'),
+    wallGlow: document.createElement('canvas'),
+    tableGlow: document.createElement('canvas'),
+    brassHoriz: document.createElement('canvas'),
+    drumHoriz: document.createElement('canvas'),
+    reels: [] // { strip: canvas, proj: canvas }
+  };
+
+  function makeGlowSprite(target, size, stops) {
+    target.width = size;
+    target.height = size;
+    const g = target.getContext('2d');
+    const half = size * 0.5;
+    const grad = g.createRadialGradient(half, half, 0, half, half, half);
+    for (let i = 0; i < stops.length; i++) {
+      grad.addColorStop(stops[i][0], stops[i][1]);
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+  }
+
+  function bakeStaticSprites() {
+    // Warm amber candle radial glow
+    makeGlowSprite(assets.candleGlow, 256, [
+      [0.0, 'rgba(255, 240, 195, 0.92)'],
+      [0.18, 'rgba(255, 192, 92, 0.65)'],
+      [0.48, 'rgba(224, 128, 38, 0.25)'],
+      [0.8, 'rgba(160, 72, 16, 0.06)'],
+      [1.0, 'rgba(120, 48, 8, 0)']
+    ]);
+
+    // Wall projection halo light
+    makeGlowSprite(assets.wallGlow, 512, [
+      [0.0, 'rgba(255, 206, 118, 0.42)'],
+      [0.32, 'rgba(232, 154, 58, 0.28)'],
+      [0.64, 'rgba(166, 92, 28, 0.11)'],
+      [0.88, 'rgba(92, 42, 12, 0.03)'],
+      [1.0, 'rgba(40, 18, 6, 0)']
+    ]);
+
+    // Table reflection warm amber sheen
+    makeGlowSprite(assets.tableGlow, 256, [
+      [0.0, 'rgba(246, 174, 76, 0.34)'],
+      [0.45, 'rgba(198, 118, 36, 0.16)'],
+      [0.8, 'rgba(120, 62, 18, 0.04)'],
+      [1.0, 'rgba(60, 28, 8, 0)']
+    ]);
+
+    // Brushed antique brass horizontal gradient (for fast cylinder shading)
+    assets.brassHoriz.width = 256;
+    assets.brassHoriz.height = 8;
+    const bg = assets.brassHoriz.getContext('2d');
+    const bGrad = bg.createLinearGradient(0, 0, 256, 0);
+    bGrad.addColorStop(0.00, '#3e2912');
+    bGrad.addColorStop(0.14, '#7a5425');
+    bGrad.addColorStop(0.28, '#c89b52');
+    bGrad.addColorStop(0.42, '#f0cc7c');
+    bGrad.addColorStop(0.55, '#b6843c');
+    bGrad.addColorStop(0.72, '#8b6028');
+    bGrad.addColorStop(0.86, '#5c3c18');
+    bGrad.addColorStop(1.00, '#2e1d0c');
+    bg.fillStyle = bGrad;
+    bg.fillRect(0, 0, 256, 8);
+
+    // Deep rosewood / blackened iron drum outer gradient
+    assets.drumHoriz.width = 256;
+    assets.drumHoriz.height = 8;
+    const dg = assets.drumHoriz.getContext('2d');
+    const dGrad = dg.createLinearGradient(0, 0, 256, 0);
+    dGrad.addColorStop(0.00, '#0f0a09');
+    dGrad.addColorStop(0.16, '#231613');
+    dGrad.addColorStop(0.35, '#35221c');
+    dGrad.addColorStop(0.50, '#261814');
+    dGrad.addColorStop(0.75, '#19100d');
+    dGrad.addColorStop(1.00, '#0b0706');
+    dg.fillStyle = dGrad;
+    dg.fillRect(0, 0, 256, 8);
+  }
+
+  // =========================================================================
+  // 4. Pre-baked Background: Shanxi Grey Brick Wall & Dark Walnut Table
+  // =========================================================================
+  function bakeBackground() {
+    const W = Math.round(state.w * state.dpr);
+    const H = Math.round(state.h * state.dpr);
+    assets.bg.width = W;
+    assets.bg.height = H;
+    const g = assets.bg.getContext('2d');
+    g.save();
+    g.scale(state.dpr, state.dpr);
+
+    const w = state.w;
+    const h = state.h;
+    const tableY = state.tableY;
+
+    // 1. Base grey-charcoal brick wall gradient
+    const wallGrad = g.createLinearGradient(0, 0, 0, tableY);
+    wallGrad.addColorStop(0, '#131315');
+    wallGrad.addColorStop(0.48, '#1e1d1e');
+    wallGrad.addColorStop(1, '#151415');
+    g.fillStyle = wallGrad;
+    g.fillRect(0, 0, w, tableY + 2);
+
+    // 2. Traditional Shanxi staggered grey bricks (青灰砖)
+    const brickH = state.isMobile ? 22 : 28;
+    const brickW = state.isMobile ? 54 : 68;
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let row = 0, y = 0; y < tableY; row++, y += brickH) {
+      const offset = (row % 2) * (brickW * 0.5);
+      for (let x = -offset; x < w; x += brickW) {
+        const shade = Math.floor(24 + rand() * 14);
+        const warm = Math.floor(rand() * 5);
+        g.fillStyle = `rgb(${shade + warm}, ${shade + Math.floor(warm * 0.6)}, ${shade + 2})`;
+        g.fillRect(x + 1.5, y + 1.5, brickW - 3, brickH - 3);
+
+        // Subtle brick bevel highlight
+        g.fillStyle = 'rgba(255,244,225,0.025)';
+        g.fillRect(x + 1.5, y + 1.5, brickW - 3, 1.5);
+        // Subtle mortar shadow
+        g.fillStyle = 'rgba(0,0,0,0.22)';
+        g.fillRect(x + 1.5, y + brickH - 2.5, brickW - 3, 1.5);
+      }
+    }
+
+    // Subtle wooden courtyard beam shadow across very top
+    const beamGrad = g.createLinearGradient(0, 0, 0, 44);
+    beamGrad.addColorStop(0, 'rgba(6, 5, 5, 0.78)');
+    beamGrad.addColorStop(1, 'rgba(6, 5, 5, 0)');
+    g.fillStyle = beamGrad;
+    g.fillRect(0, 0, w, 44);
+
+    // Wall-to-table baseboard molding (深木踢脚线)
+    g.fillStyle = '#120d0a';
+    g.fillRect(0, tableY - 6, w, 8);
+    g.fillStyle = 'rgba(180, 134, 78, 0.12)';
+    g.fillRect(0, tableY - 6, w, 1);
+
+    // 3. Deep Walnut Desk / Altar Table (深胡桃木案几)
+    const tblGrad = g.createLinearGradient(0, tableY, 0, h);
+    tblGrad.addColorStop(0.00, '#2a1a12');
+    tblGrad.addColorStop(0.06, '#362116');
+    tblGrad.addColorStop(0.45, '#24150e');
+    tblGrad.addColorStop(0.84, '#160c08');
+    tblGrad.addColorStop(1.00, '#0d0705');
+    g.fillStyle = tblGrad;
+    g.fillRect(0, tableY, w, h - tableY);
+
+    // Table bevel edge highlight
+    g.fillStyle = 'rgba(220, 166, 98, 0.18)';
+    g.fillRect(0, tableY, w, 1.5);
+
+    // Organic walnut wood grain lines
+    g.lineWidth = 1;
+    for (let i = 0; i < 42; i++) {
+      const gy = tableY + 4 + rand() * (h - tableY - 8);
+      const alpha = 0.04 + rand() * 0.08;
+      g.strokeStyle = rand() > 0.45
+        ? `rgba(10, 5, 2, ${alpha})`
+        : `rgba(128, 76, 38, ${alpha * 0.8})`;
+      g.beginPath();
+      g.moveTo(0, gy);
+      const wave = 1.5 + rand() * 3.5;
+      g.bezierCurveTo(w * 0.33, gy + wave, w * 0.66, gy - wave, w, gy + (rand() - 0.5) * 3);
+      g.stroke();
+    }
+
+    // Deep room vignette so focus stays on the glowing zoetrope
+    const vig = g.createRadialGradient(
+      state.cx, state.cy - state.H * 0.1, state.R * 0.55,
+      state.cx, state.cy, Math.max(w, h) * 0.78
+    );
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.62, 'rgba(5,4,4,0.28)');
+    vig.addColorStop(1, 'rgba(4,3,3,0.78)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, w, h);
+
+    g.restore();
+  }
+
+  // =========================================================================
+  // 5. Hand-Crafted 12-Frame Vector Reels (Pre-baked High-Res Sprite Strips)
+  // =========================================================================
+  const FRAME_W = 220;
+  const FRAME_H = 240;
+  const STRIP_W = FRAME_W * NUM_FRAMES; // 2640
+  const STRIP_H = FRAME_H;
+
+  function drawMulberryPaperBase(g, w, h) {
+    // Warm translucent handmade mulberry paper (桑皮纸)
+    const paperGrad = g.createLinearGradient(0, 0, 0, h);
+    paperGrad.addColorStop(0.0, '#dec18a');
+    paperGrad.addColorStop(0.18, '#f1d9a8');
+    paperGrad.addColorStop(0.5, '#f6e2b6');
+    paperGrad.addColorStop(0.82, '#ecd19c');
+    paperGrad.addColorStop(1.0, '#d2b278');
+    g.fillStyle = paperGrad;
+    g.fillRect(0, 0, w, h);
+
+    // Organic mulberry fibers
+    let s = 4099;
+    const rnd = () => { s = (s * 48271) % 2147483647; return (s - 1) / 2147483646; };
+    g.lineWidth = 0.8;
+    for (let i = 0; i < 650; i++) {
+      const x = rnd() * w;
+      const y = rnd() * h;
+      const len = 8 + rnd() * 22;
+      const ang = rnd() * TAU;
+      g.strokeStyle = rnd() > 0.5
+        ? 'rgba(150, 108, 54, 0.14)'
+        : 'rgba(255, 248, 224, 0.22)';
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(
+        x + Math.cos(ang + 0.3) * len * 0.5,
+        y + Math.sin(ang + 0.3) * len * 0.5,
+        x + Math.cos(ang) * len,
+        y + Math.sin(ang) * len
+      );
+      g.stroke();
+    }
+
+    // Traditional top & bottom fine border lines
+    g.strokeStyle = 'rgba(116, 68, 28, 0.42)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(0, 10); g.lineTo(w, 10);
+    g.moveTo(0, h - 10); g.lineTo(w, h - 10);
+    g.stroke();
+
+    // Subtle frame dividers (visible when still or turning slowly)
+    g.strokeStyle = 'rgba(116, 72, 34, 0.26)';
+    g.lineWidth = 1.5;
+    for (let f = 0; f < NUM_FRAMES; f++) {
+      const fx = f * FRAME_W;
+      g.beginPath();
+      g.moveTo(fx + 0.5, 10);
+      g.lineTo(fx + 0.5, h - 10);
+      g.stroke();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // REEL 1: 云冈飞天 (Yungang Grottoes Flying Apsaras)
+  // Ink silhouette + malachite green (石绿), cinnabar (朱砂), gold-leaf (贴金)
+  // -------------------------------------------------------------------------
+  function drawYungangFrame(g, ox, f, isSilhouette) {
+    const t = f / NUM_FRAMES;
+    const phase = t * TAU;
+    const cx = ox + FRAME_W * 0.5;
+    const cy = FRAME_H * 0.52;
+
+    const INK = isSilhouette ? '#1b0d06' : '#1b1411';
+    const GREEN = isSilhouette ? '#1b0d06' : '#2c7862';
+    const RED = isSilhouette ? '#1b0d06' : '#b83522';
+    const GOLD = isSilhouette ? '#2b1608' : '#d8a642';
+
+    g.save();
+    g.beginPath();
+    g.rect(ox + 1, 10, FRAME_W - 2, FRAME_H - 20);
+    g.clip();
+
+    // Background cave lotus arch & auspicious clouds (subtle)
+    if (!isSilhouette) {
+      g.strokeStyle = 'rgba(130, 82, 36, 0.24)';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.arc(cx, FRAME_H * 0.62, 96, Math.PI * 1.12, Math.PI * 1.88);
+      g.stroke();
+      g.beginPath();
+      g.arc(cx, FRAME_H * 0.62, 88, Math.PI * 1.14, Math.PI * 1.86);
+      g.stroke();
+
+      // Lotus petals along the arch
+      for (let i = -3; i <= 3; i++) {
+        const a = -Math.PI * 0.5 + i * 0.28;
+        const lx = cx + Math.cos(a) * 92;
+        const ly = FRAME_H * 0.62 + Math.sin(a) * 92;
+        g.fillStyle = i % 2 === 0 ? 'rgba(44, 120, 98, 0.22)' : 'rgba(184, 53, 34, 0.18)';
+        g.beginPath();
+        g.ellipse(lx, ly, 7, 4, a + Math.PI * 0.5, 0, TAU);
+        g.fill();
+      }
+    }
+
+    // Scrolling auspicious clouds (祥云)
+    const cloudShift = (t * FRAME_W) % FRAME_W;
+    const drawCloud = (x, y, sc, alpha) => {
+      g.save();
+      g.translate(x, y);
+      g.scale(sc, sc);
+      g.fillStyle = isSilhouette ? 'rgba(27,13,6,0.35)' : `rgba(44, 120, 98, ${alpha})`;
+      g.beginPath();
+      g.moveTo(-26, 6);
+      g.bezierCurveTo(-28, -4, -14, -8, -8, -2);
+      g.bezierCurveTo(-4, -12, 12, -12, 14, -2);
+      g.bezierCurveTo(22, -6, 30, 2, 24, 8);
+      g.bezierCurveTo(10, 10, -14, 10, -26, 6);
+      g.fill();
+      if (!isSilhouette) {
+        g.strokeStyle = 'rgba(216, 166, 66, 0.55)';
+        g.lineWidth = 1;
+        g.stroke();
+      }
+      g.restore();
+    };
+    drawCloud(ox + ((cloudShift + 40) % FRAME_W), 44, 0.72, 0.28);
+    drawCloud(ox + ((cloudShift + 150) % FRAME_W), 198, 0.85, 0.32);
+
+    // Floating apsara body motion (buoyant figure-8 flight)
+    const bobY = Math.sin(phase) * 11;
+    const bobX = Math.cos(phase) * 5;
+    const tilt = Math.sin(phase - 0.5) * 0.08;
+
+    g.save();
+    g.translate(cx + bobX, cy + bobY);
+    g.rotate(tilt);
+
+    // --- Long flowing silk ribbons (长飘带) with traveling wave ---
+    const drawRibbon = (startX, startY, dir, amp, freq, col, width, phaseOff) => {
+      g.strokeStyle = col;
+      g.lineWidth = width;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(startX, startY);
+      const steps = 16;
+      for (let i = 1; i <= steps; i++) {
+        const u = i / steps;
+        const rx = startX + dir * u * 86;
+        const ry = startY - u * 16 + Math.sin(u * freq - phase + phaseOff) * amp * (0.4 + u * 0.9);
+        g.lineTo(rx, ry);
+      }
+      g.stroke();
+    };
+
+    // Back ribbons (malachite green + gold trim)
+    drawRibbon(-10, -8, -1, 14, 4.8, GREEN, 5.2, 0.0);
+    if (!isSilhouette) drawRibbon(-10, -8, -1, 14, 4.8, GOLD, 1.3, 0.0);
+    drawRibbon(8, -14, 1, 12, 4.4, RED, 4.5, 1.4);
+    if (!isSilhouette) drawRibbon(8, -14, 1, 12, 4.4, GOLD, 1.1, 1.4);
+
+    // Lower trailing skirt / flowing dress (飞天长裙)
+    const tailWave = Math.sin(phase - 0.9) * 10;
+    const tailWave2 = Math.cos(phase - 0.6) * 8;
+    g.fillStyle = INK;
+    g.beginPath();
+    g.moveTo(-4, 6);
+    g.bezierCurveTo(-18, 16, -42, 22 + tailWave * 0.5, -66, 12 + tailWave);
+    g.bezierCurveTo(-72, 20 + tailWave, -56, 36 + tailWave2, -32, 34 + tailWave * 0.4);
+    g.bezierCurveTo(-12, 32, 4, 24, 12, 12);
+    g.closePath();
+    g.fill();
+
+    // Dress cinnabar & gold sash accents
+    if (!isSilhouette) {
+      g.fillStyle = RED;
+      g.beginPath();
+      g.moveTo(-6, 10);
+      g.bezierCurveTo(-24, 18, -44, 24 + tailWave * 0.4, -56, 20 + tailWave * 0.8);
+      g.bezierCurveTo(-42, 29 + tailWave * 0.6, -20, 26, 4, 16);
+      g.closePath();
+      g.fill();
+
+      g.strokeStyle = GOLD;
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(-8, 12);
+      g.quadraticCurveTo(-30, 23 + tailWave * 0.4, -58, 16 + tailWave * 0.85);
+      g.stroke();
+    }
+
+    // Graceful arching torso & shoulders
+    g.fillStyle = INK;
+    g.beginPath();
+    g.moveTo(-4, 10);
+    g.bezierCurveTo(-10, -4, -6, -18, 6, -26);
+    g.bezierCurveTo(16, -24, 20, -10, 14, 6);
+    g.bezierCurveTo(10, 14, 2, 15, -4, 10);
+    g.fill();
+
+    // Head & high Tang/Northern Wei chignon (高髻) + halo
+    if (!isSilhouette) {
+      g.strokeStyle = 'rgba(216, 166, 66, 0.72)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.arc(14, -36, 15, 0, TAU);
+      g.stroke();
+    }
+    g.fillStyle = INK;
+    // Head
+    g.beginPath();
+    g.ellipse(14, -35, 8.5, 9.5, -0.15, 0, TAU);
+    g.fill();
+    // High hair bun (飞天高髻)
+    g.beginPath();
+    g.ellipse(10, -45, 5.5, 6.5, -0.4, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.ellipse(16, -46, 4.2, 5.0, 0.25, 0, TAU);
+    g.fill();
+    // Gold hair ornament
+    if (!isSilhouette) {
+      g.fillStyle = GOLD;
+      g.beginPath();
+      g.arc(13, -43, 2.2, 0, TAU);
+      g.fill();
+    }
+
+    // Pipa (琵琶) cradled in arms
+    const strum = Math.sin(phase * 2) * 3.5;
+    g.save();
+    g.translate(22, -12);
+    g.rotate(-0.42 + Math.sin(phase) * 0.05);
+    // Pipa neck
+    g.strokeStyle = isSilhouette ? INK : '#5a2d18';
+    g.lineWidth = 3.2;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(18, -16);
+    g.stroke();
+    // Pipa pear-shaped body
+    g.fillStyle = isSilhouette ? INK : '#8e4522';
+    g.beginPath();
+    g.ellipse(-6, 5, 11, 7.5, -0.65, 0, TAU);
+    g.fill();
+    if (!isSilhouette) {
+      g.strokeStyle = GOLD;
+      g.lineWidth = 1.2;
+      g.stroke();
+      // Strings
+      g.strokeStyle = 'rgba(248, 224, 158, 0.8)';
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(-11, 9); g.lineTo(16, -14);
+      g.stroke();
+    }
+    g.restore();
+
+    // Arms (left holding neck, right strumming)
+    g.strokeStyle = INK;
+    g.lineWidth = 4.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(14, -20);
+    g.quadraticCurveTo(28, -22, 34, -24);
+    g.moveTo(8, -16);
+    g.quadraticCurveTo(12, -4, 19 + strum * 0.4, -7 + strum);
+    g.stroke();
+
+    // Front billowing silk ribbon (wraps gracefully across front)
+    drawRibbon(16, -24, -1, 16, 5.2, RED, 4.2, 2.5);
+    if (!isSilhouette) drawRibbon(16, -24, -1, 16, 5.2, GOLD, 1.1, 2.5);
+    drawRibbon(-2, 16, 1, 13, 4.6, GREEN, 3.8, 0.8);
+
+    g.restore(); // end apsara transform
+
+    // Drifting lotus petals
+    if (!isSilhouette) {
+      for (let p = 0; p < 3; p++) {
+        const pt = (t + p * 0.33) % 1;
+        const px = ox + 32 + ((pt * 175 + p * 41) % 165);
+        const py = 54 + p * 54 + Math.sin(pt * TAU * 2 + p) * 14;
+        g.save();
+        g.translate(px, py);
+        g.rotate(pt * TAU + p);
+        g.fillStyle = p % 2 === 0 ? 'rgba(184, 53, 34, 0.75)' : 'rgba(216, 166, 66, 0.75)';
+        g.beginPath();
+        g.ellipse(0, 0, 4.5, 2.2, 0, 0, TAU);
+        g.fill();
+        g.restore();
+      }
+    }
+
+    g.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // REEL 2: 应县木塔 (Yingxian Wooden Pagoda — 5 stories, 6 eaves, circling swallows)
+  // -------------------------------------------------------------------------
+  function drawYingxianFrame(g, ox, f, isSilhouette) {
+    const t = f / NUM_FRAMES;
+    const phase = t * TAU;
+    const cx = ox + FRAME_W * 0.5;
+    const baseY = FRAME_H - 22;
+
+    const INK = isSilhouette ? '#1b0d06' : '#1b1411';
+    const TIMBER = isSilhouette ? '#1b0d06' : '#5e341c';
+    const PATINA = isSilhouette ? '#1b0d06' : '#336858';
+    const GOLD = isSilhouette ? '#2b1608' : '#dca744';
+
+    g.save();
+    g.beginPath();
+    g.rect(ox + 1, 10, FRAME_W - 2, FRAME_H - 20);
+    g.clip();
+
+    // Helper: draw swallow at (x, y) with flap phase and scale
+    const drawSwallow = (x, y, sc, dir, flapPhase) => {
+      const wing = Math.sin(flapPhase) * 10;
+      g.save();
+      g.translate(x, y);
+      g.scale(sc * dir, sc);
+      g.fillStyle = INK;
+      // Sleek body + forked tail
+      g.beginPath();
+      g.moveTo(8, 0);
+      g.quadraticCurveTo(0, -3, -8, -1);
+      g.lineTo(-15, -4);
+      g.lineTo(-10, 0);
+      g.lineTo(-15, 4);
+      g.lineTo(-8, 2);
+      g.quadraticCurveTo(0, 3, 8, 0);
+      g.fill();
+      // Swept wings
+      g.beginPath();
+      g.moveTo(2, -1);
+      g.quadraticCurveTo(-3, -6 - wing, -11, -3 - wing * 1.15);
+      g.quadraticCurveTo(-4, -2 - wing * 0.4, -3, 0);
+      g.fill();
+      g.beginPath();
+      g.moveTo(1, 0);
+      g.quadraticCurveTo(4, -4 - wing * 0.7, 9, -2 - wing * 0.9);
+      g.quadraticCurveTo(4, 0, 0, 1);
+      g.fill();
+      g.restore();
+    };
+
+    // Drifting clouds behind spire
+    const cShift = (t * FRAME_W) % FRAME_W;
+    g.fillStyle = isSilhouette ? 'rgba(27,13,6,0.25)' : 'rgba(51, 104, 88, 0.22)';
+    const drawWispyCloud = (x, y, w) => {
+      g.beginPath();
+      g.ellipse(x, y, w, 5, 0, 0, TAU);
+      g.ellipse(x + w * 0.45, y - 3, w * 0.65, 4.5, 0, 0, TAU);
+      g.fill();
+    };
+    drawWispyCloud(ox + ((cShift + 20) % (FRAME_W + 40)) - 20, 46, 26);
+    drawWispyCloud(ox + ((cShift + 135) % (FRAME_W + 40)) - 20, 74, 22);
+
+    // Back swallows (passing BEHIND pagoda)
+    const swallows = [
+      { radX: 66, radY: 16, cy: 62, speed: 1, off: 0.0, sc: 0.92 },
+      { radX: 74, radY: 18, cy: 96, speed: 1, off: 2.1, sc: 0.82 },
+      { radX: 56, radY: 14, cy: 48, speed: 1, off: 4.0, sc: 0.72 },
+      { radX: 80, radY: 20, cy: 128, speed: 1, off: 5.1, sc: 0.88 },
+      { radX: 62, radY: 15, cy: 80, speed: 1, off: 1.1, sc: 0.76 }
+    ];
+
+    for (let i = 0; i < swallows.length; i++) {
+      const sw = swallows[i];
+      const ang = phase * sw.speed + sw.off;
+      if (Math.sin(ang) < 0) { // behind tower
+        const sx = cx + Math.cos(ang) * sw.radX;
+        const sy = sw.cy + Math.sin(ang) * sw.radY;
+        const dir = -Math.sin(ang) >= 0 ? 1 : -1;
+        drawSwallow(sx, sy, sw.sc * 0.82, dir, phase * 3 + i * 1.3);
+      }
+    }
+
+    // --- Yingxian Sakyamuni Pagoda (八角五层六檐释迦塔) ---
+    // Stone foundation terrace (须弥座台基)
+    g.fillStyle = INK;
+    g.fillRect(cx - 56, baseY - 12, 112, 12);
+    g.fillRect(cx - 48, baseY - 18, 96, 6);
+    if (!isSilhouette) {
+      g.fillStyle = 'rgba(220, 167, 68, 0.35)';
+      g.fillRect(cx - 56, baseY - 12, 112, 1.5);
+    }
+
+    // 6 Eaves (first floor has double eaves: 底层重檐 + 4 upper floors = 5 stories, 6 eaves)
+    const tiers = [
+      { y: baseY - 18, bodyH: 22, bodyW: 72, eaveW: 96, eaveH: 10 }, // 1st lower eave
+      { y: baseY - 40, bodyH: 18, bodyW: 64, eaveW: 88, eaveH: 9 },  // 1st upper eave (重檐)
+      { y: baseY - 65, bodyH: 22, bodyW: 58, eaveW: 80, eaveH: 9 },  // 2nd story
+      { y: baseY - 92, bodyH: 21, bodyW: 52, eaveW: 72, eaveH: 9 },  // 3rd story
+      { y: baseY - 118, bodyH: 20, bodyW: 46, eaveW: 64, eaveH: 8 }, // 4th story
+      { y: baseY - 143, bodyH: 19, bodyW: 40, eaveW: 58, eaveH: 10 } // 5th story
+    ];
+
+    const bellSway = Math.sin(phase) * 3.8;
+
+    for (let i = 0; i < tiers.length; i++) {
+      const tr = tiers[i];
+      const topY = tr.y - tr.bodyH;
+
+      // Wooden story wall + pillars (木构塔身)
+      g.fillStyle = TIMBER;
+      g.fillRect(cx - tr.bodyW * 0.5, topY, tr.bodyW, tr.bodyH);
+
+      // Octagonal vertical pillar ribs & central doorway/plaque
+      g.fillStyle = INK;
+      g.fillRect(cx - tr.bodyW * 0.5, topY, 3, tr.bodyH);
+      g.fillRect(cx + tr.bodyW * 0.5 - 3, topY, 3, tr.bodyH);
+      g.fillRect(cx - tr.bodyW * 0.22, topY, 2.2, tr.bodyH);
+      g.fillRect(cx + tr.bodyW * 0.22 - 2.2, topY, 2.2, tr.bodyH);
+
+      // Center arched doorway / warm interior glint
+      if (!isSilhouette) {
+        g.fillStyle = 'rgba(240, 174, 72, 0.55)';
+        g.fillRect(cx - 4, topY + tr.bodyH * 0.35, 8, tr.bodyH * 0.55);
+      }
+
+      // Dougong bracket band under eave (斗拱层)
+      g.fillStyle = INK;
+      g.fillRect(cx - tr.bodyW * 0.55, topY - 3, tr.bodyW * 1.1, 4);
+
+      // Upturned flying eave roof (飞檐)
+      const hw = tr.eaveW * 0.5;
+      const eTop = topY - tr.eaveH;
+      g.fillStyle = INK;
+      g.beginPath();
+      g.moveTo(cx - hw - 5, topY - 2);
+      g.quadraticCurveTo(cx - hw * 0.65, topY - 1, cx - tr.bodyW * 0.48, eTop);
+      g.lineTo(cx + tr.bodyW * 0.48, eTop);
+      g.quadraticCurveTo(cx + hw * 0.65, topY - 1, cx + hw + 5, topY - 2);
+      g.quadraticCurveTo(cx + hw * 0.6, topY + 2, cx + tr.bodyW * 0.54, topY + 2);
+      g.lineTo(cx - tr.bodyW * 0.54, topY + 2);
+      g.quadraticCurveTo(cx - hw * 0.6, topY + 2, cx - hw - 5, topY - 2);
+      g.closePath();
+      g.fill();
+
+      // Eave ridge gold highlight
+      if (!isSilhouette) {
+        g.strokeStyle = i % 2 === 0 ? GOLD : PATINA;
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.moveTo(cx - hw - 4, topY - 2);
+        g.quadraticCurveTo(cx - hw * 0.62, topY - 1, cx - tr.bodyW * 0.48, eTop);
+        g.moveTo(cx + hw + 4, topY - 2);
+        g.quadraticCurveTo(cx + hw * 0.62, topY - 1, cx + tr.bodyW * 0.48, eTop);
+        g.stroke();
+      }
+
+      // Swaying bronze wind-bells at eave corners (檐角铜铃)
+      const sway = bellSway * (0.75 + i * 0.08);
+      for (let side = -1; side <= 1; side += 2) {
+        const bx = cx + side * (hw + 2);
+        const by = topY - 1;
+        g.strokeStyle = isSilhouette ? INK : GOLD;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(bx, by);
+        g.lineTo(bx + sway, by + 7);
+        g.stroke();
+        g.fillStyle = isSilhouette ? INK : GOLD;
+        g.beginPath();
+        g.arc(bx + sway, by + 8, 1.8, 0, TAU);
+        g.fill();
+      }
+    }
+
+    // Octagonal pointed roof & tall iron spire (塔顶与塔刹)
+    const roofBaseY = baseY - 168;
+    g.fillStyle = INK;
+    g.beginPath();
+    g.moveTo(cx - 26, roofBaseY);
+    g.quadraticCurveTo(cx - 10, roofBaseY - 8, cx, roofBaseY - 18);
+    g.quadraticCurveTo(cx + 10, roofBaseY - 8, cx + 26, roofBaseY);
+    g.closePath();
+    g.fill();
+
+    // Tall iron spire (相轮塔刹)
+    g.strokeStyle = INK;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(cx, roofBaseY - 15);
+    g.lineTo(cx, roofBaseY - 40);
+    g.stroke();
+    // Spire rings & finial pearl
+    g.fillStyle = isSilhouette ? INK : GOLD;
+    g.beginPath();
+    g.arc(cx, roofBaseY - 41, 2.6, 0, TAU);
+    g.fill();
+    g.fillRect(cx - 5, roofBaseY - 24, 10, 2);
+    g.fillRect(cx - 3.5, roofBaseY - 30, 7, 2);
+
+    // Front swallows (passing IN FRONT of pagoda)
+    for (let i = 0; i < swallows.length; i++) {
+      const sw = swallows[i];
+      const ang = phase * sw.speed + sw.off;
+      if (Math.sin(ang) >= 0) {
+        const sx = cx + Math.cos(ang) * sw.radX;
+        const sy = sw.cy + Math.sin(ang) * sw.radY;
+        const dir = -Math.sin(ang) >= 0 ? 1 : -1;
+        drawSwallow(sx, sy, sw.sc * 1.05, dir, phase * 3 + i * 1.3);
+      }
+    }
+
+    g.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // REEL 3: 平遥夜巡 (Pingyao Ancient City Night Watchman + Lantern + Dog)
+  // -------------------------------------------------------------------------
+  function drawPingyaoFrame(g, ox, f, isSilhouette) {
+    const t = f / NUM_FRAMES;
+    const phase = t * TAU;
+    const cx = ox + FRAME_W * 0.5;
+    const groundY = FRAME_H - 26;
+
+    const INK = isSilhouette ? '#1b0d06' : '#181416';
+    const BRICK = isSilhouette ? '#1b0d06' : '#353844';
+    const RED = isSilhouette ? '#1b0d06' : '#d2341e';
+    const GOLD = isSilhouette ? '#2b1608' : '#f2b844';
+
+    g.save();
+    g.beginPath();
+    g.rect(ox + 1, 10, FRAME_W - 2, FRAME_H - 20);
+    g.clip();
+
+    // --- Background: Pingyao Market Tower (市楼) & Courtyard Roofs ---
+    const bgScroll = (t * FRAME_W) % FRAME_W;
+    const drawCitySilhouette = (baseX) => {
+      // Grey brick courtyard walls
+      g.fillStyle = isSilhouette ? 'rgba(27,13,6,0.36)' : 'rgba(53, 56, 68, 0.45)';
+      g.fillRect(baseX, groundY - 62, FRAME_W, 62);
+
+      // Sloped tiled roofs
+      g.fillStyle = isSilhouette ? 'rgba(27,13,6,0.48)' : 'rgba(30, 28, 36, 0.72)';
+      g.beginPath();
+      g.moveTo(baseX + 4, groundY - 60);
+      g.lineTo(baseX + 36, groundY - 82);
+      g.lineTo(baseX + 76, groundY - 60);
+      g.closePath();
+      g.fill();
+
+      // Iconic Pingyao Shilu (市楼) triple-eave watchtower
+      const tx = baseX + 148;
+      g.fillRect(tx - 24, groundY - 122, 48, 62);
+      // 3 upturned eaves
+      for (let e = 0; e < 3; e++) {
+        const ey = groundY - 82 - e * 24;
+        const ew = 36 - e * 5;
+        g.beginPath();
+        g.moveTo(tx - ew - 4, ey);
+        g.quadraticCurveTo(tx - ew * 0.5, ey - 2, tx - ew * 0.55, ey - 10);
+        g.lineTo(tx + ew * 0.55, ey - 10);
+        g.quadraticCurveTo(tx + ew * 0.5, ey - 2, tx + ew + 4, ey);
+        g.closePath();
+        g.fill();
+      }
+
+      // Flickering warm tower windows (更楼灯火明灭)
+      if (!isSilhouette) {
+        const winGlow = 0.55 + 0.35 * Math.sin(phase * 2 + baseX * 0.01);
+        g.fillStyle = `rgba(244, 184, 68, ${winGlow})`;
+        g.fillRect(tx - 10, groundY - 114, 7, 10);
+        g.fillRect(tx + 3, groundY - 114, 7, 10);
+        g.fillRect(tx - 6, groundY - 90, 12, 9);
+
+        // Courtyard gate lantern
+        g.fillStyle = `rgba(218, 62, 36, ${0.7 + 0.2 * Math.cos(phase)})`;
+        g.beginPath();
+        g.ellipse(baseX + 38, groundY - 46, 3.5, 5, 0, 0, TAU);
+        g.fill();
+      }
+    };
+
+    drawCitySilhouette(ox - bgScroll);
+    drawCitySilhouette(ox + FRAME_W - bgScroll);
+
+    // Flagstone street ground
+    g.fillStyle = INK;
+    g.fillRect(ox, groundY, FRAME_W, 20);
+
+    // --- Foreground: Old Night Watchman (老更夫) walking right ---
+    const stride = Math.sin(phase);
+    const strideOpp = Math.sin(phase + Math.PI);
+    const bob = Math.abs(Math.cos(phase)) * 4.5;
+    const wx = cx + 10;
+    const wy = groundY - bob;
+
+    // Lantern glow halo behind watchman's front
+    const lanternSwing = Math.sin(phase - 0.5) * 9;
+    const lx = wx + 44 + lanternSwing * 0.45;
+    const ly = wy - 58 + Math.abs(lanternSwing) * 0.12;
+    if (!isSilhouette) {
+      const lg = g.createRadialGradient(lx, ly, 2, lx, ly, 34);
+      lg.addColorStop(0, 'rgba(255, 198, 92, 0.72)');
+      lg.addColorStop(0.45, 'rgba(214, 66, 34, 0.28)');
+      lg.addColorStop(1, 'rgba(214, 66, 34, 0)');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.arc(lx, ly, 34, 0, TAU);
+      g.fill();
+    }
+
+    // Back leg
+    g.strokeStyle = INK;
+    g.lineWidth = 6.5;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(wx - 2, wy - 28);
+    g.lineTo(wx - 2 + strideOpp * 15, wy - 12);
+    g.lineTo(wx - 4 + strideOpp * 19, wy - 2);
+    g.stroke();
+
+    // Long robe & torso (长衫马褂)
+    g.fillStyle = INK;
+    g.beginPath();
+    g.moveTo(wx - 10, wy - 74);
+    g.lineTo(wx + 11, wy - 72);
+    g.quadraticCurveTo(wx + 16, wy - 44, wx + 18 + stride * 5, wy - 20);
+    g.lineTo(wx - 18 + strideOpp * 5, wy - 22);
+    g.quadraticCurveTo(wx - 15, wy - 46, wx - 10, wy - 74);
+    g.closePath();
+    g.fill();
+
+    // Front leg
+    g.beginPath();
+    g.moveTo(wx + 2, wy - 28);
+    g.lineTo(wx + 4 + stride * 16, wy - 12);
+    g.lineTo(wx + 6 + stride * 20, wy - 2);
+    g.stroke();
+
+    // Head, beard & traditional felt watchman hat (毡帽)
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(wx + 3, wy - 86, 9, 0, TAU);
+    g.fill();
+    // Beard
+    g.beginPath();
+    g.moveTo(wx + 10, wy - 82);
+    g.lineTo(wx + 15, wy - 75);
+    g.lineTo(wx + 8, wy - 77);
+    g.fill();
+    // Hat brim & dome
+    g.beginPath();
+    g.ellipse(wx + 2, wy - 92, 16, 4.2, -0.06, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.arc(wx + 2, wy - 94, 9.5, Math.PI, TAU);
+    g.fill();
+
+    // Front arm holding bamboo lantern pole
+    g.strokeStyle = INK;
+    g.lineWidth = 4.6;
+    g.beginPath();
+    g.moveTo(wx + 6, wy - 66);
+    g.lineTo(wx + 20, wy - 56);
+    g.lineTo(wx + 28, wy - 64);
+    g.stroke();
+
+    // Lantern pole & hanging red lantern (红灯笼)
+    g.strokeStyle = isSilhouette ? INK : '#4b2a14';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(wx + 16, wy - 50);
+    g.lineTo(wx + 44, wy - 76);
+    g.stroke();
+    // Hanging string
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(wx + 44, wy - 76);
+    g.lineTo(lx, ly - 9);
+    g.stroke();
+
+    // Red paper lantern body
+    g.save();
+    g.translate(lx, ly);
+    g.rotate(lanternSwing * 0.03);
+    g.fillStyle = RED;
+    g.beginPath();
+    g.ellipse(0, 0, 9.5, 11.5, 0, 0, TAU);
+    g.fill();
+    if (!isSilhouette) {
+      g.fillStyle = GOLD;
+      g.beginPath();
+      g.ellipse(0, 0, 4.5, 7, 0, 0, TAU);
+      g.fill();
+      // Top & bottom caps + tassel
+      g.fillStyle = INK;
+      g.fillRect(-5, -12, 10, 2.5);
+      g.fillRect(-4.5, 10, 9, 2.5);
+      g.strokeStyle = RED;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(0, 12); g.lineTo(lanternSwing * 0.25, 20);
+      g.stroke();
+    }
+    g.restore();
+
+    // Back arm holding brass gong & striking bamboo clapper (铜锣竹梆)
+    const strike = Math.pow(Math.max(0, Math.sin(phase)), 3);
+    g.strokeStyle = INK;
+    g.lineWidth = 4.2;
+    g.beginPath();
+    g.moveTo(wx - 4, wy - 64);
+    g.lineTo(wx - 16, wy - 50 + strike * 4);
+    g.stroke();
+    // Hanging brass gong
+    g.fillStyle = isSilhouette ? INK : GOLD;
+    g.beginPath();
+    g.arc(wx - 19, wy - 44, 7.5, 0, TAU);
+    g.fill();
+    if (!isSilhouette) {
+      g.strokeStyle = '#6c4212';
+      g.lineWidth = 1.4;
+      g.stroke();
+      // Sound ripple arcs when struck
+      if (strike > 0.35) {
+        g.strokeStyle = `rgba(242, 184, 68, ${strike * 0.7})`;
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(wx - 19, wy - 44, 12 + strike * 6, Math.PI * 0.7, Math.PI * 1.5);
+        g.stroke();
+      }
+    }
+
+    // --- Lively Little Dog trotting behind (欢快尾随的小狗) ---
+    const dx = wx - 54;
+    const dogBounce = Math.abs(Math.sin(phase * 2)) * 4;
+    const dy = groundY - 14 - dogBounce;
+    const dLeg = Math.sin(phase * 2) * 7;
+    const tailWag = Math.sin(phase * 3) * 0.55;
+
+    g.fillStyle = INK;
+    g.strokeStyle = INK;
+    g.lineCap = 'round';
+    // Body
+    g.beginPath();
+    g.ellipse(dx, dy, 12, 6.2, -0.06, 0, TAU);
+    g.fill();
+    // Head + perky ears + snout
+    g.beginPath();
+    g.arc(dx + 12, dy - 7, 5.8, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.moveTo(dx + 9, dy - 11);
+    g.lineTo(dx + 7, dy - 17);
+    g.lineTo(dx + 13, dy - 12);
+    g.fill();
+    g.beginPath();
+    g.ellipse(dx + 17, dy - 6, 3.6, 2.2, 0.1, 0, TAU);
+    g.fill();
+    // Wagging curled tail
+    g.lineWidth = 2.8;
+    g.beginPath();
+    g.moveTo(dx - 11, dy - 2);
+    g.quadraticCurveTo(dx - 18, dy - 10 + tailWag * 6, dx - 14 + tailWag * 5, dy - 15);
+    g.stroke();
+    // 4 trotting legs
+    g.lineWidth = 2.8;
+    g.beginPath();
+    g.moveTo(dx + 7, dy + 3); g.lineTo(dx + 7 + dLeg, groundY - 1);
+    g.moveTo(dx + 4, dy + 3); g.lineTo(dx + 4 - dLeg * 0.8, groundY - 1);
+    g.moveTo(dx - 7, dy + 3); g.lineTo(dx - 7 - dLeg, groundY - 1);
+    g.moveTo(dx - 4, dy + 3); g.lineTo(dx - 4 + dLeg * 0.8, groundY - 1);
+    g.stroke();
+
+    g.restore();
+  }
+
+  function bakeAllReels() {
+    const painters = [drawYungangFrame, drawYingxianFrame, drawPingyaoFrame];
+    assets.reels = painters.map((painter) => {
+      // 1. Full high-res mulberry paper strip (2640 x 240)
+      const strip = document.createElement('canvas');
+      strip.width = STRIP_W;
+      strip.height = STRIP_H;
+      const sg = strip.getContext('2d');
+      drawMulberryPaperBase(sg, STRIP_W, STRIP_H);
+      for (let f = 0; f < NUM_FRAMES; f++) {
+        painter(sg, f * FRAME_W, f, false);
+      }
+
+      // 2. Soft-edged wall projection silhouette strip (1320 x 120, pre-blurred once!)
+      const proj = document.createElement('canvas');
+      proj.width = STRIP_W * 0.5;
+      proj.height = STRIP_H * 0.5;
+      const pg = proj.getContext('2d');
+      pg.save();
+      pg.scale(0.5, 0.5);
+      if ('filter' in pg) {
+        pg.filter = 'blur(2.6px)';
+      }
+      for (let f = 0; f < NUM_FRAMES; f++) {
+        painter(pg, f * FRAME_W, f, true);
+      }
+      pg.restore();
+
+      return { strip, proj };
+    });
+  }
+
+  // =========================================================================
+  // 6. Procedural Web Audio (Brass Ratchet Ticks + Shanxi Heritage Soundscape)
+  // =========================================================================
+  const sound = {
+    ctx: null,
+    master: null,
+    nextAmbTime: 0
+  };
+
+  function ensureAudio() {
+    if (!sound.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      sound.ctx = new AC();
+      sound.master = sound.ctx.createGain();
+      sound.master.gain.value = 0.0001;
+      sound.master.connect(sound.ctx.destination);
+    }
+    if (sound.ctx.state === 'suspended') {
+      sound.ctx.resume();
+    }
+    return true;
+  }
+
+  function setAudioEnabled(on) {
+    state.audioOn = on;
+    btnAudio.classList.toggle('active', on);
+    if (on) {
+      if (!ensureAudio()) {
+        state.audioOn = false;
+        btnAudio.classList.remove('active');
+        return;
+      }
+      const now = sound.ctx.currentTime;
+      sound.master.gain.cancelScheduledValues(now);
+      sound.master.gain.setTargetAtTime(0.45, now, 0.08);
+      sound.nextAmbTime = now + 0.35;
+    } else if (sound.ctx && sound.master) {
+      const now = sound.ctx.currentTime;
+      sound.master.gain.cancelScheduledValues(now);
+      sound.master.gain.setTargetAtTime(0.0001, now, 0.06);
+    }
+  }
+
+  // Crisp mechanical brass ratchet tick
+  function playRatchetTick(speed) {
+    if (!state.audioOn || !sound.ctx || sound.ctx.state !== 'running') return;
+    const now = sound.ctx.currentTime;
+    const osc = sound.ctx.createOscillator();
+    const gain = sound.ctx.createGain();
+    const filter = sound.ctx.createBiquadFilter();
+
+    const baseFreq = 1350 + Math.min(speed, 9) * 95 + (Math.random() - 0.5) * 80;
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.018);
+
+    filter.type = 'bandpass';
+    filter.frequency.value = 2100;
+    filter.Q.value = 2.4;
+
+    const vol = Math.min(0.11, 0.028 + speed * 0.012);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.022);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(sound.master);
+    osc.start(now);
+    osc.stop(now + 0.026);
+  }
+
+  // Reel-specific procedural Shanxi ambient audio
+  const PIPA_NOTES = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25]; // D pentatonic
+  function updateAmbientAudio() {
+    if (!state.audioOn || !sound.ctx || sound.ctx.state !== 'running') return;
+    const now = sound.ctx.currentTime;
+    if (now < sound.nextAmbTime) return;
+
+    const speedFactor = Math.min(1.6, 0.55 + Math.abs(state.omega) * 0.16);
+    const id = REELS[state.reelIdx].id;
+
+    if (id === 'yungang') {
+      // Gentle pipa plucked harmonic
+      const freq = PIPA_NOTES[Math.floor(Math.random() * PIPA_NOTES.length)];
+      const osc = sound.ctx.createOscillator();
+      const osc2 = sound.ctx.createOscillator();
+      const gain = sound.ctx.createGain();
+      const lp = sound.ctx.createBiquadFilter();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2400, now);
+      lp.frequency.exponentialRampToValueAtTime(420, now + 0.9);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.15);
+
+      osc.connect(lp);
+      osc2.connect(lp);
+      lp.connect(gain);
+      gain.connect(sound.master);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + 1.2);
+      osc2.stop(now + 1.2);
+
+      sound.nextAmbTime = now + (0.7 + Math.random() * 0.9) / speedFactor;
+    } else if (id === 'yingxian') {
+      // Shimmering bronze pagoda wind-chime bell
+      const base = 780 + Math.random() * 620;
+      const ratios = [1, 2.71, 4.18];
+      for (let i = 0; i < ratios.length; i++) {
+        const osc = sound.ctx.createOscillator();
+        const g = sound.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * ratios[i], now);
+        const amp = 0.065 / (i + 1);
+        g.gain.setValueAtTime(0.0005, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0004, now + 1.8 / (i + 0.7));
+        osc.connect(g);
+        g.connect(sound.master);
+        osc.start(now);
+        osc.stop(now + 1.9);
+      }
+      sound.nextAmbTime = now + (1.1 + Math.random() * 1.4) / speedFactor;
+    } else {
+      // Pingyao distant night-watch bamboo clapper (梆) + soft bronze gong (锣)
+      const isGong = Math.random() > 0.62;
+      const osc = sound.ctx.createOscillator();
+      const g = sound.ctx.createGain();
+      if (isGong) {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(215, now);
+        osc.frequency.exponentialRampToValueAtTime(196, now + 1.4);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.11, now + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + 1.5);
+        osc.connect(g);
+        g.connect(sound.master);
+        osc.start(now);
+        osc.stop(now + 1.55);
+      } else {
+        // Woody bamboo clapper knock
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(580, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.05);
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + 0.08);
+        osc.connect(g);
+        g.connect(sound.master);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+      sound.nextAmbTime = now + (0.95 + Math.random() * 0.85) / speedFactor;
+    }
+  }
+
+  // =========================================================================
+  // 7. Layout & Resize
+  // =========================================================================
+  function initDust() {
+    state.dust = [];
+    const count = state.isMobile ? 16 : 24;
+    for (let i = 0; i < count; i++) {
+      state.dust.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.7 + Math.random() * 1.4,
+        vy: 0.012 + Math.random() * 0.02,
+        vx: (Math.random() - 0.5) * 0.008,
+        phase: Math.random() * TAU
+      });
+    }
+  }
+
+  function resize() {
+    state.w = window.innerWidth;
+    state.h = window.innerHeight;
+    state.isMobile = state.w <= 640;
+    const rawDpr = window.devicePixelRatio || 1;
+    state.dpr = state.isMobile ? Math.min(rawDpr, 1.5) : Math.min(rawDpr, 2);
+
+    canvas.width = Math.round(state.w * state.dpr);
+    canvas.height = Math.round(state.h * state.dpr);
+
+    // Responsive Zoetrope proportions
+    if (state.isMobile) {
+      state.R = Math.min(state.w * 0.37, state.h * 0.195);
+      state.H = state.R * 1.24;
+      state.cx = state.w * 0.5;
+      state.cy = state.h * 0.54;
+      state.tableY = state.cy + state.H * 0.5 + state.R * 0.54;
+    } else {
+      state.R = Math.min(state.w * 0.185, state.h * 0.255, 188);
+      state.H = state.R * 1.18;
+      state.cx = state.w * 0.5;
+      state.cy = state.h * 0.53;
+      state.tableY = state.cy + state.H * 0.5 + state.R * 0.44;
+    }
+    state.ry = state.R * 0.23;
+
+    bakeBackground();
+    initDust();
+  }
+
+  // =========================================================================
+  // 8. Rendering Subroutines (60fps Optimized, Strict 3D Occlusion)
+  // =========================================================================
+  function smoothstep(edge0, edge1, x) {
+    const v = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return v * v * (3 - 2 * v);
+  }
+
+  function drawWallProjection(reelData, dim) {
+    const pAlpha = state.projAlpha * dim;
+    if (pAlpha < 0.01) {
+      // Still draw a very faint ambient warm glow on the wall behind the lamp
+      const glowR = state.R * 2.2;
+      ctx.save();
+      ctx.globalAlpha = 0.24 * dim;
+      ctx.drawImage(assets.wallGlow, state.cx - glowR, state.cy - state.H * 0.4 - glowR * 0.85, glowR * 2, glowR * 1.7);
+      ctx.restore();
+      return;
+    }
+
+    const swayX = Math.sin(state.t * 2.1) * 4 + state.flicker * 6;
+    const swayY = Math.cos(state.t * 1.7) * 2.5 + state.flicker * 4;
+    const haloCx = state.cx + swayX;
+    const haloCy = state.cy - state.H * 0.36 + swayY;
+    const haloRx = state.isMobile ? state.w * 0.56 : state.R * 3.15;
+    const haloRy = state.isMobile ? state.R * 1.85 : state.R * 2.05;
+
+    ctx.save();
+    // Clip above table
+    ctx.beginPath();
+    ctx.rect(0, 0, state.w, state.tableY);
+    ctx.clip();
+
+    // 1. Enlarged warm amber candlelight halo on grey brick wall
+    ctx.globalAlpha = (0.82 + state.flicker * 0.14) * pAlpha;
+    ctx.drawImage(assets.wallGlow, haloCx - haloRx, haloCy - haloRy, haloRx * 2, haloRy * 2);
+
+    // 2. Synchronized enlarged soft-edged rotating silhouette ring on wall
+    // Clip to elliptical warm light cone
+    ctx.beginPath();
+    ctx.ellipse(haloCx, haloCy, haloRx * 0.86, haloRy * 0.78, 0, 0, TAU);
+    ctx.clip();
+
+    const projCanvas = reelData.proj;
+    const pW = projCanvas.width;
+    const pH = projCanvas.height;
+    const drawH = state.H * (state.isMobile ? 1.62 : 1.88);
+    const drawW = haloRx * 1.72;
+    const drawY = haloCy - drawH * 0.56;
+
+    // Synchronize projection phase with drum angle theta
+    const speed = Math.abs(state.omega);
+    const fusion = smoothstep(1.4, 2.5, speed);
+
+    // Compute source u offset in projection strip (12 frames = pW)
+    const frameW = pW / NUM_FRAMES;
+    const normTheta = ((state.theta % TAU) + TAU) % TAU;
+    const continuousU = (normTheta / TAU) * pW;
+
+    // When in POV fusion, project the smoothly animating shutter-locked frames across the wall
+    const animFrame = Math.floor((normTheta / TAU) * NUM_FRAMES) % NUM_FRAMES;
+
+    if (fusion < 0.85) {
+      // Continuous scrolling projected silhouettes (span ~2.2 frames across the wide wall arc)
+      const srcSpan = frameW * 2.3;
+      const srcX = (pW - (continuousU % pW)) % pW;
+      const firstPart = Math.min(srcSpan, pW - srcX);
+      const firstW = (firstPart / srcSpan) * drawW;
+
+      ctx.globalAlpha = (0.44 * (1 - fusion * 0.7)) * pAlpha;
+      ctx.drawImage(projCanvas, srcX, 0, firstPart, pH, haloCx - drawW * 0.5, drawY, firstW, drawH);
+      if (firstPart < srcSpan) {
+        const rem = srcSpan - firstPart;
+        ctx.drawImage(projCanvas, 0, 0, rem, pH, haloCx - drawW * 0.5 + firstW, drawY, drawW - firstW, drawH);
+      }
+    }
+
+    if (fusion > 0.1) {
+      // Fused living projected silhouettes (3 flanking silhouettes across the warm wall halo)
+      ctx.globalAlpha = (0.48 * fusion) * pAlpha;
+      const slotW = drawW / 2.15;
+      for (let k = -1; k <= 1; k++) {
+        const fIdx = (animFrame + k + NUM_FRAMES) % NUM_FRAMES;
+        const sx = fIdx * frameW;
+        const dx = haloCx - slotW * 0.5 + k * slotW * 0.94;
+        ctx.drawImage(projCanvas, sx, 0, frameW, pH, dx, drawY, slotW, drawH);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawBrassBase(dim) {
+    const cx = state.cx;
+    const R = state.R;
+    const ry = state.ry;
+    const drumBottomY = state.cy + state.H * 0.5;
+    const baseTopY = drumBottomY + 6;
+    const platterH = R * 0.11;
+    const stemTopY = baseTopY + platterH;
+    const footY = state.tableY + (state.isMobile ? 26 : 30);
+
+    // 1. Warm tabletop reflection & soft contact shadow
+    ctx.save();
+    ctx.globalAlpha = 0.78 * dim;
+    ctx.drawImage(assets.tableGlow, cx - R * 1.75, footY - R * 0.34, R * 3.5, R * 0.82);
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(5, 3, 2, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(cx, footY + 4, R * 0.92, ry * 1.05, 0, 0, TAU);
+    ctx.fill();
+
+    // 2. Ornate Stepped Brass Pedestal Foot (底座雕花)
+    // Lower pedestal skirt
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, footY, R * 0.80, ry * 0.88, 0, 0, Math.PI);
+    ctx.lineTo(cx - R * 0.68, footY - 12);
+    ctx.ellipse(cx, footY - 12, R * 0.68, ry * 0.74, 0, Math.PI, TAU);
+    ctx.lineTo(cx + R * 0.80, footY);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(assets.brassHoriz, cx - R * 0.82, footY - 28, R * 1.64, 52);
+    ctx.restore();
+
+    // Pedestal rim highlight & carved Shanxi decorative dot-band
+    ctx.strokeStyle = 'rgba(246, 208, 126, 0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(cx, footY - 12, R * 0.68, ry * 0.74, 0, 0, Math.PI);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 224, 146, 0.42)';
+    for (let i = 1; i < 12; i++) {
+      const a = (i / 12) * Math.PI;
+      const ex = cx + Math.cos(a) * R * 0.73;
+      const ey = footY - 5 + Math.sin(a) * ry * 0.80;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 1.5, 0, TAU);
+      ctx.fill();
+    }
+
+    // Carved brass pedestal waist / column
+    const waistW = R * 0.24;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - waistW * 1.35, footY - 12);
+    ctx.quadraticCurveTo(cx - waistW * 0.72, (footY + stemTopY) * 0.5, cx - waistW * 1.05, stemTopY);
+    ctx.lineTo(cx + waistW * 1.05, stemTopY);
+    ctx.quadraticCurveTo(cx + waistW * 0.72, (footY + stemTopY) * 0.5, cx + waistW * 1.35, footY - 12);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(assets.brassHoriz, cx - waistW * 1.4, stemTopY, waistW * 2.8, footY - stemTopY);
+    ctx.restore();
+
+    // Engraved collar ring on pedestal column
+    const midColY = (footY - 12 + stemTopY) * 0.52;
+    ctx.strokeStyle = '#d8a64c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(cx, midColY, waistW * 0.96, ry * 0.22, 0, 0, Math.PI);
+    ctx.stroke();
+
+    // 3. Rotating Precision Brass Gear & Ratchet Wheel (front-visible teeth only)
+    const gearY = baseTopY + platterH + 3;
+    const gearR = R * 0.92;
+    const gearRy = ry * 0.94;
+    const numTeeth = 36;
+
+    // Gear base disc
+    ctx.fillStyle = '#5c3c16';
+    ctx.beginPath();
+    ctx.ellipse(cx, gearY, gearR, gearRy, 0, 0, Math.PI);
+    ctx.fill();
+
+    // Individual precision brass teeth along front arc
+    ctx.fillStyle = '#9a6d2c';
+    ctx.strokeStyle = '#e0b15a';
+    ctx.lineWidth = 0.9;
+    for (let i = 0; i < numTeeth; i++) {
+      const a0 = ((state.theta + (i / numTeeth) * TAU) % TAU + TAU) % TAU;
+      if (a0 > 0.04 && a0 < Math.PI - 0.04) {
+        const a1 = a0 + (0.46 / numTeeth) * TAU;
+        const x0 = cx + Math.cos(a0) * (gearR - 1);
+        const y0 = gearY + Math.sin(a0) * (gearRy - 0.5);
+        const x1 = cx + Math.cos(a0) * (gearR + 7.5);
+        const y1 = gearY + Math.sin(a0) * (gearRy + 2.4);
+        const x2 = cx + Math.cos(a1) * (gearR + 7.5);
+        const y2 = gearY + Math.sin(a1) * (gearRy + 2.4);
+        const x3 = cx + Math.cos(a1) * (gearR - 1);
+        const y3 = gearY + Math.sin(a1) * (gearRy - 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x3, y3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // 4. Brushed Antique Brass Turntable Platter (拉丝古铜转盘)
+    const platR = R * 1.04;
+    const platRy = ry * 1.04;
+
+    // Platter cylindrical side rim
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, baseTopY, platR, platRy, 0, 0, Math.PI);
+    ctx.lineTo(cx - platR, baseTopY + platterH);
+    ctx.ellipse(cx, baseTopY + platterH, platR, platRy, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(assets.brassHoriz, cx - platR, baseTopY, platR * 2, platterH + platRy + 2);
+    ctx.restore();
+
+    // Rotating engraved ratchet degree ticks on the brass turntable rim
+    ctx.strokeStyle = 'rgba(34, 20, 8, 0.65)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < NUM_RATCHET; i++) {
+      const a = state.theta + (i / NUM_RATCHET) * TAU;
+      if (Math.sin(a) > 0.04) {
+        const tx = cx + Math.cos(a) * platR;
+        const ty = baseTopY + Math.sin(a) * platRy;
+        const tickLen = (i % 2 === 0) ? platterH * 0.72 : platterH * 0.44;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + 1.5);
+        ctx.lineTo(tx, ty + tickLen);
+        ctx.stroke();
+      }
+    }
+
+    // Platter top bevel surface
+    ctx.fillStyle = '#4e3416';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseTopY, platR, platRy, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(244, 204, 122, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Stationary brass ratchet pawl pointer (front-right)
+    const pawlX = cx + platR * 0.62;
+    const pawlY = baseTopY + platRy * 0.86 + platterH * 0.6;
+    const pawlKick = Math.abs(Math.sin(state.theta * NUM_RATCHET * 0.5)) * 2.5;
+    ctx.fillStyle = '#d4a14a';
+    ctx.strokeStyle = '#3b240c';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pawlX, pawlY - 5 - pawlKick);
+    ctx.lineTo(pawlX + 11, pawlY + 4);
+    ctx.lineTo(pawlX + 4, pawlY + 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawBackDrumAndPaperStrip(reelData, dim) {
+    const cx = state.cx;
+    const R = state.R;
+    const H = state.H;
+    const ry = state.ry;
+    const topY = state.cy - H * 0.5;
+    const botY = state.cy + H * 0.5;
+
+    // 1. Back half of outer dark shell (upper rim lip visible behind paper)
+    ctx.fillStyle = '#140d0b';
+    ctx.beginPath();
+    ctx.ellipse(cx, topY, R, ry, 0, Math.PI, TAU);
+    ctx.lineTo(cx + R, botY);
+    ctx.ellipse(cx, botY, R, ry, 0, 0, Math.PI, true);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Concave Back Inner Mulberry-Paper Strip (mapped onto 3D back arc: PI -> TAU)
+    const innerR = R * 0.965;
+    const innerRy = ry * 0.965;
+    const stripTopPad = H * 0.08;
+    const stripBotPad = H * 0.14;
+    const stripDrawH = H - stripTopPad - stripBotPad;
+
+    const slices = state.isMobile ? 42 : 60;
+    const stripImg = reelData.strip;
+    const speed = Math.abs(state.omega);
+    const fusion = smoothstep(1.4, 2.5, speed);
+
+    // Optical POV calculation:
+    // - Low speed: true scrolling mulberry strip along cylinder circumference
+    // - High speed (> 2.2 rad/s): stroboscopic shutter-locked frames animating smoothly!
+    const normTheta = ((state.theta % TAU) + TAU) % TAU;
+    const lockedFrame = Math.floor((normTheta / TAU) * NUM_FRAMES) % NUM_FRAMES;
+
+    for (let i = 0; i < slices; i++) {
+      const u0 = i / slices;
+      const u1 = (i + 1) / slices;
+      // Back arc angle goes from PI (left) to TAU (right)
+      const a0 = Math.PI + u0 * Math.PI;
+      const a1 = Math.PI + u1 * Math.PI;
+      const aMid = (a0 + a1) * 0.5;
+
+      const x0 = cx + Math.cos(a0) * innerR;
+      const x1 = cx + Math.cos(a1) * innerR;
+      const sliceW = Math.max(0.8, x1 - x0 + 0.7);
+      const yCurve = Math.sin(aMid) * innerRy; // negative on back arc
+
+      const dyTop = topY + stripTopPad + yCurve;
+
+      // Cylindrical lighting: brighter in the center near the candle, warmer/dimmer at edges
+      const centerLight = 0.55 + 0.45 * (-Math.sin(aMid));
+
+      // Compute source X in sprite strip
+      let srcX;
+      let srcW;
+      if (fusion < 0.5) {
+        // Direct physical cylinder mapping (half circumference = 6 frames across back arc)
+        const cylAngle = ((aMid - state.theta) % TAU + TAU) % TAU;
+        srcX = (cylAngle / TAU) * STRIP_W;
+        srcW = Math.max(1, (Math.PI / slices / TAU) * STRIP_W);
+      } else {
+        // Shutter-fused optical POV: display 3.2 animated frames cleanly framed across the concave back arc
+        // Center frame is lockedFrame, flanking frames are adjacent poses
+        const panelSpan = 3.0;
+        const localPos = (u0 - 0.5) * panelSpan; // -1.5 to +1.5 frames
+        const framePos = ((lockedFrame + localPos) % NUM_FRAMES + NUM_FRAMES) % NUM_FRAMES;
+        srcX = framePos * FRAME_W;
+        srcW = Math.max(1, (panelSpan / slices) * FRAME_W);
+      }
+
+      if (srcX + srcW > STRIP_W) srcX = STRIP_W - srcW;
+
+      ctx.drawImage(stripImg, srcX, 0, srcW, STRIP_H, x0, dyTop, sliceW, stripDrawH);
+
+      // Subtle cylindrical edge shading so the concave paper feels 3D
+      const shadeAlpha = (1 - centerLight) * 0.56 + (1 - dim) * 0.45;
+      if (shadeAlpha > 0.02) {
+        ctx.fillStyle = `rgba(22, 11, 5, ${shadeAlpha.toFixed(3)})`;
+        ctx.fillRect(x0, dyTop, sliceW, stripDrawH);
+      }
+    }
+
+    // 3. Warm candle backlight bloom across the inner mulberry paper
+    ctx.save();
+    ctx.globalAlpha = (0.42 + state.flicker * 0.1) * dim;
+    ctx.drawImage(
+      assets.candleGlow,
+      cx - R * 0.88,
+      state.cy - H * 0.44,
+      R * 1.76,
+      H * 0.96
+    );
+    ctx.restore();
+  }
+
+  function drawCenterCandle(dim) {
+    const cx = state.cx;
+    const R = state.R;
+    const H = state.H;
+    // Short antique brass oil/votive candle seated low in the drum so hero artwork stays unobstructed
+    const candleBaseY = state.cy + H * 0.44;
+    const candleTopY = state.cy + H * 0.28;
+
+    // Brass candle cup & wax pillar
+    ctx.fillStyle = '#9c6e30';
+    ctx.fillRect(cx - 11, candleBaseY - 4, 22, 9);
+    ctx.fillStyle = '#e7d2a4';
+    ctx.fillRect(cx - 5, candleTopY, 10, candleBaseY - candleTopY);
+    ctx.fillStyle = 'rgba(120, 74, 28, 0.35)';
+    ctx.fillRect(cx + 1.5, candleTopY, 3.5, candleBaseY - candleTopY);
+
+    // Flame sway reacts gently to drum rotation velocity & thermal air currents
+    const sway = Math.sin(state.t * 7.5) * 1.6 - Math.max(-3.5, Math.min(3.5, state.omega * 0.4));
+    const flameH = (19 + state.flicker * 3.8) * (0.7 + 0.3 * dim);
+    const fx = cx;
+    const fy = candleTopY - 1;
+
+    // Outer warm glow halo illuminating the mulberry-paper strip above
+    const gSize = R * 0.96;
+    ctx.save();
+    ctx.globalAlpha = (0.64 + state.flicker * 0.14) * dim;
+    ctx.drawImage(assets.candleGlow, fx + sway * 0.5 - gSize * 0.5, fy - flameH * 0.65 - gSize * 0.5, gSize, gSize);
+    ctx.restore();
+
+    // Amber outer teardrop flame
+    ctx.fillStyle = `rgba(248, 152, 42, ${(0.92 * dim).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy + 2);
+    ctx.bezierCurveTo(fx - 7.5, fy - 4, fx - 4.5 + sway * 0.5, fy - flameH * 0.72, fx + sway, fy - flameH);
+    ctx.bezierCurveTo(fx + 4.5 + sway * 0.5, fy - flameH * 0.72, fx + 7.5, fy - 4, fx, fy + 2);
+    ctx.fill();
+
+    // Bright cream-gold inner flame core
+    ctx.fillStyle = `rgba(255, 245, 206, ${(0.96 * dim).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.bezierCurveTo(fx - 3.6, fy - 3.5, fx - 2.2 + sway * 0.3, fy - flameH * 0.45, fx + sway * 0.5, fy - flameH * 0.62);
+    ctx.bezierCurveTo(fx + 2.2 + sway * 0.3, fy - flameH * 0.45, fx + 3.6, fy - 3.5, fx, fy);
+    ctx.fill();
+  }
+
+  function drawFrontSlottedDrum(dim) {
+    const cx = state.cx;
+    const R = state.R;
+    const H = state.H;
+    const ry = state.ry;
+    const topY = state.cy - H * 0.5;
+    const botY = state.cy + H * 0.5;
+
+    const speed = Math.abs(state.omega);
+    const fusion = smoothstep(1.4, 2.6, speed);
+
+    // Slit vertical bounds on the outer drum (generous optical window framing full reel art)
+    const slitTopOff = H * 0.11;
+    const slitBotOff = H * 0.82;
+    const slitHalfAng = 0.056;   // narrow optical slit angular half-width
+
+    // 1. Solid Lower Band of Front Drum (below slits)
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, topY + slitBotOff, R, ry, 0, 0, Math.PI);
+    ctx.lineTo(cx - R, botY);
+    ctx.ellipse(cx, botY, R, ry, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(assets.drumHoriz, cx - R, topY + slitBotOff, R * 2, H - slitBotOff + ry + 2);
+    ctx.restore();
+
+    // 2. Solid Upper Band of Front Drum (above slits)
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, topY, R, ry, 0, 0, Math.PI);
+    ctx.lineTo(cx - R, topY + slitTopOff);
+    ctx.ellipse(cx, topY + slitTopOff, R, ry, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(assets.drumHoriz, cx - R, topY, R * 2, slitTopOff + ry + 2);
+    ctx.restore();
+
+    // 3. Slotted Middle Band (12 vertical pillars separated by 12 narrow viewing slits)
+    // At high speed (> 2.2 rad/s), the solid pillars become semi-translucent smoky motion-blur
+    // so the viewer sees the fused living animation clearly inside — real zoetrope POV optics!
+    const barAlpha = 1 - fusion * 0.68;
+    const stepAng = TAU / NUM_SLITS;
+
+    ctx.save();
+    ctx.globalAlpha = barAlpha;
+
+    // Clip to front middle band
+    ctx.beginPath();
+    ctx.ellipse(cx, topY + slitTopOff, R, ry, 0, 0, Math.PI);
+    ctx.lineTo(cx - R, topY + slitBotOff);
+    ctx.ellipse(cx, topY + slitBotOff, R, ry, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.clip();
+
+    // Draw the 12 solid dark bars between slits on the front arc [0, PI]
+    for (let i = 0; i < NUM_SLITS; i++) {
+      let aStart = ((state.theta + i * stepAng + slitHalfAng) % TAU + TAU) % TAU;
+      let aEnd = aStart + (stepAng - slitHalfAng * 2);
+
+      // Clip bar angular range to front visible arc [0, PI]
+      const drawBarArc = (s, e) => {
+        const cs = Math.max(0, s);
+        const ce = Math.min(Math.PI, e);
+        if (ce <= cs + 0.002) return;
+
+        // Note: cos(0)=+1 (right), cos(PI)=-1 (left)
+        const xRight = cx + Math.cos(cs) * R;
+        const xLeft = cx + Math.cos(ce) * R;
+        const barW = xRight - xLeft;
+        if (barW < 0.4) return;
+
+        ctx.drawImage(
+          assets.drumHoriz,
+          ((xLeft - (cx - R)) / (R * 2)) * 256, 0,
+          Math.max(1, (barW / (R * 2)) * 256), 8,
+          xLeft, topY + slitTopOff - 2,
+          barW, slitBotOff - slitTopOff + ry + 6
+        );
+
+        // Subtle warm candlelight rim glint on the slit edges!
+        ctx.fillStyle = `rgba(240, 168, 72, ${(0.24 * dim).toFixed(2)})`;
+        ctx.fillRect(xLeft, topY + slitTopOff, 1.1, slitBotOff - slitTopOff + ry);
+        ctx.fillRect(xRight - 1.1, topY + slitTopOff, 1.1, slitBotOff - slitTopOff + ry);
+      };
+
+      if (aEnd <= TAU) {
+        drawBarArc(aStart, aEnd);
+      } else {
+        drawBarArc(aStart, TAU);
+        drawBarArc(0, aEnd - TAU);
+      }
+    }
+
+    ctx.restore();
+
+    // 4. Rolled Antique Brass Top & Bottom Hoops on the Drum (黄铜包边箍)
+    const drawBrassHoop = (y, thickness, frontOnly) => {
+      ctx.strokeStyle = '#c89a4e';
+      ctx.lineWidth = thickness;
+      ctx.beginPath();
+      ctx.ellipse(cx, y, R, ry, 0, frontOnly ? 0 : 0, frontOnly ? Math.PI : TAU);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 232, 168, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, y - thickness * 0.25, R, ry, 0, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    };
+
+    drawBrassHoop(botY, 4.2, true);
+    drawBrassHoop(topY + slitBotOff, 2.2, true);
+    drawBrassHoop(topY + slitTopOff, 2.2, true);
+    drawBrassHoop(topY, 4.5, false);
+  }
+
+  function drawTopBrassPinwheel(dim) {
+    const cx = state.cx;
+    const topY = state.cy - state.H * 0.5;
+    const R = state.R;
+    const ry = state.ry;
+
+    // Fine arched brass spider-bracket supporting the central pivot
+    ctx.strokeStyle = '#b4843a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - R * 0.96, topY);
+    ctx.quadraticCurveTo(cx, topY - ry * 1.45, cx + R * 0.96, topY);
+    ctx.stroke();
+
+    // 8 tilted brass heat-turbine blades (铜叶散热风轮)
+    const hubY = topY - ry * 0.42;
+    const fanR = R * 0.58;
+    const fanRy = ry * 0.56;
+    const blades = 8;
+
+    for (let i = 0; i < blades; i++) {
+      const a0 = state.fanAngle + (i / blades) * TAU;
+      const a1 = a0 + 0.36;
+      const x1 = cx + Math.cos(a0) * fanR;
+      const y1 = hubY + Math.sin(a0) * fanRy;
+      const x2 = cx + Math.cos(a1) * fanR;
+      const y2 = hubY + Math.sin(a1) * fanRy;
+
+      // Blade catch-light varies with angle
+      const shine = 0.5 + 0.5 * Math.cos(a0 - 0.8);
+      const rCol = Math.round(138 + shine * 105);
+      const gCol = Math.round(92 + shine * 86);
+      const bCol = Math.round(34 + shine * 48);
+
+      ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(0.88 * (0.7 + 0.3 * dim)).toFixed(2)})`;
+      ctx.strokeStyle = 'rgba(255, 224, 152, 0.45)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(cx, hubY);
+      ctx.lineTo(x1, y1 - 3);
+      ctx.lineTo(x2, y2 + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Central brass finial cap
+    ctx.fillStyle = '#e8ba62';
+    ctx.beginPath();
+    ctx.arc(cx, hubY - 1, 4.5, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#4a2e0e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  function drawDustMotes(dt, dim) {
+    ctx.fillStyle = `rgba(255, 214, 134, ${(0.34 * dim).toFixed(2)})`;
+    for (let i = 0; i < state.dust.length; i++) {
+      const d = state.dust[i];
+      d.y -= d.vy * dt;
+      d.x += (d.vx + Math.sin(state.t * 0.9 + d.phase) * 0.004) * dt;
+      if (d.y < 0.04) { d.y = 0.92; d.x = Math.random(); }
+      if (d.x < 0) d.x = 1;
+      if (d.x > 1) d.x = 0;
+
+      const px = d.x * state.w;
+      const py = d.y * state.tableY;
+      // Only show dust motes gently lit within the warm lamp zone
+      const dx = px - state.cx;
+      const dy = py - (state.cy - state.H * 0.25);
+      if (dx * dx + dy * dy < (state.R * 2.8) * (state.R * 2.8)) {
+        ctx.beginPath();
+        ctx.arc(px, py, d.r, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+
+  // =========================================================================
+  // 9. Physics, Transition & Main Loop
+  // =========================================================================
+  function step(dt) {
+    state.t += dt;
+    state.flicker =
+      Math.sin(state.t * 9.3) * 0.35 +
+      Math.sin(state.t * 17.7 + 1.1) * 0.22 +
+      Math.cos(state.t * 5.1) * 0.25;
+
+    // Smooth projection mode lerp
+    const targetProj = state.projectionOn ? 1 : 0;
+    state.projAlpha += (targetProj - state.projAlpha) * Math.min(1, dt * 6.5);
+
+    // Smooth 0.5s reel switch dimming transition
+    if (state.fadePhase === 1) {
+      state.fadeTimer += dt;
+      const p = Math.min(1, state.fadeTimer / 0.24);
+      state.lampDim = 1 - p * 0.68;
+      if (p >= 1) {
+        state.reelIdx = state.nextReelIdx;
+        state.nextReelIdx = -1;
+        state.fadePhase = 2;
+        state.fadeTimer = 0;
+        showBanner(state.reelIdx);
+      }
+    } else if (state.fadePhase === 2) {
+      state.fadeTimer += dt;
+      const p = Math.min(1, state.fadeTimer / 0.26);
+      state.lampDim = 0.32 + p * 0.68;
+      if (p >= 1) {
+        state.lampDim = 1;
+        state.fadePhase = 0;
+      }
+    }
+
+    // Rotational kinematics
+    if (!state.dragging) {
+      if (state.autoSpin) {
+        // Gently ease toward graceful cruising velocity
+        state.omega += (AUTO_OMEGA - state.omega) * Math.min(1, dt * 2.6);
+      } else {
+        // Natural inertia & light friction damping
+        state.omega *= Math.exp(-FRICTION * dt);
+        if (Math.abs(state.omega) < 0.015) state.omega = 0;
+      }
+      state.theta += state.omega * dt;
+    }
+
+    // Top brass pinwheel turns with thermal updraft + gentle coupling to drum spin
+    state.fanAngle += (0.85 + state.omega * 0.24) * dt;
+
+    // Ratchet tooth audio trigger
+    const rIdx = Math.floor((state.theta / TAU) * NUM_RATCHET);
+    if (rIdx !== state.lastRatchetIdx) {
+      state.lastRatchetIdx = rIdx;
+      const spd = Math.abs(state.omega);
+      if (spd > 0.12) playRatchetTick(spd);
+    }
+
+    updateAmbientAudio();
+  }
+
+  function render(dt) {
+    ctx.save();
+    ctx.scale(state.dpr, state.dpr);
+
+    // 1. Pre-baked Shanxi brick wall & dark walnut desk
+    ctx.drawImage(assets.bg, 0, 0, state.w, state.h);
+
+    const reelData = assets.reels[state.reelIdx];
+    const dim = state.lampDim;
+
+    // 2. Synchronized wall optical silhouette projection
+    drawWallProjection(reelData, dim);
+
+    // 3. Brass turntable base, gear & ratchet wheel
+    drawBrassBase(dim);
+
+    // 4. Back half of drum & concave mulberry-paper strip
+    drawBackDrumAndPaperStrip(reelData, dim);
+
+    // 5. Center flickering amber candle
+    drawCenterCandle(dim);
+
+    // 6. Front half of slotted drum & brass hoops
+    drawFrontSlottedDrum(dim);
+
+    // 7. Top heat-driven brass pinwheel
+    drawTopBrassPinwheel(dim);
+
+    // 8. Warm drifting dust motes
+    drawDustMotes(dt, dim);
+
+    ctx.restore();
+  }
+
+  let prevTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - prevTs) / 1000));
+    prevTs = ts;
+    step(dt);
+    render(dt);
+    requestAnimationFrame(loop);
+  }
+
+  // =========================================================================
+  // 10. Controls & Vinyl-Like Gesture Interaction
+  // =========================================================================
+  function setAutoSpin(on) {
+    state.autoSpin = on;
+    btnSpin.classList.toggle('active', on);
+    btnSpin.textContent = on ? '常转' : '手搓';
+  }
+
+  function switchReel() {
+    if (state.fadePhase !== 0) return;
+    state.nextReelIdx = (state.reelIdx + 1) % REELS.length;
+    state.fadePhase = 1;
+    state.fadeTimer = 0;
+  }
+
+  btnReel.addEventListener('click', switchReel);
+
+  btnSpin.addEventListener('click', () => {
+    setAutoSpin(!state.autoSpin);
+  });
+
+  btnProj.addEventListener('click', () => {
+    state.projectionOn = !state.projectionOn;
+    btnProj.classList.toggle('active', state.projectionOn);
+  });
+
+  btnAudio.addEventListener('click', () => {
+    setAudioEnabled(!state.audioOn);
+  });
+
+  // Pointer drag / flick (works for mouse & touch seamlessly)
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+    state.dragging = true;
+    state.lastX = e.clientX;
+    state.lastTime = performance.now();
+    state.velSamples = [];
+    // User grabs the zoetrope -> hand off to manual inertia mode
+    if (state.autoSpin) setAutoSpin(false);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!state.dragging) return;
+    const now = performance.now();
+    const dx = e.clientX - state.lastX;
+    const dt = Math.max(0.004, (now - state.lastTime) / 1000);
+
+    // Map horizontal drag to cylinder angle (1:1 tactile circumference tracking)
+    const dTheta = dx / Math.max(85, state.R * 0.92);
+    state.theta += dTheta;
+    const instOmega = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, dTheta / dt));
+    state.omega = instOmega;
+
+    state.velSamples.push({ v: instOmega, t: now });
+    if (state.velSamples.length > 6) state.velSamples.shift();
+
+    state.lastX = e.clientX;
+    state.lastTime = now;
+  });
+
+  function endDrag(e) {
+    if (!state.dragging) return;
+    state.dragging = false;
+    canvas.classList.remove('dragging');
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    // Compute smooth release fling velocity from recent samples
+    const now = performance.now();
+    let sum = 0, count = 0;
+    for (let i = 0; i < state.velSamples.length; i++) {
+      if (now - state.velSamples[i].t < 110) {
+        sum += state.velSamples[i].v;
+        count++;
+      }
+    }
+    if (count > 0) {
+      state.omega = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, (sum / count) * 1.15));
+    }
+  }
+
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // Mouse wheel speed nudge
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (state.autoSpin) setAutoSpin(false);
+    const delta = (e.deltaY > 0 ? 1 : -1) * 0.65;
+    state.omega = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, state.omega + delta));
+  }, { passive: false });
+
+  // Keyboard arrow nudge
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') {
+      if (state.autoSpin) setAutoSpin(false);
+      state.omega = Math.min(MAX_OMEGA, state.omega + 1.1);
+    } else if (e.key === 'ArrowLeft') {
+      if (state.autoSpin) setAutoSpin(false);
+      state.omega = Math.max(-MAX_OMEGA, state.omega - 1.1);
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      setAutoSpin(!state.autoSpin);
+    }
+  });
+
+  window.addEventListener('resize', resize);
+
+  // =========================================================================
+  // 11. Boot
+  // =========================================================================
+  bakeStaticSprites();
+  bakeAllReels();
+  resize();
+  showBanner(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

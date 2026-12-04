@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>悬空墨韵 · 山西雄浑山水古刹水墨流体</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #eae0ce;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "FangSong", "SimSun", Georgia, serif;
+    touch-action: none;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Top center transient cinnabar seal title (2.2s fade) */
+  #scene-banner {
+    position: fixed;
+    top: max(22px, env(safe-area-inset-top, 22px));
+    left: 50%;
+    transform: translateX(-50%) translateY(-6px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px 8px 14px;
+    background: rgba(244, 236, 222, 0.78);
+    border: 1px solid rgba(154, 46, 34, 0.36);
+    border-radius: 2px;
+    box-shadow: 0 4px 18px rgba(42, 33, 22, 0.08);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.55s ease, transform 0.55s ease;
+    z-index: 20;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  #scene-banner.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .seal-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: #a43023;
+    color: #f6eedf;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(246, 238, 223, 0.35);
+    font-weight: 600;
+  }
+  #scene-title {
+    color: #26201a;
+    font-size: 18px;
+    letter-spacing: 0.28em;
+    padding-right: 0.1em;
+    font-weight: 600;
+    text-shadow: 0 1px 0 rgba(255, 250, 240, 0.6);
+  }
+
+  /* Bottom-right minimalist 4 controls */
+  #controls {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 16px));
+    bottom: max(18px, env(safe-area-inset-bottom, 18px));
+    display: flex;
+    gap: 8px;
+    z-index: 30;
+  }
+  .ink-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 12px;
+    background: rgba(243, 234, 218, 0.72);
+    color: #2b241d;
+    border: 1px solid rgba(43, 36, 29, 0.32);
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(38, 30, 20, 0.08), inset 0 1px 0 rgba(255, 252, 244, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease, color 0.2s ease;
+  }
+  .ink-btn:hover {
+    background: rgba(248, 241, 228, 0.9);
+    border-color: rgba(43, 36, 29, 0.55);
+  }
+  .ink-btn:active {
+    transform: translateY(1px) scale(0.97);
+  }
+  .ink-btn.active {
+    border-color: rgba(164, 48, 35, 0.65);
+    color: #7c241a;
+    background: rgba(247, 236, 220, 0.88);
+  }
+  .ink-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(255, 250, 240, 0.6);
+    box-shadow: 0 0 0 1px rgba(43, 36, 29, 0.25);
+    transition: background 0.25s ease;
+  }
+  @media (max-width: 520px) {
+    #controls {
+      right: 12px;
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      gap: 6px;
+    }
+    .ink-btn {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+    }
+    #scene-title {
+      font-size: 16px;
+      letter-spacing: 0.22em;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="scene-banner" aria-live="polite">
+  <span class="seal-mark" id="scene-seal">晋</span>
+  <span id="scene-title">恒山悬空寺</span>
+</div>
+
+<nav id="controls" aria-label="画卷控制">
+  <button class="ink-btn" id="btn-scene" type="button" title="切换山西古刹山水画卷">换景</button>
+  <button class="ink-btn" id="btn-ink" type="button" title="切换墨色：焦墨 / 青岚 / 朱霞"><span class="ink-dot" id="ink-dot"></span><span id="ink-label">墨色</span></button>
+  <button class="ink-btn" id="btn-wash" type="button" title="涤纸留白">涤纸</button>
+  <button class="ink-btn" id="btn-audio" type="button" title="古琴与山谷松涛">乐音</button>
+</nav>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS, SCENES & PALETTES
+  // =========================================================================
+  const SCENES = [
+    { id: 'xuankong', name: '恒山悬空寺', seal: '恒' },
+    { id: 'wutai',    name: '五台大白塔', seal: '台' },
+    { id: 'hukou',    name: '壶口怒涛',   seal: '晋' }
+  ];
+
+  // 3 ink palettes: 焦墨 (pine-soot ink), 青岚 (mineral azurite-malachite), 朱霞 (cinnabar & mud-gold)
+  const PALETTES = [
+    {
+      id: 'jiaomo',
+      name: '焦墨',
+      dot: '#232220',
+      // Deep core, midtone, dilute wash (RGB 0..255)
+      core: [18, 19, 20],
+      mid:  [62, 65, 68],
+      edge: [122, 118, 108]
+    },
+    {
+      id: 'qinglan',
+      name: '青岚',
+      dot: '#286464',
+      core: [18, 52, 66],
+      mid:  [42, 108, 104],
+      edge: [112, 154, 138]
+    },
+    {
+      id: 'zhuxia',
+      name: '朱霞',
+      dot: '#b53f28',
+      core: [148, 38, 26],
+      mid:  [202, 104, 42],
+      edge: [218, 174, 86]
+    }
+  ];
+
+  // Deterministic PRNG for reproducible painting brushstrokes & paper fibers
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Smooth value noise 1D
+  function noise1D(x, seed = 13) {
+    const i = Math.floor(x);
+    const f = x - i;
+    const u = f * f * (3 - 2 * f);
+    const h = (n) => {
+      let k = Math.imul(n ^ seed, 0x27d4eb2d);
+      k = Math.imul(k ^ (k >>> 15), 0x85ebca6b);
+      return ((k ^ (k >>> 13)) >>> 0) / 4294967296;
+    };
+    return h(i) * (1 - u) + h(i + 1) * u;
+  }
+
+  function fbm1D(x, seed = 13, octaves = 4) {
+    let v = 0, amp = 0.5, freq = 1;
+    for (let o = 0; o < octaves; o++) {
+      v += amp * noise1D(x * freq, seed + o * 97);
+      freq *= 2.03;
+      amp *= 0.5;
+    }
+    return v;
+  }
+
+  // =========================================================================
+  // 2. CANVAS & VIEWPORT STATE
+  // =========================================================================
+  const stage = document.getElementById('stage');
+  const ctx = stage.getContext('2d', { alpha: false });
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  let isMobile = viewW < 640;
+
+  // Offscreen pre-baked canvases (paper + far mountains merged into bgCanvas for 1-blit 60fps)
+  const paperCanvas = document.createElement('canvas');
+  const paperCtx = paperCanvas.getContext('2d');
+
+  const bgCanvas = document.createElement('canvas');
+  const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+
+  const fgCanvas = document.createElement('canvas');
+  const fgCtx = fgCanvas.getContext('2d');
+
+  // Snapshot canvas for smooth 0.6s scene transition
+  const transCanvas = document.createElement('canvas');
+  const transCtx = transCanvas.getContext('2d');
+
+  // Fluid rendering canvas (small grid, smoothly upscaled)
+  const fluidCanvas = document.createElement('canvas');
+  const fluidCtx = fluidCanvas.getContext('2d');
+  let fluidImageData = null;
+  let fluidPixels32 = null;
+
+  // =========================================================================
+  // 3. EULERIAN / SEMI-LAGRANGIAN NAVIER-STOKES FLUID + XUAN PAPER ENGINE
+  // =========================================================================
+  let GW = 128, GH = 72, GSIZE = GW * GH;
+  let u, v, u0, v0, p, div, curl;
+  // 3 ink channels (wet active fluid + dry sedimented paper stain)
+  let w0, w1, w2, w0_tmp, w1_tmp, w2_tmp;
+  let d0, d1, d2;
+  // Obstacle mask: 1 = solid obstacle (cliff/temple/pagoda), 0 = free fluid
+  let obs;
+  // Paper capillary fiber variation (0.8..1.2) on fluid grid for organic ink bleeding
+  let fiberGrid;
+
+  function allocateFluidGrid() {
+    isMobile = viewW < 640 || viewH > viewW * 1.15;
+    const aspect = viewW / Math.max(1, viewH);
+    const targetCells = isMobile ? 4800 : 8800;
+    GW = Math.max(44, Math.min(136, Math.round(Math.sqrt(targetCells * aspect))));
+    GH = Math.max(44, Math.min(136, Math.round(targetCells / GW)));
+    GSIZE = GW * GH;
+
+    u = new Float32Array(GSIZE);
+    v = new Float32Array(GSIZE);
+    u0 = new Float32Array(GSIZE);
+    v0 = new Float32Array(GSIZE);
+    p = new Float32Array(GSIZE);
+    div = new Float32Array(GSIZE);
+    curl = new Float32Array(GSIZE);
+
+    w0 = new Float32Array(GSIZE);
+    w1 = new Float32Array(GSIZE);
+    w2 = new Float32Array(GSIZE);
+    w0_tmp = new Float32Array(GSIZE);
+    w1_tmp = new Float32Array(GSIZE);
+    w2_tmp = new Float32Array(GSIZE);
+
+    d0 = new Float32Array(GSIZE);
+    d1 = new Float32Array(GSIZE);
+    d2 = new Float32Array(GSIZE);
+
+    obs = new Float32Array(GSIZE);
+    fiberGrid = new Float32Array(GSIZE);
+
+    const rng = mulberry32(8848);
+    for (let y = 0; y < GH; y++) {
+      for (let x = 0; x < GW; x++) {
+        const idx = y * GW + x;
+        // Organic anisotropic fiber noise for realistic Xuan paper ink feathering
+        const n = 0.82 + 0.36 * (0.6 * rng() + 0.4 * Math.sin(x * 0.45 + y * 0.25));
+        fiberGrid[idx] = n;
+      }
+    }
+
+    fluidCanvas.width = GW;
+    fluidCanvas.height = GH;
+    fluidImageData = fluidCtx.createImageData(GW, GH);
+    fluidPixels32 = new Uint32Array(fluidImageData.data.buffer);
+  }
+
+  function clearFluid(hard = false) {
+    if (hard) {
+      u.fill(0); v.fill(0); u0.fill(0); v0.fill(0); p.fill(0);
+      w0.fill(0); w1.fill(0); w2.fill(0);
+      d0.fill(0); d1.fill(0); d2.fill(0);
+    }
+  }
+
+  function addFluidSplat(nx, ny, dx, dy, radiusNorm, amount, paletteIdx, flyingWhite = 0) {
+    const cx = nx * GW;
+    const cy = ny * GH;
+    const rad = Math.max(2.0, radiusNorm * Math.min(GW, GH));
+    const r2 = rad * rad;
+    const x0 = Math.max(1, Math.floor(cx - rad));
+    const x1 = Math.min(GW - 2, Math.ceil(cx + rad));
+    const y0 = Math.max(1, Math.floor(cy - rad));
+    const y1 = Math.min(GH - 2, Math.ceil(cy + rad));
+
+    const wArr = paletteIdx === 0 ? w0 : (paletteIdx === 1 ? w1 : w2);
+    const fx = Math.max(-42, Math.min(42, dx));
+    const fy = Math.max(-42, Math.min(42, dy));
+
+    for (let y = y0; y <= y1; y++) {
+      const dyc = y - cy;
+      const row = y * GW;
+      for (let x = x0; x <= x1; x++) {
+        const idx = row + x;
+        if (obs[idx] > 0.5) continue;
+        const dxc = x - cx;
+        const dist2 = dxc * dxc + dyc * dyc;
+        if (dist2 >= r2) continue;
+        let falloff = Math.exp(-dist2 / (r2 * 0.42));
+        // Flying-white (飞白) dry-brush bristle streak modulation when swiping fast
+        if (flyingWhite > 0.05) {
+          const bristle = 0.5 + 0.5 * Math.sin((dxc * 1.9 - dyc * 1.7) * 2.1 + fiberGrid[idx] * 9.0);
+          falloff *= (1 - flyingWhite * 0.65) + flyingWhite * 0.65 * bristle;
+        }
+        u[idx] += fx * falloff;
+        v[idx] += fy * falloff;
+        const added = amount * falloff * (0.85 + 0.3 * fiberGrid[idx]);
+        wArr[idx] = Math.min(2.6, wArr[idx] + added);
+      }
+    }
+  }
+
+  function stepFluid(dt) {
+    const W = GW, H = GH;
+    const stepDt = Math.min(dt, 0.032);
+
+    // 1. Vorticity confinement (enhances swirling calligraphic eddies around eaves & cliffs)
+    for (let y = 1; y < H - 1; y++) {
+      const row = y * W;
+      for (let x = 1; x < W - 1; x++) {
+        const idx = row + x;
+        if (obs[idx] > 0.5) { curl[idx] = 0; continue; }
+        const dvdx = (v[idx + 1] - v[idx - 1]) * 0.5;
+        const dudy = (u[idx + W] - u[idx - W]) * 0.5;
+        curl[idx] = dvdx - dudy;
+      }
+    }
+    const vortStrength = 3.2 * stepDt;
+    for (let y = 2; y < H - 2; y++) {
+      const row = y * W;
+      for (let x = 2; x < W - 2; x++) {
+        const idx = row + x;
+        if (obs[idx] > 0.5) continue;
+        const dx = Math.abs(curl[idx + 1]) - Math.abs(curl[idx - 1]);
+        const dy = Math.abs(curl[idx + W]) - Math.abs(curl[idx - W]);
+        const len = Math.sqrt(dx * dx + dy * dy) + 1e-5;
+        const c = curl[idx];
+        u[idx] += (dy / len) * c * vortStrength;
+        v[idx] -= (dx / len) * c * vortStrength;
+      }
+    }
+
+    // 2. Enforce solid obstacle & domain boundaries on velocity
+    enforceObstacleVelocity();
+
+    // 3. Projection (make velocity field divergence-free so fluid wraps around obstacles!)
+    projectVelocity(isMobile ? 6 : 8);
+
+    // 4. Semi-Lagrangian velocity advection (fused u & v in single pass)
+    advectVelocity(stepDt, 0.986);
+    let tmp = u; u = u0; u0 = tmp;
+    tmp = v; v = v0; v0 = tmp;
+
+    enforceObstacleVelocity();
+    projectVelocity(isMobile ? 5 : 6);
+
+    // 5. Fused advection & capillary diffusion of all 3 ink channels + Xuan paper sedimentation
+    const washDecay = washingAlpha > 0.001 ? Math.max(0.84, 1.0 - washingAlpha * 0.14) : 1.0;
+    advectAndBleedAllInk(stepDt, washDecay);
+    tmp = w0; w0 = w0_tmp; w0_tmp = tmp;
+    tmp = w1; w1 = w1_tmp; w1_tmp = tmp;
+    tmp = w2; w2 = w2_tmp; w2_tmp = tmp;
+  }
+
+  function enforceObstacleVelocity() {
+    const W = GW, H = GH;
+    for (let x = 0; x < W; x++) {
+      u[x] = 0; v[x] = 0;
+      u[(H - 1) * W + x] = 0; v[(H - 1) * W + x] = 0;
+    }
+    for (let y = 0; y < H; y++) {
+      u[y * W] = 0; v[y * W] = 0;
+      u[y * W + W - 1] = 0; v[y * W + W - 1] = 0;
+    }
+    for (let i = 0; i < GSIZE; i++) {
+      if (obs[i] > 0.5) {
+        u[i] = 0;
+        v[i] = 0;
+      }
+    }
+  }
+
+  function projectVelocity(iterations) {
+    const W = GW, H = GH;
+    for (let y = 1; y < H - 1; y++) {
+      const row = y * W;
+      for (let x = 1; x < W - 1; x++) {
+        const idx = row + x;
+        if (obs[idx] > 0.5) {
+          div[idx] = 0;
+          p[idx] = 0;
+          continue;
+        }
+        const uR = obs[idx + 1] > 0.5 ? 0 : u[idx + 1];
+        const uL = obs[idx - 1] > 0.5 ? 0 : u[idx - 1];
+        const vD = obs[idx + W] > 0.5 ? 0 : v[idx + W];
+        const vU = obs[idx - W] > 0.5 ? 0 : v[idx - W];
+        div[idx] = -0.5 * (uR - uL + vD - vU);
+        p[idx] *= 0.85;
+      }
+    }
+
+    // Gauss-Seidel with SOR (omega = 1.42) respecting Neumann boundaries on obstacles
+    const omega = 1.42;
+    for (let iter = 0; iter < iterations; iter++) {
+      for (let y = 1; y < H - 1; y++) {
+        const row = y * W;
+        for (let x = 1; x < W - 1; x++) {
+          const idx = row + x;
+          if (obs[idx] > 0.5) continue;
+          const pc = p[idx];
+          const pL = obs[idx - 1] > 0.5 ? pc : p[idx - 1];
+          const pR = obs[idx + 1] > 0.5 ? pc : p[idx + 1];
+          const pU = obs[idx - W] > 0.5 ? pc : p[idx - W];
+          const pD = obs[idx + W] > 0.5 ? pc : p[idx + W];
+          const target = 0.25 * (div[idx] + pL + pR + pU + pD);
+          p[idx] = pc + omega * (target - pc);
+        }
+      }
+    }
+
+    for (let y = 1; y < H - 1; y++) {
+      const row = y * W;
+      for (let x = 1; x < W - 1; x++) {
+        const idx = row + x;
+        if (obs[idx] > 0.5) continue;
+        const pc = p[idx];
+        const pL = obs[idx - 1] > 0.5 ? pc : p[idx - 1];
+        const pR = obs[idx + 1] > 0.5 ? pc : p[idx + 1];
+        const pU = obs[idx - W] > 0.5 ? pc : p[idx - W];
+        const pD = obs[idx + W] > 0.5 ? pc : p[idx + W];
+        u[idx] -= 0.5 * (pR - pL);
+        v[idx] -= 0.5 * (pD - pU);
+      }
+    }
+  }
+
+  function advectVelocity(dt, damping) {
+    const W = GW, H = GH;
+    const maxX = W - 1.501;
+    const maxY = H - 1.501;
+    const scaleDt = dt * 1.65;
+    for (let y = 1; y < H - 1; y++) {
+      const row = y * W;
+      for (let x = 1; x < W - 1; x++) {
+        const idx = row + x;
+        if (obs[idx] > 0.5) { u0[idx] = 0; v0[idx] = 0; continue; }
+        let px = x - u[idx] * scaleDt;
+        let py = y - v[idx] * scaleDt;
+        if (px < 0.5) px = 0.5; else if (px > maxX) px = maxX;
+        if (py < 0.5) py = 0.5; else if (py > maxY) py = maxY;
+        const ix = px | 0;
+        const iy = py | 0;
+        const fx = px - ix;
+        const fy = py - iy;
+        const ifx = 1 - fx;
+        const ify = 1 - fy;
+        const i00 = iy * W + ix;
+        const i10 = i00 + W;
+        u0[idx] = ((u[i00] * ifx + u[i00 + 1] * fx) * ify + (u[i10] * ifx + u[i10 + 1] * fx) * fy) * damping;
+        v0[idx] = ((v[i00] * ifx + v[i00 + 1] * fx) * ify + (v[i10] * ifx + v[i10 + 1] * fx) * fy) * damping;
+      }
+    }
+  }
+
+  function advectAndBleedAllInk(dt, washDecay) {
+    const W = GW, H = GH;
+    const maxX = W - 1.501;
+    const maxY = H - 1.501;
+    const scaleDt = dt * 1.7;
+    const wetFade = 0.992 * washDecay;
+    const dryFade = 0.9978 * (washDecay < 0.99 ? washDecay * 0.94 : 1.0);
+    const bleedRate = 0.055;
+    const settleRate = 0.011 * dt * 60;
+
+    for (let y = 1; y < H - 1; y++) {
+      const row = y * W;
+      for (let x = 1; x < W - 1; x++) {
+        const idx = row + x;
+        if (obs[idx] > 0.5) {
+          w0_tmp[idx] = 0; w1_tmp[idx] = 0; w2_tmp[idx] = 0;
+          d0[idx] *= 0.9; d1[idx] *= 0.9; d2[idx] *= 0.9;
+          continue;
+        }
+        let px = x - u[idx] * scaleDt;
+        let py = y - v[idx] * scaleDt;
+        if (px < 0.5) px = 0.5; else if (px > maxX) px = maxX;
+        if (py < 0.5) py = 0.5; else if (py > maxY) py = maxY;
+        const ix = px | 0;
+        const iy = py | 0;
+        const fx = px - ix;
+        const fy = py - iy;
+        const ifx = 1 - fx;
+        const ify = 1 - fy;
+        const i00 = iy * W + ix;
+        const i10 = i00 + W;
+        const b = bleedRate * fiberGrid[idx];
+        const ib = 1 - b;
+
+        // Channel 0 (焦墨)
+        let a0 = (w0[i00] * ifx + w0[i00 + 1] * fx) * ify + (w0[i10] * ifx + w0[i10 + 1] * fx) * fy;
+        a0 = a0 * ib + 0.25 * (w0[idx - 1] + w0[idx + 1] + w0[idx - W] + w0[idx + W]) * b;
+        const s0 = a0 * settleRate;
+        w0_tmp[idx] = (a0 - s0) * wetFade;
+        const nd0 = (d0[idx] + s0 * 0.82) * dryFade;
+        d0[idx] = nd0 > 1.15 ? 1.15 : nd0;
+
+        // Channel 1 (青岚)
+        let a1 = (w1[i00] * ifx + w1[i00 + 1] * fx) * ify + (w1[i10] * ifx + w1[i10 + 1] * fx) * fy;
+        a1 = a1 * ib + 0.25 * (w1[idx - 1] + w1[idx + 1] + w1[idx - W] + w1[idx + W]) * b;
+        const s1 = a1 * settleRate;
+        w1_tmp[idx] = (a1 - s1) * wetFade;
+        const nd1 = (d1[idx] + s1 * 0.82) * dryFade;
+        d1[idx] = nd1 > 1.15 ? 1.15 : nd1;
+
+        // Channel 2 (朱霞)
+        let a2 = (w2[i00] * ifx + w2[i00 + 1] * fx) * ify + (w2[i10] * ifx + w2[i10 + 1] * fx) * fy;
+        a2 = a2 * ib + 0.25 * (w2[idx - 1] + w2[idx + 1] + w2[idx - W] + w2[idx + W]) * b;
+        const s2 = a2 * settleRate;
+        w2_tmp[idx] = (a2 - s2) * wetFade;
+        const nd2 = (d2[idx] + s2 * 0.82) * dryFade;
+        d2[idx] = nd2 > 1.15 ? 1.15 : nd2;
+      }
+    }
+  }
+
+  // Zero-allocation Uint32Array fluid renderer
+  function renderFluidToCanvas() {
+    const p0e = PALETTES[0].edge, p0m = PALETTES[0].mid, p0c = PALETTES[0].core;
+    const p1e = PALETTES[1].edge, p1m = PALETTES[1].mid, p1c = PALETTES[1].core;
+    const p2e = PALETTES[2].edge, p2m = PALETTES[2].mid, p2c = PALETTES[2].core;
+    const pixels = fluidPixels32;
+
+    for (let i = 0; i < GSIZE; i++) {
+      const c0 = w0[i] + d0[i] * 0.72;
+      const c1 = w1[i] + d1[i] * 0.72;
+      const c2 = w2[i] + d2[i] * 0.72;
+      const total = c0 + c1 + c2;
+
+      if (total < 0.004) {
+        pixels[i] = 0;
+        continue;
+      }
+
+      const inv = 1 / total;
+      const k0 = c0 * inv;
+      const k1 = c1 * inv;
+      const k2 = c2 * inv;
+
+      const density = total * 0.85 > 1 ? 1 : total * 0.85;
+      const deep = total > 0.35 ? ((total - 0.35) * 0.9 > 1 ? 1 : (total - 0.35) * 0.9) : 0;
+      const midT = total * 1.45 > 1 ? 1 : total * 1.45;
+
+      let r = 0, g = 0, b = 0;
+      if (k0 > 0.001) {
+        const rM = p0e[0] + (p0m[0] - p0e[0]) * midT;
+        const gM = p0e[1] + (p0m[1] - p0e[1]) * midT;
+        const bM = p0e[2] + (p0m[2] - p0e[2]) * midT;
+        r += (rM + (p0c[0] - rM) * deep) * k0;
+        g += (gM + (p0c[1] - gM) * deep) * k0;
+        b += (bM + (p0c[2] - bM) * deep) * k0;
+      }
+      if (k1 > 0.001) {
+        const rM = p1e[0] + (p1m[0] - p1e[0]) * midT;
+        const gM = p1e[1] + (p1m[1] - p1e[1]) * midT;
+        const bM = p1e[2] + (p1m[2] - p1e[2]) * midT;
+        r += (rM + (p1c[0] - rM) * deep) * k1;
+        g += (gM + (p1c[1] - gM) * deep) * k1;
+        b += (bM + (p1c[2] - bM) * deep) * k1;
+      }
+      if (k2 > 0.001) {
+        const rM = p2e[0] + (p2m[0] - p2e[0]) * midT;
+        const gM = p2e[1] + (p2m[1] - p2e[1]) * midT;
+        const bM = p2e[2] + (p2m[2] - p2e[2]) * midT;
+        r += (rM + (p2c[0] - rM) * deep) * k2;
+        g += (gM + (p2c[1] - gM) * deep) * k2;
+        b += (bM + (p2c[2] - bM) * deep) * k2;
+      }
+
+      const fib = 0.92 + 0.14 * fiberGrid[i];
+      const ri = (r * fib) | 0;
+      const gi = (g * fib) | 0;
+      const bi = (b * fib) | 0;
+      const alpha = (Math.pow(density, 0.78) * 238) | 0;
+      pixels[i] = ((alpha > 238 ? 238 : alpha) << 24) | ((bi > 255 ? 255 : bi) << 16) | ((gi > 255 ? 255 : gi) << 8) | (ri > 255 ? 255 : ri);
+    }
+
+    fluidCtx.putImageData(fluidImageData, 0, 0);
+  }
+
+  // =========================================================================
+  // 4. PRE-BAKED RAW XUAN PAPER (生宣底纸)
+  // =========================================================================
+  function bakeXuanPaper() {
+    const w = Math.round(viewW * dpr);
+    const h = Math.round(viewH * dpr);
+    paperCanvas.width = w;
+    paperCanvas.height = h;
+    const c = paperCtx;
+
+    // Warm antique handmade raw Xuan paper base gradient
+    const bgGrad = c.createRadialGradient(
+      w * 0.46, h * 0.44, Math.min(w, h) * 0.08,
+      w * 0.5, h * 0.5, Math.max(w, h) * 0.78
+    );
+    bgGrad.addColorStop(0, '#f3ebd8');
+    bgGrad.addColorStop(0.58, '#ebe0c9');
+    bgGrad.addColorStop(1, '#dacbb0');
+    c.fillStyle = bgGrad;
+    c.fillRect(0, 0, w, h);
+
+    // Subtle aged scroll clouds / watermarks in paper
+    const rng = mulberry32(202604);
+    for (let i = 0; i < 24; i++) {
+      const px = rng() * w;
+      const py = rng() * h;
+      const pr = (0.12 + rng() * 0.25) * Math.max(w, h);
+      const g = c.createRadialGradient(px, py, 0, px, py, pr);
+      const warm = rng() > 0.5 ? 'rgba(198,176,142,0.065)' : 'rgba(255,250,238,0.07)';
+      g.addColorStop(0, warm);
+      g.addColorStop(1, 'rgba(235,224,201,0)');
+      c.fillStyle = g;
+      c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+    }
+
+    // Fine organic Xuan hemp/mulberry fibers
+    c.lineCap = 'round';
+    const fiberCount = Math.min(1800, Math.round((w * h) / 480));
+    for (let i = 0; i < fiberCount; i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const len = (6 + rng() * 24) * dpr;
+      const ang = (rng() - 0.5) * Math.PI;
+      const curve = (rng() - 0.5) * 6 * dpr;
+      c.strokeStyle = rng() > 0.42
+        ? `rgba(146, 128, 100, ${0.03 + rng() * 0.045})`
+        : `rgba(255, 252, 244, ${0.04 + rng() * 0.06})`;
+      c.lineWidth = (0.5 + rng() * 0.9) * dpr;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(
+        x + Math.cos(ang) * len * 0.5 - Math.sin(ang) * curve,
+        y + Math.sin(ang) * len * 0.5 + Math.cos(ang) * curve,
+        x + Math.cos(ang) * len,
+        y + Math.sin(ang) * len
+      );
+      c.stroke();
+    }
+
+    // Subtle mineral stipple grain
+    for (let i = 0; i < Math.min(2600, Math.round((w * h) / 360)); i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const s = (0.6 + rng() * 1.2) * dpr;
+      c.fillStyle = rng() > 0.5 ? 'rgba(128, 112, 88, 0.055)' : 'rgba(255, 250, 240, 0.06)';
+      c.fillRect(x, y, s, s);
+    }
+
+    // Soft antique scroll edge vignette
+    const vig = c.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(92, 74, 52, 0.16)');
+    c.fillStyle = vig;
+    c.fillRect(0, 0, w, h);
+  }
+
+  // =========================================================================
+  // 5. SHANXI INK-BONE LANDSCAPE & ARCHITECTURE PAINTERS (三卷离屏预烘焙)
+  // =========================================================================
+
+  // Helper: Paint distant layered misty mountain range (远山淡墨)
+  function drawMistyRange(c, w, h, baseY, amp, freq, seed, colorTop, colorBot) {
+    c.save();
+    c.beginPath();
+    c.moveTo(0, h);
+    const steps = 90;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = t * w;
+      const ridge = fbm1D(t * freq, seed, 4);
+      const y = baseY - (ridge - 0.35) * amp;
+      c.lineTo(x, y);
+    }
+    c.lineTo(w, h);
+    c.closePath();
+    const grad = c.createLinearGradient(0, baseY - amp * 0.7, 0, h * 0.95);
+    grad.addColorStop(0, colorTop);
+    grad.addColorStop(0.68, colorBot);
+    grad.addColorStop(1, 'rgba(235, 224, 201, 0)');
+    c.fillStyle = grad;
+    c.fill();
+    c.restore();
+  }
+
+  // Helper: Traditional Northern Chinese axe-cut cliff texture (斧劈皴)
+  function drawAxeCutStrokes(c, polyPts, rng, count, color, scale) {
+    c.save();
+    c.beginPath();
+    for (let i = 0; i < polyPts.length; i++) {
+      if (i === 0) c.moveTo(polyPts[i][0], polyPts[i][1]);
+      else c.lineTo(polyPts[i][0], polyPts[i][1]);
+    }
+    c.closePath();
+    c.clip();
+
+    // Bounding box
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [px, py] of polyPts) {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+
+    for (let i = 0; i < count; i++) {
+      const x = minX + rng() * (maxX - minX);
+      const y = minY + rng() * (maxY - minY);
+      const len = (18 + rng() * 58) * scale;
+      const thick = (3 + rng() * 11) * scale;
+      const angle = (rng() > 0.3 ? 1.28 : 1.05) + (rng() - 0.5) * 0.35; // Steep chiseled vertical-diagonal angle
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+      c.fillStyle = color;
+      c.globalAlpha = 0.08 + rng() * 0.24;
+      c.beginPath();
+      c.moveTo(-len * 0.5, -thick * 0.3);
+      c.lineTo(len * 0.45, -thick * 0.5);
+      c.lineTo(len * 0.55, thick * 0.15);
+      c.lineTo(-len * 0.35, thick * 0.45);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // Helper: Draw a classic Chinese upturned eaves roof (重檐飞檐)
+  function drawChineseRoof(c, cx, y, width, height, color = '#1c1b19', highlight = 'rgba(210,196,172,0.18)') {
+    c.save();
+    c.beginPath();
+    // Ridge top
+    c.moveTo(cx - width * 0.34, y - height);
+    c.lineTo(cx + width * 0.34, y - height);
+    // Right swooping concave eave
+    c.quadraticCurveTo(cx + width * 0.44, y - height * 0.15, cx + width * 0.54, y - height * 0.22);
+    c.quadraticCurveTo(cx + width * 0.48, y + height * 0.08, cx + width * 0.38, y + height * 0.04);
+    // Underside
+    c.lineTo(cx - width * 0.38, y + height * 0.04);
+    // Left swooping concave eave
+    c.quadraticCurveTo(cx - width * 0.48, y + height * 0.08, cx - width * 0.54, y - height * 0.22);
+    c.quadraticCurveTo(cx - width * 0.44, y - height * 0.15, cx - width * 0.34, y - height);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+
+    // Subtle roof ridge & tile ribs
+    c.strokeStyle = highlight;
+    c.lineWidth = Math.max(1, height * 0.08);
+    c.beginPath();
+    c.moveTo(cx - width * 0.34, y - height + height * 0.08);
+    c.lineTo(cx + width * 0.34, y - height + height * 0.08);
+    c.stroke();
+    c.restore();
+  }
+
+  // Helper: Draw ink-wash gnarled ancient pine tree (苍松)
+  function drawAncientPine(c, bx, by, scale, flip = 1, rng) {
+    c.save();
+    c.translate(bx, by);
+    c.scale(flip, 1);
+
+    // Gnarled trunk
+    c.strokeStyle = '#231f1b';
+    c.lineCap = 'round';
+    c.lineWidth = 5.5 * scale;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.bezierCurveTo(-10 * scale, -22 * scale, 16 * scale, -44 * scale, -6 * scale, -72 * scale);
+    c.stroke();
+
+    // Reaching branches
+    const branches = [
+      { sx: -2, sy: -36, cx: 28, cy: -42, ex: 52, ey: -34, w: 3.2 },
+      { sx: 4,  sy: -50, cx: -24, cy: -58, ex: -44, ey: -52, w: 2.8 },
+      { sx: -4, sy: -66, cx: 18, cy: -80, ex: 40, ey: -74, w: 2.4 },
+      { sx: -6, sy: -72, cx: -16, cy: -88, ex: 10, ey: -92, w: 2.2 }
+    ];
+    for (const b of branches) {
+      c.lineWidth = b.w * scale;
+      c.beginPath();
+      c.moveTo(b.sx * scale, b.sy * scale);
+      c.quadraticCurveTo(b.cx * scale, b.cy * scale, b.ex * scale, b.ey * scale);
+      c.stroke();
+
+      // Pine needle clusters (松针点苔)
+      for (let k = 0; k < 5; k++) {
+        const px = (b.ex + (rng() - 0.5) * 28) * scale;
+        const py = (b.ey + (rng() - 0.5) * 14) * scale;
+        const r = (10 + rng() * 9) * scale;
+        c.fillStyle = k % 2 === 0 ? 'rgba(26, 36, 30, 0.86)' : 'rgba(42, 54, 44, 0.72)';
+        c.beginPath();
+        c.ellipse(px, py, r, r * 0.42, (rng() - 0.5) * 0.3, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  // Helper: Draw subtle red painter's seal in a quiet corner of the painting
+  function drawCornerSeal(c, x, y, size, char) {
+    c.save();
+    c.fillStyle = 'rgba(164, 48, 35, 0.76)';
+    c.fillRect(x, y, size, size);
+    c.strokeStyle = 'rgba(244, 236, 222, 0.55)';
+    c.lineWidth = Math.max(1, size * 0.06);
+    c.strokeRect(x + size * 0.08, y + size * 0.08, size * 0.84, size * 0.84);
+    c.fillStyle = '#f5ecdc';
+    c.font = `600 ${Math.round(size * 0.56)}px "Songti SC", "STSong", serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(char, x + size * 0.5, y + size * 0.53);
+    c.restore();
+  }
+
+  // Rasterize foreground solid alpha into fluid obstacle grid `obs`
+  function bakeObstaclesFromForeground() {
+    const tmp = document.createElement('canvas');
+    tmp.width = GW;
+    tmp.height = GH;
+    const tctx = tmp.getContext('2d');
+    tctx.clearRect(0, 0, GW, GH);
+    tctx.drawImage(fgCanvas, 0, 0, GW, GH);
+    const data = tctx.getImageData(0, 0, GW, GH).data;
+    for (let i = 0; i < GSIZE; i++) {
+      // Only dense rock/temple pixels become solid fluid obstacles (alpha > 155)
+      obs[i] = data[i * 4 + 3] > 155 ? 1.0 : 0.0;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // SCENE 0: 恒山悬空寺 (Hengshan Hanging Temple)
+  // -------------------------------------------------------------------------
+  function bakeSceneXuankong(w, h) {
+    const rng = mulberry32(1001);
+    const sc = Math.min(w, h) / 720;
+
+    // Layer 1: Distant layered Hengshan peaks (远山淡墨, baked onto bgCtx)
+    drawMistyRange(bgCtx, w, h, h * 0.64, h * 0.22, 2.8, 31, 'rgba(92, 96, 98, 0.22)', 'rgba(135, 132, 122, 0.06)');
+    drawMistyRange(bgCtx, w, h, h * 0.74, h * 0.18, 3.6, 73, 'rgba(66, 70, 72, 0.30)', 'rgba(116, 114, 105, 0.08)');
+    drawMistyRange(bgCtx, w, h, h * 0.86, h * 0.12, 4.4, 119, 'rgba(48, 50, 50, 0.36)', 'rgba(90, 88, 82, 0.12)');
+
+    // Layer 3: Towering right-side sheer Hengshan cliff with concave rock niche
+    const c = fgCtx;
+    const cliffEdgeX = isMobile ? w * 0.56 : w * 0.62;
+    const recessX = isMobile ? w * 0.71 : w * 0.74;
+    const cliffPoly = [
+      [w + 10, -10],
+      [cliffEdgeX + w * 0.06, -10],
+      [cliffEdgeX - w * 0.01, h * 0.12],
+      [cliffEdgeX - w * 0.04, h * 0.22], // Overhanging upper cliff brow!
+      [cliffEdgeX + w * 0.02, h * 0.29],
+      [recessX, h * 0.34],               // Concave rock niche housing the temple
+      [recessX + w * 0.01, h * 0.55],
+      [cliffEdgeX + w * 0.02, h * 0.63], // Lower cliff shoulder supporting stilts
+      [cliffEdgeX - w * 0.02, h * 0.74],
+      [cliffEdgeX - w * 0.09, h * 0.88],
+      [cliffEdgeX - w * 0.15, h + 10],
+      [w + 10, h + 10]
+    ];
+
+    // Base sheer ink cliff fill
+    c.save();
+    c.beginPath();
+    cliffPoly.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py));
+    c.closePath();
+    const cliffGrad = c.createLinearGradient(cliffEdgeX - w * 0.1, h * 0.1, w, h * 0.9);
+    cliffGrad.addColorStop(0, '#2a2723');
+    cliffGrad.addColorStop(0.35, '#1e1c1a');
+    cliffGrad.addColorStop(0.75, '#332d26');
+    cliffGrad.addColorStop(1, '#181715');
+    c.fillStyle = cliffGrad;
+    c.fill();
+
+    // Subtle ochre-umber mineral cliff warmth
+    const rockGlow = c.createLinearGradient(cliffEdgeX, h * 0.28, w, h * 0.62);
+    rockGlow.addColorStop(0, 'rgba(138, 102, 68, 0.24)');
+    rockGlow.addColorStop(1, 'rgba(42, 34, 26, 0.05)');
+    c.fillStyle = rockGlow;
+    c.fill();
+    c.restore();
+
+    // Axe-cut rock brushstrokes (斧劈皴)
+    drawAxeCutStrokes(c, cliffPoly, rng, 150, '#0f0f0e', sc);
+    drawAxeCutStrokes(c, cliffPoly, rng, 70, '#786652', sc * 0.85);
+
+    // Bold ink outline along cliff face
+    c.save();
+    c.strokeStyle = '#151412';
+    c.lineWidth = Math.max(1.8, 2.4 * sc);
+    c.lineJoin = 'round';
+    c.beginPath();
+    for (let i = 1; i < cliffPoly.length - 1; i++) {
+      if (i === 1) c.moveTo(cliffPoly[i][0], cliffPoly[i][1]);
+      else c.lineTo(cliffPoly[i][0], cliffPoly[i][1]);
+    }
+    c.stroke();
+    c.restore();
+
+    // ---- THE HANGING TEMPLE (悬空寺三层重檐楼阁与朱褐立木栈道) ----
+    const templeCenterX = cliffEdgeX + (recessX - cliffEdgeX) * 0.36;
+    const baseDeckY = h * 0.545;
+    const tW = Math.min(w * (isMobile ? 0.26 : 0.17), 210 * sc);
+    const tH = Math.min(h * 0.22, 165 * sc);
+
+    // 1. Slender vertical vermilion-umber wooden supporting stilts (悬空细长立木支柱)
+    c.save();
+    const stiltCount = 9;
+    for (let i = 0; i < stiltCount; i++) {
+      const f = i / (stiltCount - 1);
+      const sx = templeCenterX - tW * 0.44 + f * tW * 0.92;
+      const botY = baseDeckY + (0.09 + 0.07 * Math.sin(f * Math.PI * 0.85) + (1 - f) * 0.07) * h;
+      c.strokeStyle = i % 2 === 0 ? '#5c2c1f' : '#462218';
+      c.lineWidth = Math.max(1.4, (2.2 - (i % 2) * 0.4) * sc);
+      c.beginPath();
+      c.moveTo(sx, baseDeckY - 2);
+      c.lineTo(sx - (1 - f) * 3 * sc, botY);
+      c.stroke();
+    }
+
+    // Horizontal cantilevered beams & plank walkway (栈道横梁与栏杆)
+    c.fillStyle = '#4a2319';
+    c.fillRect(templeCenterX - tW * 0.5, baseDeckY - 4 * sc, tW * 1.05, 5.5 * sc);
+    // Vermilion railing
+    c.strokeStyle = '#7e3121';
+    c.lineWidth = Math.max(1.2, 1.8 * sc);
+    c.strokeRect(templeCenterX - tW * 0.48, baseDeckY - 12 * sc, tW * 0.98, 8 * sc);
+
+    // 2. Three stacked pavilions with double/triple flying eaves
+    // Lower hall
+    const hall1Y = baseDeckY - 12 * sc;
+    const hall1H = tH * 0.30;
+    c.fillStyle = '#3c1e16';
+    c.fillRect(templeCenterX - tW * 0.40, hall1Y - hall1H, tW * 0.80, hall1H);
+    // Subtle warm lantern/window lattice glow
+    c.fillStyle = 'rgba(226, 178, 102, 0.42)';
+    for (let i = -2; i <= 2; i++) {
+      c.fillRect(templeCenterX + i * tW * 0.14 - 3 * sc, hall1Y - hall1H * 0.68, 6 * sc, hall1H * 0.45);
+    }
+    drawChineseRoof(c, templeCenterX, hall1Y - hall1H + 3 * sc, tW * 1.06, tH * 0.16, '#1a1918');
+
+    // Middle pavilion
+    const hall2Y = hall1Y - hall1H - tH * 0.09;
+    const hall2H = tH * 0.27;
+    c.fillStyle = '#4a2219';
+    c.fillRect(templeCenterX - tW * 0.30, hall2Y - hall2H, tW * 0.62, hall2H);
+    c.fillStyle = 'rgba(235, 192, 118, 0.48)';
+    for (let i = -1; i <= 1; i++) {
+      c.fillRect(templeCenterX + i * tW * 0.16 - 3 * sc, hall2Y - hall2H * 0.68, 6 * sc, hall2H * 0.46);
+    }
+    drawChineseRoof(c, templeCenterX + tW * 0.01, hall2Y - hall2H + 3 * sc, tW * 0.88, tH * 0.16, '#181716');
+
+    // Upper high pavilion (三教殿顶阁)
+    const hall3Y = hall2Y - hall2H - tH * 0.09;
+    const hall3H = tH * 0.24;
+    c.fillStyle = '#52251b';
+    c.fillRect(templeCenterX - tW * 0.21, hall3Y - hall3H, tW * 0.44, hall3H);
+    c.fillStyle = 'rgba(242, 204, 128, 0.52)';
+    c.fillRect(templeCenterX - 4 * sc, hall3Y - hall3H * 0.68, 8 * sc, hall3H * 0.44);
+    drawChineseRoof(c, templeCenterX + tW * 0.01, hall3Y - hall3H + 3 * sc, tW * 0.68, tH * 0.15, '#161514');
+
+    // Connecting side plank bridge into cliff face
+    c.strokeStyle = '#5c2a1e';
+    c.lineWidth = Math.max(1.5, 2.2 * sc);
+    c.beginPath();
+    c.moveTo(templeCenterX - tW * 0.48, baseDeckY - 2 * sc);
+    c.lineTo(cliffEdgeX - w * 0.02, baseDeckY + 14 * sc);
+    c.stroke();
+    c.restore();
+
+    // Small gnarled pine clinging to upper cliff brow
+    drawAncientPine(c, cliffEdgeX + w * 0.01, h * 0.23, sc * 0.58, -1, rng);
+
+    // Lower-left rocky foreground promontory (balances composition & creates a valley vortex channel!)
+    const leftRock = [
+      [-10, h + 10],
+      [-10, h * 0.78],
+      [w * 0.08, h * 0.80],
+      [w * 0.18, h * 0.86],
+      [w * 0.27, h * 0.94],
+      [w * 0.34, h + 10]
+    ];
+    c.save();
+    c.beginPath();
+    leftRock.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py));
+    c.closePath();
+    c.fillStyle = '#242320';
+    c.fill();
+    c.restore();
+    drawAxeCutStrokes(c, leftRock, rng, 35, '#121211', sc * 0.8);
+    drawAncientPine(c, w * 0.09, h * 0.81, sc * 0.65, 1, rng);
+
+    // Subtle artist seal on upper left
+    drawCornerSeal(c, Math.round(20 * dpr), Math.round(24 * dpr), Math.round(20 * dpr), '恒');
+  }
+
+  // -------------------------------------------------------------------------
+  // SCENE 1: 五台大白塔 (Wutai Mountain Great White Pagoda)
+  // -------------------------------------------------------------------------
+  function bakeSceneWutai(w, h) {
+    const rng = mulberry32(2002);
+    const sc = Math.min(w, h) / 720;
+
+    // Layer 1: Five Terraces distant cyan-ink misty ridges
+    drawMistyRange(bgCtx, w, h, h * 0.58, h * 0.18, 2.4, 51, 'rgba(66, 94, 96, 0.22)', 'rgba(130, 146, 138, 0.05)');
+    drawMistyRange(bgCtx, w, h, h * 0.70, h * 0.16, 3.3, 95, 'rgba(46, 72, 74, 0.28)', 'rgba(110, 128, 120, 0.08)');
+
+    const c = fgCtx;
+
+    // Sweeping dark-ink mountain ridge cradling the Great White Pagoda
+    const ridgePoly = [
+      [-10, h + 10],
+      [-10, h * 0.78],
+      [w * 0.14, h * 0.72],
+      [w * 0.32, h * 0.66],
+      [w * 0.48, h * 0.69],
+      [w * 0.62, h * 0.63],
+      [w * 0.78, h * 0.66],
+      [w * 0.92, h * 0.73],
+      [w + 10, h * 0.76],
+      [w + 10, h + 10]
+    ];
+    c.save();
+    c.beginPath();
+    ridgePoly.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py));
+    c.closePath();
+    const rGrad = c.createLinearGradient(0, h * 0.62, 0, h);
+    rGrad.addColorStop(0, '#2a3432');
+    rGrad.addColorStop(0.5, '#1d2220');
+    rGrad.addColorStop(1, '#141615');
+    c.fillStyle = rGrad;
+    c.fill();
+    c.restore();
+    drawAxeCutStrokes(c, ridgePoly, rng, 110, '#0f1312', sc * 0.9);
+
+    // ---- GREAT WHITE PAGODA (塔院寺覆钵式大白塔) ----
+    const px = w * (isMobile ? 0.52 : 0.56);
+    const baseY = h * 0.655;
+    const pScale = Math.min(w * (isMobile ? 0.42 : 0.24), h * 0.46) / 260;
+
+    c.save();
+    c.translate(px, baseY);
+    c.scale(pScale, pScale);
+
+    // Stepped Sumeru Pedestal (须弥座)
+    const drawTier = (tw, ty, th, fill) => {
+      c.fillStyle = fill;
+      c.strokeStyle = '#3a342c';
+      c.lineWidth = 1.6;
+      c.fillRect(-tw * 0.5, ty - th, tw, th);
+      c.strokeRect(-tw * 0.5, ty - th, tw, th);
+    };
+    drawTier(124, 6, 18, '#dcd0ba');
+    drawTier(104, -12, 16, '#e6dcc8');
+    drawTier(88, -28, 12, '#efe7d6');
+
+    // Warm antique ivory bulbous stupa body (覆钵塔腹)
+    c.beginPath();
+    c.moveTo(-42, -40);
+    c.bezierCurveTo(-56, -72, -62, -118, -42, -148);
+    c.bezierCurveTo(-30, -166, 30, -166, 42, -148);
+    c.bezierCurveTo(62, -118, 56, -72, 42, -40);
+    c.closePath();
+    const bodyGrad = c.createLinearGradient(-56, -120, 56, -80);
+    bodyGrad.addColorStop(0, '#f8f2e4');
+    bodyGrad.addColorStop(0.55, '#ede3cf');
+    bodyGrad.addColorStop(1, '#cbbca2');
+    c.fillStyle = bodyGrad;
+    c.fill();
+    c.strokeStyle = '#3c342b';
+    c.lineWidth = 2.0;
+    c.stroke();
+
+    // Subtle sacred niche doorway on pagoda front
+    c.fillStyle = '#6c2c20';
+    c.beginPath();
+    c.moveTo(-10, -42);
+    c.lineTo(-10, -76);
+    c.quadraticCurveTo(0, -90, 10, -76);
+    c.lineTo(10, -42);
+    c.closePath();
+    c.fill();
+
+    // Neck & Thirteen Spire Rings (十三天相轮)
+    drawTier(38, -160, 12, '#e4d8c0');
+    for (let i = 0; i < 11; i++) {
+      const rw = 32 - i * 1.9;
+      const ry = -172 - i * 6.5;
+      c.fillStyle = i % 2 === 0 ? '#d8c59e' : '#c6ae7a';
+      c.fillRect(-rw * 0.5, ry - 5, rw, 5);
+      c.strokeStyle = '#5c4b34';
+      c.lineWidth = 1;
+      c.strokeRect(-rw * 0.5, ry - 5, rw, 5);
+    }
+
+    // Gleaming antique-gold canopy & finial (鎏金塔刹华盖)
+    const topY = -244;
+    c.fillStyle = '#cfa042';
+    c.beginPath();
+    c.moveTo(-26, topY + 4);
+    c.quadraticCurveTo(0, topY - 12, 26, topY + 4);
+    c.lineTo(18, topY + 9);
+    c.lineTo(-18, topY + 9);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#6e4e18';
+    c.lineWidth = 1.4;
+    c.stroke();
+
+    // Golden finial pearl & spire
+    c.fillStyle = '#e5be5e';
+    c.beginPath();
+    c.arc(0, topY - 16, 7.5, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#825d1d';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(0, topY - 8);
+    c.lineTo(0, topY - 36);
+    c.stroke();
+
+    // Subtle warm golden aura around finial
+    const aura = c.createRadialGradient(0, topY - 16, 2, 0, topY - 16, 36);
+    aura.addColorStop(0, 'rgba(232, 192, 92, 0.35)');
+    aura.addColorStop(1, 'rgba(232, 192, 92, 0)');
+    c.fillStyle = aura;
+    c.beginPath();
+    c.arc(0, topY - 16, 36, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
+    // Temple eaves beside the pagoda base
+    drawChineseRoof(c, px - 105 * pScale, baseY + 8 * pScale, 82 * pScale, 20 * pScale, '#1d1d1b');
+    drawChineseRoof(c, px + 108 * pScale, baseY + 12 * pScale, 74 * pScale, 18 * pScale, '#1d1d1b');
+
+    // Ancient gnarled pines framing the mountain ridge
+    drawAncientPine(c, w * 0.24, h * 0.71, sc * 0.85, 1, rng);
+    drawAncientPine(c, w * 0.82, h * 0.70, sc * 0.76, -1, rng);
+    drawAncientPine(c, w * 0.10, h * 0.80, sc * 0.68, 1, rng);
+
+    drawCornerSeal(c, Math.round(20 * dpr), Math.round(24 * dpr), Math.round(20 * dpr), '台');
+  }
+
+  // -------------------------------------------------------------------------
+  // SCENE 2: 壶口怒涛 (Hukou Waterfall Yellow River Gorge)
+  // -------------------------------------------------------------------------
+  function bakeSceneHukou(w, h) {
+    const rng = mulberry32(3003);
+    const sc = Math.min(w, h) / 720;
+
+    // Layer 1: Distant Jin-Shaan Yellow River canyon horizon
+    drawMistyRange(bgCtx, w, h, h * 0.38, h * 0.14, 2.6, 141, 'rgba(116, 86, 62, 0.22)', 'rgba(176, 146, 108, 0.06)');
+    drawMistyRange(bgCtx, w, h, h * 0.46, h * 0.10, 3.8, 193, 'rgba(84, 62, 46, 0.26)', 'rgba(154, 126, 92, 0.08)');
+
+    // Faint roaring Yellow River cascade lines in the central Dragon Trough (龙槽留白飞瀑)
+    const gorgeL = w * (isMobile ? 0.34 : 0.37);
+    const gorgeR = w * (isMobile ? 0.66 : 0.63);
+    const fallY = h * 0.56;
+    bgCtx.save();
+    const waterGrad = bgCtx.createLinearGradient(0, h * 0.42, 0, h);
+    waterGrad.addColorStop(0, 'rgba(164, 124, 72, 0.18)');
+    waterGrad.addColorStop(0.35, 'rgba(248, 242, 228, 0.62)');
+    waterGrad.addColorStop(1, 'rgba(148, 106, 60, 0.22)');
+    bgCtx.fillStyle = waterGrad;
+    bgCtx.fillRect(gorgeL - w * 0.04, h * 0.44, (gorgeR - gorgeL) + w * 0.08, h * 0.56);
+
+    // Expressive ink & white-space waterfall plunge streaks
+    for (let i = 0; i < 42; i++) {
+      const fx = gorgeL + (rng() * 0.92 + 0.04) * (gorgeR - gorgeL);
+      const fy0 = fallY + (rng() - 0.5) * 28 * sc;
+      const flen = (48 + rng() * 120) * sc;
+      bgCtx.strokeStyle = i % 3 !== 0 ? 'rgba(253, 249, 240, 0.80)' : 'rgba(92, 68, 44, 0.22)';
+      bgCtx.lineWidth = (1.6 + rng() * 3.8) * sc;
+      bgCtx.beginPath();
+      bgCtx.moveTo(fx, fy0);
+      bgCtx.quadraticCurveTo(fx + (rng() - 0.5) * 14 * sc, fy0 + flen * 0.5, fx + (rng() - 0.5) * 8 * sc, fy0 + flen);
+      bgCtx.stroke();
+    }
+    // Luminous white-space mist spray boiling at the base of the cascade
+    const spray = bgCtx.createRadialGradient(w * 0.5, h * 0.78, 8 * sc, w * 0.5, h * 0.78, (gorgeR - gorgeL) * 0.75);
+    spray.addColorStop(0, 'rgba(254, 251, 243, 0.78)');
+    spray.addColorStop(0.55, 'rgba(248, 240, 224, 0.36)');
+    spray.addColorStop(1, 'rgba(248, 240, 224, 0)');
+    bgCtx.fillStyle = spray;
+    bgCtx.fillRect(gorgeL - w * 0.1, h * 0.52, (gorgeR - gorgeL) + w * 0.2, h * 0.48);
+    bgCtx.restore();
+
+    // Layer 3: Opposing razor-sheer Jin-Shaan canyon sandstone cliffs (刀削黑褐石崖对峙)
+    const c = fgCtx;
+
+    const leftCliff = [
+      [-10, -10],
+      [w * 0.16, -10],
+      [w * 0.22, h * 0.16],
+      [w * 0.28, h * 0.34],
+      [gorgeL, h * 0.50],
+      [gorgeL + w * 0.015, h * 0.62],
+      [gorgeL - w * 0.04, h * 0.74],
+      [gorgeL - w * 0.08, h * 0.88],
+      [gorgeL - w * 0.06, h + 10],
+      [-10, h + 10]
+    ];
+
+    const rightCliff = [
+      [w + 10, -10],
+      [w * 0.84, -10],
+      [w * 0.78, h * 0.18],
+      [w * 0.72, h * 0.36],
+      [gorgeR, h * 0.50],
+      [gorgeR - w * 0.015, h * 0.64],
+      [gorgeR + w * 0.04, h * 0.76],
+      [gorgeR + w * 0.07, h * 0.90],
+      [gorgeR + w * 0.05, h + 10],
+      [w + 10, h + 10]
+    ];
+
+    const paintCanyonWall = (poly, isLeft) => {
+      c.save();
+      c.beginPath();
+      poly.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py));
+      c.closePath();
+      const grad = c.createLinearGradient(isLeft ? 0 : w, h * 0.2, isLeft ? gorgeL : gorgeR, h * 0.85);
+      grad.addColorStop(0, '#1a1512');
+      grad.addColorStop(0.55, '#2f231b');
+      grad.addColorStop(1, '#4a3525');
+      c.fillStyle = grad;
+      c.fill();
+
+      // Horizontal sedimentary canyon strata lines
+      c.clip();
+      for (let i = 0; i < 42; i++) {
+        const sy = h * 0.08 + rng() * h * 0.9;
+        c.strokeStyle = i % 2 === 0 ? 'rgba(18, 14, 11, 0.42)' : 'rgba(154, 114, 72, 0.16)';
+        c.lineWidth = (1.5 + rng() * 4.5) * sc;
+        c.beginPath();
+        c.moveTo(0, sy);
+        c.lineTo(w, sy + (rng() - 0.5) * 14 * sc);
+        c.stroke();
+      }
+      c.restore();
+
+      drawAxeCutStrokes(c, poly, rng, 90, '#120e0c', sc);
+      c.save();
+      c.strokeStyle = '#14100d';
+      c.lineWidth = Math.max(1.8, 2.4 * sc);
+      c.beginPath();
+      for (let i = 1; i < poly.length - 1; i++) {
+        if (i === 1) c.moveTo(poly[i][0], poly[i][1]);
+        else c.lineTo(poly[i][0], poly[i][1]);
+      }
+      c.stroke();
+      c.restore();
+    };
+
+    paintCanyonWall(leftCliff, true);
+    paintCanyonWall(rightCliff, false);
+
+    drawCornerSeal(c, Math.round(20 * dpr), Math.round(24 * dpr), Math.round(20 * dpr), '晋');
+  }
+
+  function bakeCurrentScene() {
+    const w = Math.round(viewW * dpr);
+    const h = Math.round(viewH * dpr);
+    bgCanvas.width = w;
+    bgCanvas.height = h;
+    fgCanvas.width = w;
+    fgCanvas.height = h;
+    // Composite static Xuan paper into bgCanvas once, then paint distant peaks on top
+    bgCtx.drawImage(paperCanvas, 0, 0);
+    fgCtx.clearRect(0, 0, w, h);
+
+    if (currentScene === 0) bakeSceneXuankong(w, h);
+    else if (currentScene === 1) bakeSceneWutai(w, h);
+    else bakeSceneHukou(w, h);
+
+    bakeObstaclesFromForeground();
+  }
+
+  // =========================================================================
+  // 6. INK-WASH BIRDS (点墨惊鸟：水墨山雀 / 孤鹤) & TAP RIPPLES
+  // =========================================================================
+  const birds = [];
+  const ripples = [];
+
+  function spawnInkBirds(nx, ny, paletteIdx) {
+    const count = 2 + Math.floor(Math.random() * 2); // 2~3 minimalist ink birds
+    const pal = PALETTES[paletteIdx];
+    const dir = nx > 0.55 ? -1 : 1;
+    for (let i = 0; i < count; i++) {
+      birds.push({
+        x: nx * viewW + (Math.random() - 0.5) * 32,
+        y: ny * viewH + (Math.random() - 0.5) * 24,
+        vx: dir * (44 + Math.random() * 34),
+        vy: -(18 + Math.random() * 24),
+        phase: Math.random() * Math.PI * 2,
+        flapSpeed: 7.5 + Math.random() * 3.0,
+        size: 9.0 + Math.random() * 5.0,
+        life: 0,
+        maxLife: 5.0 + Math.random() * 2.4,
+        color: `rgb(${pal.core[0]},${pal.core[1]},${pal.core[2]})`
+      });
+    }
+    ripples.push({
+      x: nx * viewW,
+      y: ny * viewH,
+      r: 4,
+      maxR: Math.min(viewW, viewH) * 0.11,
+      alpha: 0.45,
+      color: `rgb(${pal.mid[0]},${pal.mid[1]},${pal.mid[2]})`
+    });
+  }
+
+  function updateAndDrawBirdsAndRipples(dt) {
+    // Soft capillary tap ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += dt * 42;
+      rp.alpha *= Math.pow(0.28, dt);
+      if (rp.alpha < 0.015 || rp.r > rp.maxR) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = rp.alpha;
+      ctx.lineWidth = 1.6 * dpr;
+      ctx.beginPath();
+      ctx.arc(rp.x * dpr, rp.y * dpr, rp.r * dpr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Minimalist calligraphic ink birds
+    for (let i = birds.length - 1; i >= 0; i--) {
+      const b = birds[i];
+      b.life += dt;
+      b.phase += dt * b.flapSpeed;
+      b.x += b.vx * dt;
+      b.y += (b.vy + Math.sin(b.phase * 0.45) * 14) * dt;
+      b.vy *= 0.992;
+
+      if (b.life > b.maxLife || b.x < -80 || b.x > viewW + 80 || b.y < -80) {
+        birds.splice(i, 1);
+        continue;
+      }
+
+      const fadeIn = Math.min(1, b.life * 3.5);
+      const fadeOut = Math.min(1, (b.maxLife - b.life) * 0.9);
+      const alpha = fadeIn * fadeOut * 0.88;
+      const wingY = Math.sin(b.phase) * b.size * 0.68;
+      const dir = b.vx >= 0 ? 1 : -1;
+
+      ctx.save();
+      ctx.translate(b.x * dpr, b.y * dpr);
+      ctx.scale(dir * dpr, dpr);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = b.color;
+      ctx.fillStyle = b.color;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.3, b.size * 0.22);
+
+      // Expressive 2-stroke calligraphic bird wings
+      ctx.beginPath();
+      ctx.moveTo(-b.size, wingY * 0.85);
+      ctx.quadraticCurveTo(-b.size * 0.35, -b.size * 0.42 + wingY * 0.2, 0, 0);
+      ctx.quadraticCurveTo(b.size * 0.4, -b.size * 0.48 - wingY * 0.25, b.size * 0.95, wingY * 0.7);
+      ctx.stroke();
+
+      // Tiny ink dot body/head
+      ctx.beginPath();
+      ctx.ellipse(b.size * 0.08, 0.6, b.size * 0.24, b.size * 0.12, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 7. AMBIENT VALLEY MIST & OPENING FLOW (开屏即活着的山水画)
+  // =========================================================================
+  let simTime = 0;
+
+  function injectAmbientFlow(dt, burst = false) {
+    const t = simTime;
+    const strength = burst ? 1.0 : Math.min(1, dt * 60);
+
+    if (currentScene === 0) {
+      // Hengshan: Soft mist wells up from the valley floor and curls around the Hanging Temple eaves!
+      const nx = 0.24 + 0.14 * Math.sin(t * 0.38);
+      const ny = 0.82 - 0.08 * Math.cos(t * 0.29);
+      const vx = 10.5 + 4.5 * Math.sin(t * 0.52);
+      const vy = -12.0 - 3.0 * Math.cos(t * 0.41);
+      addFluidSplat(nx, ny, vx * strength, vy * strength, burst ? 0.13 : 0.085, (burst ? 0.52 : 0.055) * strength, currentPalette, 0);
+
+      if (burst) {
+        // Extra opening wisps curving toward the cliff recess
+        addFluidSplat(0.42, 0.64, 15, -13, 0.11, 0.46, currentPalette, 0);
+        addFluidSplat(0.18, 0.48, 12, -4, 0.12, 0.34, currentPalette, 0);
+      }
+    } else if (currentScene === 1) {
+      // Wutai: Cloud sea drifts gracefully across the valley and splits around the Great White Pagoda
+      const nx = 0.14 + 0.06 * Math.sin(t * 0.35);
+      const ny = 0.54 + 0.11 * Math.cos(t * 0.28);
+      addFluidSplat(nx, ny, (13.5 + 3 * Math.sin(t * 0.5)) * strength, (-2.8 + 2.5 * Math.cos(t * 0.4)) * strength,
+        burst ? 0.13 : 0.085, (burst ? 0.50 : 0.052) * strength, currentPalette, 0);
+
+      if (burst) {
+        addFluidSplat(0.32, 0.46, 16, -3, 0.11, 0.42, currentPalette, 0);
+        addFluidSplat(0.76, 0.56, -11, -5, 0.10, 0.32, currentPalette, 0);
+      }
+    } else {
+      // Hukou: Surging mist & golden spray erupts upward through the narrow Yellow River gorge
+      const nx = 0.50 + 0.05 * Math.sin(t * 1.15);
+      const ny = 0.82 + 0.04 * Math.cos(t * 0.9);
+      addFluidSplat(nx, ny, (Math.sin(t * 1.4) * 5.5) * strength, (-18.5 - 4 * Math.cos(t * 0.8)) * strength,
+        burst ? 0.11 : 0.075, (burst ? 0.55 : 0.065) * strength, currentPalette, 0);
+
+      if (burst) {
+        addFluidSplat(0.47, 0.66, -4, -18, 0.095, 0.48, currentPalette, 0);
+        addFluidSplat(0.53, 0.60, 5, -16, 0.095, 0.44, currentPalette, 0);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 8. PROCEDURAL WEB AUDIO ENGINE (古琴散音泛音 + 山谷松涛 + 笔锋沙沙)
+  // =========================================================================
+  let audioCtx = null;
+  let audioEnabled = false;
+  let windGain = null;
+  let brushGain = null;
+  let brushFilter = null;
+  let guqinTimer = null;
+
+  // Traditional Chinese Pentatonic Guqin pitches (D-Gong scale: D3, E3, F#3, A3, B3, D4, E4, F#4, A4)
+  const GUQIN_NOTES = [146.83, 164.81, 185.00, 220.00, 246.94, 293.66, 329.63, 369.99, 440.00];
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+
+    // Create 2-second pink noise buffer for mountain wind & brush rustle
+    const sr = audioCtx.sampleRate;
+    const buf = audioCtx.createBuffer(1, sr * 2, sr);
+    const out = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < out.length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
+      b6 = white * 0.115926;
+    }
+
+    // 1. Mountain valley wind & pine soughing (山谷微风松涛)
+    const windSrc = audioCtx.createBufferSource();
+    windSrc.buffer = buf;
+    windSrc.loop = true;
+    const windFilter = audioCtx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 340;
+    windFilter.Q.value = 1.4;
+    windGain = audioCtx.createGain();
+    windGain.gain.value = 0.0001;
+    windSrc.connect(windFilter).connect(windGain).connect(audioCtx.destination);
+    windSrc.start();
+
+    // Gentle LFO breathing on valley wind
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.frequency.value = 0.11;
+    lfoGain.gain.value = 120;
+    lfo.connect(lfoGain).connect(windFilter.frequency);
+    lfo.start();
+
+    // 2. Brush-on-Xuan-paper rustle (划动笔锋沙沙声)
+    const brushSrc = audioCtx.createBufferSource();
+    brushSrc.buffer = buf;
+    brushSrc.loop = true;
+    brushFilter = audioCtx.createBiquadFilter();
+    brushFilter.type = 'highpass';
+    brushFilter.frequency.value = 1400;
+    brushGain = audioCtx.createGain();
+    brushGain.gain.value = 0.0001;
+    brushSrc.connect(brushFilter).connect(brushGain).connect(audioCtx.destination);
+    brushSrc.start();
+  }
+
+  function playGuqinPluck(freq, isHarmonic = false, vol = 0.14) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc1.type = isHarmonic ? 'sine' : 'triangle';
+    osc2.type = 'sine';
+    const f = isHarmonic ? freq * 2 : freq;
+    osc1.frequency.setValueAtTime(f * 0.994, now);
+    osc1.frequency.exponentialRampToValueAtTime(f, now + 0.06); // Subtle Guqin slide (吟)
+    osc2.frequency.setValueAtTime(f * 2.002, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(isHarmonic ? 2600 : 1400, now);
+    filter.frequency.exponentialRampToValueAtTime(280, now + 3.2);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (isHarmonic ? 3.8 : 4.6));
+
+    const g2 = audioCtx.createGain();
+    g2.gain.value = isHarmonic ? 0.18 : 0.32;
+
+    osc1.connect(filter);
+    osc2.connect(g2).connect(filter);
+    filter.connect(gain).connect(audioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 4.8);
+    osc2.stop(now + 4.8);
+  }
+
+  function scheduleGuqin() {
+    if (!audioEnabled) return;
+    const note = GUQIN_NOTES[Math.floor(Math.random() * GUQIN_NOTES.length)];
+    const harmonic = Math.random() > 0.62;
+    playGuqinPluck(note, harmonic, harmonic ? 0.10 : 0.13);
+    guqinTimer = setTimeout(scheduleGuqin, 2400 + Math.random() * 3400);
+  }
+
+  function triggerBrushSound(speedNorm) {
+    if (!audioEnabled || !audioCtx || !brushGain) return;
+    const now = audioCtx.currentTime;
+    const target = Math.min(0.16, speedNorm * 0.18);
+    brushGain.gain.cancelScheduledValues(now);
+    brushGain.gain.setTargetAtTime(target, now, 0.03);
+    brushGain.gain.setTargetAtTime(0.0001, now + 0.08, 0.12);
+    brushFilter.frequency.setTargetAtTime(1100 + speedNorm * 1800, now, 0.04);
+  }
+
+  function toggleAudio() {
+    initAudio();
+    if (!audioCtx) return;
+    audioEnabled = !audioEnabled;
+    btnAudio.classList.toggle('active', audioEnabled);
+    const now = audioCtx.currentTime;
+    if (audioEnabled) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      windGain.gain.cancelScheduledValues(now);
+      windGain.gain.setTargetAtTime(0.24, now, 0.5);
+      playGuqinPluck(GUQIN_NOTES[3], false, 0.14);
+      clearTimeout(guqinTimer);
+      guqinTimer = setTimeout(scheduleGuqin, 2200);
+    } else {
+      clearTimeout(guqinTimer);
+      windGain.gain.cancelScheduledValues(now);
+      windGain.gain.setTargetAtTime(0.0001, now, 0.25);
+    }
+  }
+
+  // =========================================================================
+  // 9. STATE, UI CONTROLS & POINTER GESTURES
+  // =========================================================================
+  let currentScene = 0;
+  let currentPalette = 0;
+  let washingAlpha = 0;
+  let transitionProgress = 1; // 0..1 over 0.6s scene switch
+
+  const bannerEl = document.getElementById('scene-banner');
+  const sealEl = document.getElementById('scene-seal');
+  const titleEl = document.getElementById('scene-title');
+  const inkDotEl = document.getElementById('ink-dot');
+  const btnScene = document.getElementById('btn-scene');
+  const btnInk = document.getElementById('btn-ink');
+  const btnWash = document.getElementById('btn-wash');
+  const btnAudio = document.getElementById('btn-audio');
+
+  let bannerTimer = null;
+  function showSceneBanner() {
+    const s = SCENES[currentScene];
+    sealEl.textContent = s.seal;
+    titleEl.textContent = s.name;
+    bannerEl.classList.add('visible');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => {
+      bannerEl.classList.remove('visible');
+    }, 2200);
+  }
+
+  function updateInkDot() {
+    inkDotEl.style.background = PALETTES[currentPalette].dot;
+    btnInk.setAttribute('aria-label', `墨色：${PALETTES[currentPalette].name}`);
+  }
+
+  function switchScene() {
+    // Capture current frame into transCanvas for 0.6s pale-ink wash crossfade
+    transCanvas.width = stage.width;
+    transCanvas.height = stage.height;
+    transCtx.drawImage(stage, 0, 0);
+    transitionProgress = 0;
+
+    currentScene = (currentScene + 1) % SCENES.length;
+    clearFluid(true);
+    birds.length = 0;
+    ripples.length = 0;
+    bakeCurrentScene();
+    injectAmbientFlow(0.016, true);
+    showSceneBanner();
+    if (audioEnabled) playGuqinPluck(GUQIN_NOTES[currentScene * 2 + 1], true, 0.12);
+  }
+
+  function switchPalette() {
+    currentPalette = (currentPalette + 1) % PALETTES.length;
+    updateInkDot();
+    // Gentle visual preview wisp in the new ink color
+    injectAmbientFlow(0.016, true);
+    if (audioEnabled) playGuqinPluck(GUQIN_NOTES[5 + currentPalette], true, 0.09);
+  }
+
+  function washPaper() {
+    washingAlpha = 1.0;
+    if (audioEnabled) playGuqinPluck(GUQIN_NOTES[0], false, 0.11);
+  }
+
+  btnScene.addEventListener('click', switchScene);
+  btnInk.addEventListener('click', switchPalette);
+  btnWash.addEventListener('click', washPaper);
+  btnAudio.addEventListener('click', toggleAudio);
+
+  // Pointer gestures (drag = ink stroke + fluid push, tap = ink drop + ink birds)
+  let pointerDown = false;
+  let downX = 0, downY = 0, downTime = 0;
+  let lastX = 0, lastY = 0;
+  let movedDist = 0;
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    pointerDown = true;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
+    downTime = performance.now();
+    movedDist = 0;
+    stage.setPointerCapture(e.pointerId);
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!pointerDown) return;
+    const x = e.clientX;
+    const y = e.clientY;
+    const dx = x - lastX;
+    const dy = y - lastY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return;
+    movedDist += dist;
+
+    // Interpolate along fast strokes so fluid trails are continuous & silky
+    const steps = Math.min(8, Math.max(1, Math.ceil(dist / 10)));
+    const speedNorm = Math.min(1, dist / 38);
+    const radiusNorm = 0.048 - speedNorm * 0.016; // Faster swipe = sharper calligraphic brush
+    const flyingWhite = Math.max(0, (speedNorm - 0.35) * 1.4);
+
+    for (let s = 1; s <= steps; s++) {
+      const f = s / steps;
+      const ix = (lastX + dx * f) / viewW;
+      const iy = (lastY + dy * f) / viewH;
+      addFluidSplat(
+        ix, iy,
+        (dx / Math.max(1, viewW)) * GW * 0.92,
+        (dy / Math.max(1, viewH)) * GH * 0.92,
+        radiusNorm,
+        (0.42 + speedNorm * 0.38) / Math.sqrt(steps),
+        currentPalette,
+        flyingWhite
+      );
+    }
+
+    triggerBrushSound(speedNorm);
+    lastX = x;
+    lastY = y;
+  });
+
+  function finishPointer(e) {
+    if (!pointerDown) return;
+    pointerDown = false;
+    const elapsed = performance.now() - downTime;
+    // Short tap -> drop a lush ink bead + bloom ripple + startle ink birds
+    if (movedDist < 14 && elapsed < 360) {
+      const nx = e.clientX / viewW;
+      const ny = e.clientY / viewH;
+      // Radial ink splash impulse
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2 + Math.random() * 0.4;
+        addFluidSplat(nx, ny, Math.cos(ang) * 9, Math.sin(ang) * 9, 0.052, 0.36, currentPalette, 0);
+      }
+      spawnInkBirds(nx, ny, currentPalette);
+      if (audioEnabled) {
+        const note = GUQIN_NOTES[4 + Math.floor(Math.random() * 5)];
+        playGuqinPluck(note, true, 0.11);
+      }
+    }
+  }
+
+  stage.addEventListener('pointerup', finishPointer);
+  stage.addEventListener('pointercancel', finishPointer);
+
+  // =========================================================================
+  // 10. RESIZE & MAIN 60FPS ANIMATION LOOP
+  // =========================================================================
+  function handleResize() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    stage.width = Math.round(viewW * dpr);
+    stage.height = Math.round(viewH * dpr);
+    allocateFluidGrid();
+    bakeXuanPaper();
+    bakeCurrentScene();
+    injectAmbientFlow(0.016, true);
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(handleResize, 120);
+  });
+
+  let lastFrameTime = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.004, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+    simTime += dt;
+
+    // Gentle wash-paper decay (涤纸)
+    if (washingAlpha > 0) {
+      washingAlpha = Math.max(0, washingAlpha - dt * 0.85);
+      if (washingAlpha === 0) {
+        injectAmbientFlow(0.016, true);
+      }
+    }
+
+    // Continuous gentle ambient cloud emission
+    if (washingAlpha < 0.15) {
+      injectAmbientFlow(dt, false);
+    }
+
+    // Step fluid physics & render to fluidCanvas
+    stepFluid(dt);
+    renderFluidToCanvas();
+
+    const w = stage.width;
+    const h = stage.height;
+
+    // Layer 0+1: Pre-baked Raw Xuan Paper + Distant Misty Mountains (1 fast opaque blit)
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bgCanvas, 0, 0);
+
+    // Layer 2: Real-time Navier-Stokes Ink & Cloud Simulation (smooth bilinear upscale)
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = isMobile ? 'low' : 'medium';
+    ctx.drawImage(fluidCanvas, 0, 0, w, h);
+
+    // Layer 3: High-DPI Shanxi Ink-Bone Cliffs & Ancient Architecture
+    ctx.drawImage(fgCanvas, 0, 0);
+
+    // Layer 4: Minimalist Ink-Wash Birds & Tap Ripples
+    updateAndDrawBirdsAndRipples(dt);
+
+    // Smooth 0.6s Xuan-paper pale-ink crossfade when switching scenes
+    if (transitionProgress < 1) {
+      transitionProgress = Math.min(1, transitionProgress + dt / 0.6);
+      const ease = 1 - transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
+      ctx.save();
+      ctx.globalAlpha = ease;
+      ctx.drawImage(transCanvas, 0, 0, w, h);
+      // Soft pale-ink veil peaking mid-transition
+      const veil = Math.sin(transitionProgress * Math.PI) * 0.28;
+      ctx.globalAlpha = veil;
+      ctx.fillStyle = '#ece2ce';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // Expose lightweight read-only state hook for automated verification if needed
+  window.__INK_STATE__ = () => ({
+    scene: SCENES[currentScene].name,
+    palette: PALETTES[currentPalette].name,
+    grid: [GW, GH],
+    dpr,
+    birds: birds.length
+  });
+
+  // Boot
+  updateInkDot();
+  handleResize();
+  // Pre-warm 18 fluid steps so the very first rendered frame already has flowing mist around the Hanging Temple
+  for (let i = 0; i < 18; i++) {
+    simTime += 0.025;
+    injectAmbientFlow(0.025, i < 3);
+    stepFluid(0.025);
+  }
+  showSceneBanner();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>雨夜像素窗 · Lo-fi Pixel Window</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0c0e1c;
+    font-family: "Courier New", "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+    touch-action: none;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Brief opening title - fades out after 2.2s */
+  #intro-title {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top, 18px));
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 20;
+    padding: 6px 16px;
+    color: rgba(246, 232, 206, 0.94);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    text-shadow: 0 2px 0 rgba(10, 11, 24, 0.95), 0 0 12px rgba(255, 185, 92, 0.35);
+    background: rgba(14, 16, 32, 0.42);
+    box-shadow:
+      0 -2px 0 0 rgba(246, 215, 168, 0.32),
+      0 2px 0 0 rgba(246, 215, 168, 0.32),
+      -2px 0 0 0 rgba(246, 215, 168, 0.32),
+      2px 0 0 0 rgba(246, 215, 168, 0.32);
+    opacity: 0;
+    transition: opacity 0.65s ease;
+  }
+  #intro-title.show {
+    opacity: 1;
+  }
+
+  /* Brief channel switch toast */
+  #channel-toast {
+    position: fixed;
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    right: max(14px, env(safe-area-inset-right, 14px));
+    pointer-events: none;
+    z-index: 20;
+    padding: 5px 11px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: #ffe9be;
+    background: rgba(14, 16, 30, 0.78);
+    box-shadow:
+      0 -2px 0 0 rgba(245, 182, 92, 0.55),
+      0 2px 0 0 rgba(245, 182, 92, 0.55),
+      -2px 0 0 0 rgba(245, 182, 92, 0.55),
+      2px 0 0 0 rgba(245, 182, 92, 0.55);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  #channel-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Bottom-right minimalist 4 pixel buttons */
+  #controls {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right, 14px));
+    bottom: max(14px, env(safe-area-inset-bottom, 14px));
+    z-index: 30;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .px-btn {
+    appearance: none;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+    padding: 6px 10px;
+    min-width: 48px;
+    min-height: 30px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgba(235, 228, 220, 0.88);
+    background: rgba(15, 17, 32, 0.62);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      0 -2px 0 0 rgba(196, 186, 178, 0.36),
+      0 2px 0 0 rgba(10, 10, 20, 0.82),
+      -2px 0 0 0 rgba(196, 186, 178, 0.36),
+      2px 0 0 0 rgba(10, 10, 20, 0.82);
+    transition: background 0.16s ease, color 0.16s ease, transform 0.08s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .px-btn .dot {
+    width: 5px;
+    height: 5px;
+    background: rgba(150, 155, 175, 0.45);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .px-btn:hover {
+    background: rgba(26, 29, 52, 0.78);
+    color: #fff6e6;
+  }
+
+  .px-btn:active {
+    transform: translateY(1px);
+  }
+
+  .px-btn.active {
+    color: #ffe8b8;
+    background: rgba(34, 26, 28, 0.76);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 210, 130, 0.18),
+      0 -2px 0 0 rgba(246, 184, 96, 0.68),
+      0 2px 0 0 rgba(14, 10, 16, 0.86),
+      -2px 0 0 0 rgba(246, 184, 96, 0.68),
+      2px 0 0 0 rgba(14, 10, 16, 0.86);
+  }
+
+  .px-btn.active .dot {
+    background: #ffbe55;
+    box-shadow: 0 0 6px rgba(255, 190, 85, 0.85);
+  }
+
+  .px-btn.cool-active {
+    color: #b8f2ff;
+    background: rgba(16, 26, 40, 0.78);
+    box-shadow:
+      inset 0 1px 0 0 rgba(110, 230, 255, 0.18),
+      0 -2px 0 0 rgba(88, 216, 240, 0.65),
+      0 2px 0 0 rgba(10, 12, 22, 0.86),
+      -2px 0 0 0 rgba(88, 216, 240, 0.65),
+      2px 0 0 0 rgba(10, 12, 22, 0.86);
+  }
+
+  .px-btn.cool-active .dot {
+    background: #5ce6ff;
+    box-shadow: 0 0 6px rgba(92, 230, 255, 0.85);
+  }
+
+  @media (max-width: 480px) {
+    #controls {
+      right: 10px;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      gap: 6px;
+    }
+    .px-btn {
+      padding: 6px 8px;
+      min-width: 44px;
+      font-size: 11px;
+    }
+    #intro-title {
+      font-size: 14px;
+      padding: 5px 13px;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="intro-title">雨夜像素窗</div>
+<div id="channel-toast"></div>
+<div id="controls">
+  <button id="btn-lamp" class="px-btn active" type="button" aria-label="暖灯"><span class="dot"></span>暖灯</button>
+  <button id="btn-fog" class="px-btn" type="button" aria-label="吹雾">吹雾</button>
+  <button id="btn-radio" class="px-btn" type="button" aria-label="电台">电台</button>
+  <button id="btn-audio" class="px-btn" type="button" aria-label="乐音"><span class="dot"></span>乐音</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. UTILITIES & PIXEL ART HELPERS
+  // =========================================================================
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // Deterministic PRNG for stable city skyline & wood grain
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // 4x4 Bayer dithering matrix normalized 0..15
+  const BAYER4 = [
+    [ 0,  8,  2, 10],
+    [12,  4, 14,  6],
+    [ 3, 11,  1,  9],
+    [15,  7, 13,  5]
+  ];
+
+  function px(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x | 0, y | 0, w | 0, h | 0);
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function mixRgb(c1, c2, t) {
+    const r = Math.round(lerp(c1[0], c2[0], t));
+    const g = Math.round(lerp(c1[1], c2[1], t));
+    const b = Math.round(lerp(c1[2], c2[2], t));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // Draw a sprite from an array of strings + palette map
+  function drawSprite(ctx, ox, oy, rows, pal, flipX = false) {
+    const h = rows.length;
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      const w = row.length;
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        if (ch === '.' || ch === ' ') continue;
+        const col = pal[ch];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        const dx = flipX ? (ox + (w - 1 - x)) : (ox + x);
+        ctx.fillRect(dx | 0, (oy + y) | 0, 1, 1);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 2. STATE & SCENE CONFIGURATION
+  // =========================================================================
+  const stage = document.getElementById('stage');
+  const stageCtx = stage.getContext('2d', { alpha: false });
+
+  // Offscreen logical pixel canvas
+  const logic = document.createElement('canvas');
+  const ctx = logic.getContext('2d', { alpha: false });
+
+  // Pre-baked caches
+  const bgCache = document.createElement('canvas');
+  const bgCtx = bgCache.getContext('2d', { alpha: false });
+
+  const fgOnCache = document.createElement('canvas');
+  const fgOnCtx = fgOnCache.getContext('2d');
+
+  const fgOffCache = document.createElement('canvas');
+  const fgOffCtx = fgOffCache.getContext('2d');
+
+  // Fog offscreen canvas (matches window glass inner area)
+  const fogCanvas = document.createElement('canvas');
+  const fogCtx = fogCanvas.getContext('2d');
+
+  const CHANNELS = [
+    { id: 0, code: 'CH.1', name: 'CH.1 深夜雨声', desc: '纯夜雨白噪' },
+    { id: 1, code: 'CH.2', name: 'CH.2 霓虹爵士', desc: 'Lo-fi电钢 · 黑胶 · 夜雨' },
+    { id: 2, code: 'CH.3', name: 'CH.3 午夜八音盒', desc: '深夜八音盒 · 夜雨' }
+  ];
+
+  const state = {
+    W: 320,
+    H: 180,
+    isPortrait: false,
+    // Layout rects in logical coordinates
+    win: { x: 24, y: 14, w: 272, h: 110, mullionX: 196 },
+    sillY: 126,
+    lampRect: { x: 24, y: 66, w: 48, h: 74 },
+    shibaRect: { x: 92, y: 98, w: 66, h: 42 },
+    mugRect: { x: 184, y: 118, w: 22, h: 22 },
+    radioRect: { x: 222, y: 106, w: 58, h: 34 },
+
+    // Interactive state
+    lampOn: true,
+    lampMix: 1.0,       // smooth transition 0..1
+    lampPullAnim: 0,    // pull chain sway
+
+    shibaHappy: 0,      // remaining happy seconds
+    shibaEarTwitch: 0,  // ear twitch timer
+    shibaNextTwitch: 3.5,
+    shibaSleepZTimer: 0,
+    hearts: [],         // {x, y, vy, life, maxLife, phase}
+    sleepZs: [],        // {x, y, life, maxLife}
+
+    channel: 1,         // default selected channel CH.2 (plays when audio turned on)
+    audioOn: false,
+    radioNeedle: 0.5,   // visual needle pos 0..1
+    radioTargetNeedle: 0.5,
+    vuLevels: [0.25, 0.35, 0.28, 0.4, 0.22],
+
+    // Fog grid (typed arrays sized gw * gh)
+    fogW: 0,
+    fogH: 0,
+    fog: null,          // Float32Array 0..1
+    fogHold: null,      // Float32Array remaining clear hold seconds
+    fogImg: null,
+    fogDirty: true,
+    fogFrameTick: 0,
+    breathWave: 0,      // >0 when 吹雾 wave expanding
+    breathOriginX: 0,
+    breathOriginY: 0,
+
+    // Dynamic world elements
+    cityWindows: [],    // blinking/lit windows
+    neons: [],          // neon signs
+    beacons: [],        // rooftop red warning lights
+    viaductY: 96,
+    tram: { x: 40, dir: 1, speed: 13.5, wait: 0, spark: 0 },
+    rainLayers: [[], [], []],
+    glassDrops: [],
+    steamPuffs: [],
+
+    // Pointer state
+    wiping: false,
+    lastPointer: null,
+    time: 0
+  };
+
+  // =========================================================================
+  // 3. PROCEDURAL WEB AUDIO LO-FI ENGINE (100% OFFLINE)
+  // =========================================================================
+  class LofiAudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.rainGain = null;
+      this.musicGain = null;
+      this.vinylGain = null;
+      this.running = false;
+      this.channel = 1;
+      this.step = 0;
+      this.schedulerTimer = null;
+      this.nextNoteTime = 0;
+      this.musicEnergy = 0.25;
+    }
+
+    init() {
+      if (this.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.0001;
+      this.master.connect(this.ctx.destination);
+
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = 0.42;
+      this.rainGain.connect(this.master);
+
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = 0.38;
+      this.musicGain.connect(this.master);
+
+      this.vinylGain = this.ctx.createGain();
+      this.vinylGain.gain.value = 0.0;
+      this.vinylGain.connect(this.master);
+
+      this._buildRainBed();
+      this._buildVinylBed();
+    }
+
+    _buildRainBed() {
+      const sr = this.ctx.sampleRate;
+      const len = sr * 4;
+      const buf = this.ctx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+          b6 = white * 0.115926;
+          data[i] = pink;
+        }
+      }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1450;
+      lp.Q.value = 0.6;
+
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 140;
+
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(this.rainGain);
+      src.start();
+
+      // Gentle low muffled outdoor rain body
+      const srcLow = this.ctx.createBufferSource();
+      srcLow.buffer = buf;
+      srcLow.loop = true;
+      const lp2 = this.ctx.createBiquadFilter();
+      lp2.type = 'lowpass';
+      lp2.frequency.value = 260;
+      const g2 = this.ctx.createGain();
+      g2.gain.value = 0.55;
+      srcLow.connect(lp2);
+      lp2.connect(g2);
+      g2.connect(this.rainGain);
+      srcLow.start();
+    }
+
+    _buildVinylBed() {
+      const sr = this.ctx.sampleRate;
+      const len = sr * 3;
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        let s = (Math.random() * 2 - 1) * 0.008;
+        if (Math.random() < 0.00055) {
+          s += (Math.random() * 2 - 1) * (0.14 + Math.random() * 0.18);
+        }
+        data[i] = s;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2800;
+      bp.Q.value = 0.8;
+
+      src.connect(bp);
+      bp.connect(this.vinylGain);
+      src.start();
+    }
+
+    setEnabled(on) {
+      if (on) {
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        this.running = true;
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setTargetAtTime(0.82, now, 0.15);
+        this._applyChannelMix();
+        if (!this.schedulerTimer) {
+          this.nextNoteTime = now + 0.08;
+          this.schedulerTimer = setInterval(() => this._schedule(), 110);
+        }
+      } else {
+        this.running = false;
+        if (this.ctx) {
+          const now = this.ctx.currentTime;
+          this.master.gain.cancelScheduledValues(now);
+          this.master.gain.setTargetAtTime(0.0001, now, 0.12);
+        }
+      }
+    }
+
+    setChannel(ch, playTuning = false) {
+      this.channel = ch;
+      if (this.ctx && this.running) {
+        if (playTuning) this.playRadioTune();
+        this._applyChannelMix();
+      }
+    }
+
+    _applyChannelMix() {
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (this.channel === 0) {
+        this.rainGain.gain.setTargetAtTime(0.58, now, 0.2);
+        this.vinylGain.gain.setTargetAtTime(0.0, now, 0.2);
+        this.musicGain.gain.setTargetAtTime(0.0, now, 0.2);
+      } else if (this.channel === 1) {
+        this.rainGain.gain.setTargetAtTime(0.34, now, 0.2);
+        this.vinylGain.gain.setTargetAtTime(0.22, now, 0.2);
+        this.musicGain.gain.setTargetAtTime(0.45, now, 0.2);
+      } else {
+        this.rainGain.gain.setTargetAtTime(0.36, now, 0.2);
+        this.vinylGain.gain.setTargetAtTime(0.06, now, 0.2);
+        this.musicGain.gain.setTargetAtTime(0.42, now, 0.2);
+      }
+    }
+
+    _schedule() {
+      if (!this.running || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      while (this.nextNoteTime < now + 0.25) {
+        this._playStep(this.step, this.nextNoteTime);
+        // 74 BPM eighth note ~ 0.405s
+        this.nextNoteTime += 0.405;
+        this.step = (this.step + 1) % 32;
+      }
+    }
+
+    _playStep(step, t) {
+      if (this.channel === 0) {
+        // Occasional gentle raindrop plink on glass
+        if (Math.random() < 0.22) {
+          this._playDroplet(t);
+        }
+        this.musicEnergy = 0.18 + Math.random() * 0.12;
+        return;
+      }
+
+      if (this.channel === 1) {
+        // CH.2 Lo-fi Rhodes Jazz Chords (Fmaj9 -> Em7 -> Dm9 -> Cmaj9)
+        const chords = [
+          [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
+          [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
+          [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
+          [130.81, 164.81, 196.00, 246.94, 293.66]  // Cmaj9
+        ];
+        const bar = (step >> 3) % 4;
+        const beatInBar = step % 8;
+        if (beatInBar === 0 || beatInBar === 5) {
+          const chord = chords[bar];
+          const dur = beatInBar === 0 ? 1.85 : 1.1;
+          const vel = beatInBar === 0 ? 0.16 : 0.10;
+          chord.forEach((freq, idx) => {
+            this._playRhodes(freq, t + idx * 0.018, dur, vel);
+          });
+          this.musicEnergy = beatInBar === 0 ? 0.85 : 0.62;
+        }
+        // Soft lo-fi muted kick & brush snare
+        if (beatInBar === 0 || beatInBar === 5) {
+          this._playSoftKick(t);
+        }
+        if (beatInBar === 2 || beatInBar === 6) {
+          this._playBrushHat(t, 0.035);
+        }
+        if (beatInBar === 4) {
+          this._playBrushHat(t, 0.075);
+        }
+        // Occasional warm Rhodes top melody note
+        const melody = [523.25, 0, 493.88, 440.00, 0, 392.00, 0, 440.00,
+                        493.88, 0, 440.00, 392.00, 0, 329.63, 0, 0];
+        const mFreq = melody[step % 16];
+        if (mFreq && Math.random() < 0.72) {
+          this._playRhodes(mFreq, t + 0.01, 0.9, 0.085);
+        }
+      } else if (this.channel === 2) {
+        // CH.3 Midnight Music Box Lullaby (C major / A minor pentatonic-7th)
+        const boxNotes = [
+          523.25, 659.25, 783.99, 659.25, 987.77, 0, 783.99, 659.25,
+          587.33, 659.25, 783.99, 0,      659.25, 523.25, 440.00, 0,
+          440.00, 523.25, 659.25, 783.99, 880.00, 0, 783.99, 659.25,
+          587.33, 523.25, 493.88, 0,      523.25, 0, 392.00, 0
+        ];
+        const f = boxNotes[step];
+        if (f > 0) {
+          this._playMusicBox(f, t, 0.14);
+          this.musicEnergy = 0.72;
+        } else {
+          this.musicEnergy = 0.30;
+        }
+        // Soft warm pad root every bar
+        const roots = [130.81, 146.83, 110.00, 196.00];
+        if (step % 8 === 0) {
+          const r = roots[(step >> 3) % 4];
+          this._playWarmPad(r, t, 3.1);
+          this._playWarmPad(r * 1.5, t, 3.1);
+        }
+      }
+    }
+
+    _playRhodes(freq, t, dur, gainPeak) {
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+
+      // Subtle lo-fi tape detune
+      const detune = (Math.random() - 0.5) * 6;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.detune.value = detune;
+
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, t);
+      osc2.detune.value = detune;
+
+      const g2 = this.ctx.createGain();
+      g2.gain.setValueAtTime(0.18, t);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1150, t);
+      lp.frequency.exponentialRampToValueAtTime(520, t + dur);
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(gainPeak, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+      osc.connect(lp);
+      osc2.connect(g2);
+      g2.connect(lp);
+      lp.connect(g);
+      g.connect(this.musicGain);
+
+      osc.start(t);
+      osc2.start(t);
+      osc.stop(t + dur + 0.05);
+      osc2.stop(t + dur + 0.05);
+    }
+
+    _playSoftKick(t) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(98, t);
+      osc.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(g);
+      g.connect(this.musicGain);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    }
+
+    _playBrushHat(t, amp) {
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 0.06);
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 3200;
+      const g = this.ctx.createGain();
+      g.gain.value = amp;
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.musicGain);
+      src.start(t);
+    }
+
+    _playMusicBox(freq, t, peak) {
+      const osc = this.ctx.createOscillator();
+      const over = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const go = this.ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      over.type = 'sine';
+      over.frequency.setValueAtTime(freq * 3, t);
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 1.45);
+
+      go.gain.setValueAtTime(peak * 0.25, t);
+      go.gain.exponentialRampToValueAtTime(0.0005, t + 0.18);
+
+      osc.connect(g);
+      over.connect(go);
+      go.connect(g);
+      g.connect(this.musicGain);
+
+      osc.start(t);
+      over.start(t);
+      osc.stop(t + 1.5);
+      over.stop(t + 0.22);
+    }
+
+    _playWarmPad(freq, t, dur) {
+      const osc = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      lp.type = 'lowpass';
+      lp.frequency.value = 420;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.06, t + 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.musicGain);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    }
+
+    _playDroplet(t) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const f = 900 + Math.random() * 900;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.45, t + 0.045);
+      g.gain.setValueAtTime(0.025, t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
+      osc.connect(g);
+      g.connect(this.rainGain);
+      osc.start(t);
+      osc.stop(t + 0.07);
+    }
+
+    playLampClick(isOn) {
+      if (!this.running || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(isOn ? 1180 : 860, now);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 0.028);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
+
+    playShibaChirp() {
+      if (!this.running || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25].forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.085);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.12, now + i * 0.085 + 0.09);
+        g.gain.setValueAtTime(0.001, now + i * 0.085);
+        g.gain.linearRampToValueAtTime(0.11, now + i * 0.085 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.085 + 0.16);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + i * 0.085);
+        osc.stop(now + i * 0.085 + 0.18);
+      });
+    }
+
+    playBreathFog() {
+      if (!this.running || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 0.65);
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const env = Math.sin((i / len) * Math.PI);
+        d[i] = (Math.random() * 2 - 1) * env * 0.25;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(750, now);
+      bp.frequency.exponentialRampToValueAtTime(420, now + 0.6);
+      bp.Q.value = 1.2;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.35;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.master);
+      src.start(now);
+    }
+
+    playRadioTune() {
+      if (!this.running || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 0.16);
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * 0.22 * (1 - i / len);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1200, now);
+      bp.frequency.exponentialRampToValueAtTime(2600, now + 0.14);
+      bp.Q.value = 2.0;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.28;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.master);
+      src.start(now);
+    }
+  }
+
+  const audio = new LofiAudioEngine();
+
+  // =========================================================================
+  // 4. RESPONSIVE LAYOUT & PRE-BAKED SCENE LAYERS
+  // =========================================================================
+  function setupLayout() {
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    stage.width = Math.round(vw * dpr);
+    stage.height = Math.round(vh * dpr);
+    stage.style.width = vw + 'px';
+    stage.style.height = vh + 'px';
+    stageCtx.imageSmoothingEnabled = false;
+
+    const isPortrait = vh > vw;
+    state.isPortrait = isPortrait;
+
+    let W, H;
+    if (!isPortrait) {
+      H = 180;
+      W = clamp(Math.round(H * (vw / vh)), 240, 360);
+    } else {
+      W = 180;
+      H = clamp(Math.round(W * (vh / vw)), 260, 390);
+    }
+    state.W = W;
+    state.H = H;
+
+    logic.width = W;
+    logic.height = H;
+    ctx.imageSmoothingEnabled = false;
+
+    bgCache.width = W;
+    bgCache.height = H;
+    fgOnCache.width = W;
+    fgOnCache.height = H;
+    fgOffCache.width = W;
+    fgOffCache.height = H;
+
+    if (!isPortrait) {
+      // Desktop / Landscape composition
+      const padX = Math.max(18, Math.round(W * 0.068));
+      const winY = 12;
+      const sillY = 126;
+      const winW = W - padX * 2;
+      const winH = sillY - winY;
+      state.win = {
+        x: padX + 5,
+        y: winY + 5,
+        w: winW - 10,
+        h: winH - 7,
+        frameX: padX,
+        frameY: winY,
+        frameW: winW,
+        frameH: winH,
+        mullionX: Math.round(padX + winW * 0.62)
+      };
+      state.sillY = sillY;
+      state.viaductY = state.win.y + Math.round(state.win.h * 0.72);
+
+      // Foreground objects on windowsill (y base ~ 138)
+      const cx = Math.round(W * 0.5);
+      state.lampRect  = { x: padX + 4,  y: sillY - 46, w: 36, h: 58, baseY: sillY + 11 };
+      state.shibaRect = { x: cx - 64,   y: sillY - 26, w: 66, h: 40, baseY: sillY + 13 };
+      state.mugRect   = { x: cx + 22,   y: sillY - 8,  w: 22, h: 20, baseY: sillY + 12 };
+      state.radioRect = { x: W - padX - 66, y: sillY - 22, w: 56, h: 34, baseY: sillY + 12 };
+    } else {
+      // Mobile Portrait composition - generous tall window + 2-tier cozy sill
+      const padX = 10;
+      const winY = 18;
+      const sillY = Math.round(H * 0.635); // ~247 at H=390
+      const winW = W - padX * 2;
+      const winH = sillY - winY;
+      state.win = {
+        x: padX + 5,
+        y: winY + 5,
+        w: winW - 10,
+        h: winH - 7,
+        frameX: padX,
+        frameY: winY,
+        frameW: winW,
+        frameH: winH,
+        mullionX: Math.round(W * 0.54)
+      };
+      state.sillY = sillY;
+      state.viaductY = state.win.y + Math.round(state.win.h * 0.68);
+
+      // Back tier of sill (lamp left, mug right) + Front tier (Shiba left-center, Radio right)
+      // Leaves bottom 34px+ completely clear for the 4 buttons!
+      state.lampRect  = { x: 8,   y: sillY - 52, w: 44, h: 74, baseY: sillY + 18 };
+      state.mugRect   = { x: W - 40, y: sillY - 2, w: 22, h: 20, baseY: sillY + 17 };
+      state.shibaRect = { x: 18,  y: sillY + 10, w: 68, h: 40, baseY: sillY + 49 };
+      state.radioRect = { x: W - 70, y: sillY + 12, w: 56, h: 34, baseY: sillY + 46 };
+    }
+
+    initCityAndParticles();
+    initFogBuffer();
+    bakeBackground();
+    bakeForeground(fgOnCtx, true);
+    bakeForeground(fgOffCtx, false);
+  }
+
+  function initCityAndParticles() {
+    const { win, viaductY } = state;
+    const rng = mulberry32(20261204);
+
+    state.cityWindows = [];
+    state.neons = [];
+    state.beacons = [];
+
+    // Generate far skyline + mid skyline metadata for animated windows & neon signs
+    // Far buildings
+    let x = win.x - 4;
+    state.farBuildings = [];
+    while (x < win.x + win.w + 8) {
+      const bw = 12 + Math.floor(rng() * 18);
+      const bh = Math.round(win.h * (0.28 + rng() * 0.36));
+      const by = viaductY - bh + 18;
+      const shade = rng() < 0.5 ? '#191c3a' : '#202348';
+      state.farBuildings.push({ x, y: by, w: bw, h: bh + 40, shade, roof: rng() < 0.4 });
+      // Tiny distant windows
+      for (let wy = by + 5; wy < viaductY - 4; wy += 4) {
+        for (let wx = x + 2; wx < x + bw - 3; wx += 3) {
+          if (rng() < 0.24) {
+            const warm = rng() < 0.72;
+            state.cityWindows.push({
+              x: wx, y: wy, w: 1, h: 2,
+              col: warm ? (rng() < 0.5 ? '#d8a662' : '#9c8360') : '#5092a8',
+              phase: rng() * 20,
+              blink: rng() < 0.08
+            });
+          }
+        }
+      }
+      x += bw - 2 + Math.floor(rng() * 5);
+    }
+
+    // Mid-ground buildings (behind viaduct, taller & richer)
+    x = win.x - 2;
+    state.midBuildings = [];
+    const neonColors = [
+      { core: '#7cf4ff', glow: 'rgba(56, 210, 238, 0.22)', mid: '#38c8e8' }, // cyan
+      { core: '#ffd07a', glow: 'rgba(245, 166, 66, 0.22)', mid: '#f29e38' }, // amber
+      { core: '#ff8ab8', glow: 'rgba(232, 86, 142, 0.22)', mid: '#e04a85' }  // rose
+    ];
+
+    let neonCount = 0;
+    while (x < win.x + win.w + 4) {
+      const bw = 16 + Math.floor(rng() * 24);
+      const bh = Math.round(win.h * (0.22 + rng() * 0.42));
+      const by = win.y + win.h - bh;
+      const shade = rng() < 0.5 ? '#12142b' : '#171934';
+      const edge = '#26294f';
+      const hasAntenna = rng() < 0.42;
+      state.midBuildings.push({ x, y: by, w: bw, h: bh + 6, shade, edge, hasAntenna });
+
+      if (hasAntenna && by > win.y + 10) {
+        state.beacons.push({ x: x + (bw >> 1), y: by - 8, phase: rng() * 6.28 });
+      }
+
+      // Cozy apartment windows on mid buildings
+      for (let wy = by + 6; wy < viaductY - 8; wy += 6) {
+        for (let wx = x + 3; wx < x + bw - 4; wx += 4) {
+          if (rng() < 0.30) {
+            const r = rng();
+            const col = r < 0.65 ? '#f0be6e' : (r < 0.85 ? '#c4864b' : '#6cc8dc');
+            state.cityWindows.push({
+              x: wx, y: wy, w: 2, h: 3,
+              col,
+              phase: rng() * 30,
+              blink: rng() < 0.1
+            });
+          }
+        }
+      }
+
+      // Retro pixel neon signs on selected buildings
+      if (bw >= 18 && by < viaductY - 24 && rng() < 0.58 && neonCount < (state.isPortrait ? 5 : 8)) {
+        const nc = neonColors[neonCount % neonColors.length];
+        const vertical = rng() < 0.55;
+        const nw = vertical ? 5 : (10 + Math.floor(rng() * 6));
+        const nh = vertical ? (14 + Math.floor(rng() * 8)) : 6;
+        const nx = clamp(x + 2 + Math.floor(rng() * Math.max(1, bw - nw - 3)), win.x + 4, win.x + win.w - nw - 4);
+        const ny = clamp(by + 8 + Math.floor(rng() * Math.max(1, viaductY - by - nh - 16)), win.y + 8, viaductY - nh - 8);
+        state.neons.push({
+          x: nx, y: ny, w: nw, h: nh,
+          vertical,
+          color: nc,
+          flickerSeed: rng() * 100,
+          flickerRate: 0.4 + rng() * 1.2
+        });
+        neonCount++;
+      }
+
+      x += bw + 1 + Math.floor(rng() * 6);
+    }
+
+    // Rain layers (3 depth parallax layers)
+    const counts = state.isPortrait ? [38, 44, 30] : [55, 65, 42];
+    const speeds = [58, 92, 138];
+    const lens   = [4, 6, 9];
+    for (let l = 0; l < 3; l++) {
+      state.rainLayers[l] = [];
+      for (let i = 0; i < counts[l]; i++) {
+        state.rainLayers[l].push({
+          x: win.x + rng() * (win.w + 30),
+          y: win.y + rng() * win.h,
+          speed: speeds[l] * (0.85 + rng() * 0.3),
+          len: lens[l]
+        });
+      }
+    }
+
+    // Sliding raindrops on the glass pane
+    state.glassDrops = [];
+    const dropCount = state.isPortrait ? 26 : 32;
+    for (let i = 0; i < dropCount; i++) {
+      state.glassDrops.push({
+        x: win.x + 3 + rng() * (win.w - 6),
+        y: win.y + rng() * win.h,
+        vy: 4 + rng() * 12,
+        pause: rng() * 2.5,
+        size: rng() < 0.35 ? 2 : 1,
+        trailLen: 4 + Math.floor(rng() * 12)
+      });
+    }
+
+    // Steam puffs above tea mug
+    state.steamPuffs = [];
+    for (let i = 0; i < 9; i++) {
+      state.steamPuffs.push({
+        x: 0,
+        y: rng() * 24,
+        phase: rng() * 6.28,
+        speed: 4.5 + rng() * 3.5,
+        maxY: 22 + rng() * 12
+      });
+    }
+
+    // Start tram already entering view so it's visible promptly
+    state.tram.x = win.x + win.w * 0.28;
+    state.tram.dir = 1;
+    state.tram.wait = 0;
+  }
+
+  function initFogBuffer() {
+    const { win } = state;
+    state.fogW = win.w;
+    state.fogH = win.h;
+    fogCanvas.width = win.w;
+    fogCanvas.height = win.h;
+    state.fog = new Float32Array(win.w * win.h);
+    state.fogHold = new Float32Array(win.w * win.h);
+    state.fogImg = fogCtx.createImageData(win.w, win.h);
+
+    // Cozy initial mist: thicker near glass edges, lighter in center so neon city shines through
+    const cx = win.w * 0.5;
+    const cy = win.h * 0.48;
+    for (let y = 0; y < win.h; y++) {
+      const ny = (y - cy) / (win.h * 0.5);
+      for (let x = 0; x < win.w; x++) {
+        const nx = (x - cx) / (win.w * 0.5);
+        const edge = clamp(Math.sqrt(nx * nx * 0.7 + ny * ny * 0.9), 0, 1.2);
+        const wave = Math.sin(x * 0.08) * Math.cos(y * 0.09) * 0.06;
+        state.fog[y * win.w + x] = clamp(0.46 + edge * 0.32 + wave, 0.35, 0.85);
+      }
+    }
+    state.fogDirty = true;
+  }
+
+  // Pre-bake static rainy night sky + city silhouettes + viaduct structure
+  function bakeBackground() {
+    const { W, H, win, viaductY } = state;
+    bgCtx.fillStyle = '#0d0f24';
+    bgCtx.fillRect(0, 0, W, H);
+
+    // Dithered indigo-violet night sky inside window
+    const skyStops = [
+      [13, 15, 36],   // top deep indigo
+      [21, 23, 54],   // mid-upper
+      [33, 32, 72],   // mid violet
+      [48, 42, 88],   // lower horizon mist
+      [58, 46, 86]    // warm-violet city bounce
+    ];
+
+    for (let y = win.y; y < win.y + win.h; y++) {
+      const t = (y - win.y) / Math.max(1, win.h - 1);
+      const scaled = t * (skyStops.length - 1);
+      const idx = Math.min(skyStops.length - 2, Math.floor(scaled));
+      const frac = scaled - idx;
+      const cA = skyStops[idx];
+      const cB = skyStops[idx + 1];
+      const colA = `rgb(${cA[0]},${cA[1]},${cA[2]})`;
+      const colB = `rgb(${cB[0]},${cB[1]},${cB[2]})`;
+      for (let x = win.x; x < win.x + win.w; x++) {
+        const threshold = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+        bgCtx.fillStyle = frac > threshold ? colB : colA;
+        bgCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // Soft distant pixel rain clouds
+    const rng = mulberry32(9911);
+    bgCtx.fillStyle = 'rgba(26, 28, 60, 0.65)';
+    for (let i = 0; i < 7; i++) {
+      const cx = win.x + rng() * win.w;
+      const cy = win.y + 8 + rng() * (win.h * 0.25);
+      const cw = 26 + rng() * 38;
+      const ch = 6 + rng() * 6;
+      bgCtx.fillRect(cx | 0, cy | 0, cw | 0, ch | 0);
+      bgCtx.fillRect((cx + 5) | 0, (cy - 3) | 0, (cw - 10) | 0, 3);
+    }
+
+    // Far skyline silhouettes
+    for (const b of state.farBuildings) {
+      px(bgCtx, b.x, b.y, b.w, b.h, b.shade);
+      if (b.roof) {
+        px(bgCtx, b.x + 2, b.y - 3, b.w - 4, 3, b.shade);
+      }
+    }
+
+    // Mid-ground buildings
+    for (const b of state.midBuildings) {
+      px(bgCtx, b.x, b.y, b.w, b.h, b.shade);
+      // Subtle rooftop rim highlight from night sky
+      px(bgCtx, b.x, b.y, b.w, 1, b.edge);
+      px(bgCtx, b.x, b.y, 1, b.h, '#1d2042');
+      if (b.hasAntenna) {
+        const ax = b.x + (b.w >> 1);
+        px(bgCtx, ax, b.y - 8, 1, 8, '#2d315c');
+      }
+    }
+
+    // Elevated Viaduct / Overpass (for the pixel tram)
+    // Support pillars
+    for (let pxX = win.x + 16; pxX < win.x + win.w; pxX += 46) {
+      px(bgCtx, pxX, viaductY + 5, 6, win.y + win.h - viaductY, '#0e1022');
+      px(bgCtx, pxX + 1, viaductY + 5, 1, win.y + win.h - viaductY, '#1c1f3d');
+    }
+    // Bridge deck & shadow
+    px(bgCtx, win.x, viaductY, win.w, 6, '#14162d');
+    px(bgCtx, win.x, viaductY, win.w, 1, '#313561');     // wet top rail
+    px(bgCtx, win.x, viaductY + 4, win.w, 2, '#0a0c1a'); // underside shadow
+    // Bridge railing posts
+    for (let rx = win.x; rx < win.x + win.w; rx += 6) {
+      px(bgCtx, rx, viaductY - 2, 1, 2, '#282c52');
+    }
+    px(bgCtx, win.x, viaductY - 2, win.w, 1, '#23264a');
+  }
+
+  // Pre-bake static interior room, wooden window frame, windowsill & wood grain
+  function bakeForeground(fctx, isLampOn) {
+    const { W, H, win, sillY, lampRect } = state;
+    fctx.clearRect(0, 0, W, H);
+
+    // Color palettes for Warm Lamp ON vs Cool Midnight Lamp OFF
+    const wallBase  = isLampOn ? '#2c1e1d' : '#0f1222';
+    const wallShade = isLampOn ? '#211617' : '#0a0c18';
+    const frameDark = isLampOn ? '#3b241b' : '#14172b';
+    const frameMid  = isLampOn ? '#543424' : '#1d223d';
+    const frameHi   = isLampOn ? '#7a4d34' : '#2d3a5c';
+    const sillTop   = isLampOn ? '#6e452d' : '#1b2038';
+    const sillMid   = isLampOn ? '#563421' : '#14182b';
+    const sillEdge  = isLampOn ? '#8b5a3c' : '#2b3959';
+    const sillFront = isLampOn ? '#3f2518' : '#0f1324';
+    const underWall = isLampOn ? '#1e1415' : '#090b16';
+
+    // Interior walls surrounding the window frame
+    px(fctx, 0, 0, W, win.frameY, wallBase);
+    px(fctx, 0, win.frameY, win.frameX, sillY - win.frameY, wallBase);
+    px(fctx, win.frameX + win.frameW, win.frameY, W - (win.frameX + win.frameW), sillY - win.frameY, wallBase);
+
+    // Subtle vertical wallpaper/plaster texture
+    for (let x = 0; x < W; x += 8) {
+      px(fctx, x, 0, 1, win.frameY, wallShade);
+      if (x < win.frameX || x >= win.frameX + win.frameW) {
+        px(fctx, x, win.frameY, 1, sillY - win.frameY, wallShade);
+      }
+    }
+
+    // Outer wooden window casing
+    px(fctx, win.frameX, win.frameY, win.frameW, 5, frameMid);
+    px(fctx, win.frameX, win.frameY, win.frameW, 1, frameHi);
+    px(fctx, win.frameX, win.frameY + 4, win.frameW, 1, frameDark);
+
+    px(fctx, win.frameX, win.frameY, 5, win.frameH, frameMid);
+    px(fctx, win.frameX + 4, win.frameY, 1, win.frameH, frameDark);
+
+    px(fctx, win.frameX + win.frameW - 5, win.frameY, 5, win.frameH, frameMid);
+    px(fctx, win.frameX + win.frameW - 5, win.frameY, 1, win.frameH, frameDark);
+
+    // Slim sliding-sash vertical mullion (leaves plenty of clear glass!)
+    px(fctx, win.mullionX, win.y, 3, win.h, frameDark);
+    px(fctx, win.mullionX + 1, win.y, 1, win.h, frameMid);
+    if (!isLampOn) {
+      // Subtle cyan neon edge reflection on mullion in dark room
+      px(fctx, win.mullionX, win.y + 4, 1, win.h - 8, '#2c5472');
+    }
+
+    // Cozy wooden windowsill
+    const sillDepth = state.isPortrait ? 58 : 20;
+    px(fctx, 0, sillY, W, sillDepth, sillTop);
+    // Depth gradient & wood grain planks
+    for (let y = sillY; y < sillY + sillDepth; y++) {
+      const t = (y - sillY) / sillDepth;
+      if (y % 5 === 2) {
+        px(fctx, 0, y, W, 1, sillMid);
+      }
+      if (t > 0.72 && (y & 1)) {
+        px(fctx, 0, y, W, 1, sillMid);
+      }
+    }
+    // Subtle pixel wood knots / grain streaks
+    const rng = mulberry32(4242);
+    for (let i = 0; i < 28; i++) {
+      const gx = Math.floor(rng() * W);
+      const gy = sillY + 2 + Math.floor(rng() * (sillDepth - 4));
+      const gw = 8 + Math.floor(rng() * 20);
+      px(fctx, gx, gy, gw, 1, isLampOn ? 'rgba(42, 22, 14, 0.35)' : 'rgba(8, 10, 22, 0.45)');
+    }
+
+    // Sill top inner shadow & front bevel lip
+    px(fctx, win.frameX, sillY, win.frameW, 1, frameDark);
+    px(fctx, 0, sillY + sillDepth, W, 1, sillEdge);
+    px(fctx, 0, sillY + sillDepth + 1, W, 6, sillFront);
+    px(fctx, 0, sillY + sillDepth + 7, W, H - (sillY + sillDepth + 7), underWall);
+
+    // Warm radial lamp pool baked onto sill & wall when Lamp is ON
+    if (isLampOn) {
+      const lx = lampRect.x + 22;
+      const ly = lampRect.y + 24;
+      const maxR = state.isPortrait ? 135 : 155;
+      for (let y = 0; y < H; y++) {
+        // Don't paint over transparent glass cutout
+        const inGlassY = y >= win.y && y < win.y + win.h;
+        for (let x = 0; x < W; x++) {
+          if (inGlassY && x >= win.x && x < win.x + win.w) continue;
+          const dx = (x - lx) * 0.85;
+          const dy = (y - ly) * 1.05;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < maxR) {
+            const strength = Math.pow(1 - dist / maxR, 1.7);
+            const dither = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+            if (strength * 1.15 > dither * 0.55) {
+              const alpha = clamp(strength * 0.44, 0, 0.42);
+              fctx.fillStyle = `rgba(255, 178, 82, ${alpha.toFixed(3)})`;
+              fctx.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+      }
+    } else {
+      // Midnight Neon Rim Bounce onto windowsill when Lamp is OFF!
+      for (let x = win.x; x < win.x + win.w; x++) {
+        const u = (x - win.x) / win.w;
+        // Left-center cyan neon bounce, right-center rose neon bounce
+        const cyanStr = Math.max(0, 1 - Math.abs(u - 0.30) * 2.5);
+        const roseStr = Math.max(0, 1 - Math.abs(u - 0.74) * 2.5);
+        for (let dy = 0; dy < Math.min(sillDepth, 26); dy++) {
+          const fall = Math.pow(1 - dy / 26, 1.5);
+          const dither = (BAYER4[(sillY + dy) & 3][x & 3] + 0.5) / 16;
+          if (cyanStr * fall > dither * 0.75) {
+            fctx.fillStyle = `rgba(56, 208, 238, ${(cyanStr * fall * 0.24).toFixed(3)})`;
+            fctx.fillRect(x, sillY + dy, 1, 1);
+          }
+          if (roseStr * fall > dither * 0.75) {
+            fctx.fillStyle = `rgba(232, 82, 142, ${(roseStr * fall * 0.22).toFixed(3)})`;
+            fctx.fillRect(x, sillY + dy, 1, 1);
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. PIXEL ART SPRITE RENDERERS (SHIBA, LAMP, MUG, RADIO, TRAM)
+  // =========================================================================
+
+  // --- 5A. Pixel Tram on Viaduct ---
+  function drawTram(t) {
+    const { win, viaductY, tram } = state;
+    const tx = Math.round(tram.x);
+    const ty = viaductY - 11;
+    const cars = 2;
+    const carW = 28;
+    const gap = 2;
+    const totalW = cars * carW + gap;
+
+    // Wet deck light reflection under tram
+    ctx.fillStyle = 'rgba(255, 206, 118, 0.26)';
+    ctx.fillRect(tx, viaductY + 1, totalW, 2);
+
+    for (let c = 0; c < cars; c++) {
+      const cx = tx + c * (carW + gap);
+      // Car body
+      px(ctx, cx, ty, carW, 10, '#2a2e52');
+      px(ctx, cx + 1, ty - 1, carW - 2, 1, '#3d4370'); // roof
+      px(ctx, cx, ty + 7, carW, 2, '#9e4a44');         // vintage coral-red stripe
+      px(ctx, cx, ty + 9, carW, 2, '#14162b');         // bogie/wheels
+
+      // Warm glowing passenger windows
+      for (let w = 0; w < 5; w++) {
+        const wx = cx + 2 + w * 5;
+        px(ctx, wx, ty + 2, 4, 4, '#ffe89c');
+        px(ctx, wx, ty + 5, 4, 1, '#f2b857');
+        // Occasional passenger head silhouette
+        if ((c === 0 && (w === 1 || w === 3)) || (c === 1 && w === 2)) {
+          px(ctx, wx + 1, ty + 3, 2, 3, '#b87a3d');
+        }
+      }
+
+      // Pantograph on roof
+      const pxMid = cx + (carW >> 1);
+      px(ctx, pxMid - 2, ty - 4, 5, 1, '#4a5080');
+      px(ctx, pxMid - 1, ty - 3, 1, 2, '#3d4370');
+      px(ctx, pxMid + 1, ty - 3, 1, 2, '#3d4370');
+    }
+
+    // Coupler between cars
+    px(ctx, tx + carW, ty + 5, gap, 3, '#181b34');
+
+    // Headlight & Tail light
+    const frontX = tram.dir > 0 ? (tx + totalW) : (tx - 1);
+    const tailX  = tram.dir > 0 ? (tx - 1) : (tx + totalW);
+    px(ctx, frontX, ty + 6, 1, 2, '#fff5cc');
+    px(ctx, tailX,  ty + 6, 1, 2, '#ff4d6a');
+
+    // Soft headlight cone
+    ctx.fillStyle = 'rgba(255, 232, 156, 0.16)';
+    if (tram.dir > 0) {
+      ctx.fillRect(frontX + 1, ty + 5, 10, 4);
+      ctx.fillRect(frontX + 11, ty + 6, 6, 3);
+    } else {
+      ctx.fillRect(frontX - 10, ty + 5, 10, 4);
+      ctx.fillRect(frontX - 16, ty + 6, 6, 3);
+    }
+
+    // Occasional tiny cyan electric spark at pantograph
+    if (tram.spark > 0) {
+      const sx = tx + (carW >> 1);
+      px(ctx, sx - 1, ty - 5, 3, 2, '#9cf8ff');
+      px(ctx, sx, ty - 6, 1, 4, '#ffffff');
+    }
+  }
+
+  // --- 5B. Vintage Warm Desk Lamp ---
+  function drawLamp(t) {
+    const r = state.lampRect;
+    const on = state.lampMix > 0.5;
+    const bx = r.x + 12;
+    const by = r.baseY;
+
+    // Ground contact shadow on sill
+    ctx.fillStyle = 'rgba(8, 6, 12, 0.45)';
+    ctx.fillRect(bx - 2, by - 1, 20, 3);
+
+    // Weighted brass base
+    px(ctx, bx, by - 3, 16, 3, on ? '#7a542d' : '#262b47');
+    px(ctx, bx + 2, by - 5, 12, 2, on ? '#a6763f' : '#353e63');
+    px(ctx, bx + 4, by - 5, 4, 1, on ? '#d8a662' : '#4a6085');
+
+    // Vintage curved brass neck
+    const stemCol = on ? '#9c6e3a' : '#2f3759';
+    const stemHi  = on ? '#cfa05e' : '#445880';
+    px(ctx, bx + 6, by - 28, 3, 23, stemCol);
+    px(ctx, bx + 7, by - 28, 1, 22, stemHi);
+    // Upper arm curving slightly right
+    px(ctx, bx + 7, by - 36, 3, 9, stemCol);
+    px(ctx, bx + 9, by - 40, 8, 3, stemCol);
+    px(ctx, bx + 10, by - 40, 6, 1, stemHi);
+
+    // Lampshade (trapezoid warm pleated fabric)
+    const sx = bx + 6;
+    const sy = by - 54;
+    if (on) {
+      // Soft outer halo behind shade
+      ctx.fillStyle = 'rgba(255, 186, 82, 0.14)';
+      ctx.fillRect(sx - 6, sy - 4, 34, 28);
+      ctx.fillStyle = 'rgba(255, 204, 108, 0.18)';
+      ctx.fillRect(sx - 3, sy - 2, 28, 22);
+    }
+
+    // Shade rows
+    const shadeW = [10, 12, 14, 16, 18, 20, 22, 24, 24, 26, 26, 26, 26];
+    for (let i = 0; i < shadeW.length; i++) {
+      const w = shadeW[i];
+      const ox = sx + 11 - (w >> 1);
+      let col;
+      if (on) {
+        col = i < 3 ? '#d68f45' : (i < 9 ? '#f5be6b' : '#ffe49e');
+      } else {
+        col = i < 3 ? '#222642' : (i < 9 ? '#2c3354' : '#364166');
+      }
+      px(ctx, ox, sy + i, w, 1, col);
+      // Subtle vertical pleat lines
+      if (i >= 2 && i <= 11) {
+        const pleatCol = on ? '#c47c38' : '#1b1f38';
+        px(ctx, ox + 4, sy + i, 1, 1, pleatCol);
+        px(ctx, ox + w - 5, sy + i, 1, 1, pleatCol);
+      }
+    }
+    // Shade top finial & bottom warm rim
+    px(ctx, sx + 10, sy - 2, 2, 2, on ? '#cfa05e' : '#353e63');
+    px(ctx, sx - 2, sy + 13, 26, 2, on ? '#fff5c8' : '#202642');
+
+    // Glowing bulb peek & pull-chain switch
+    if (on) {
+      px(ctx, sx + 9, sy + 15, 4, 2, '#fff9db');
+    }
+    const sway = Math.round(Math.sin(t * 14) * state.lampPullAnim * 2.5);
+    px(ctx, sx + 16 + sway, sy + 15, 1, 7, on ? '#d4a35c' : '#434d75');
+    px(ctx, sx + 15 + sway, sy + 22, 3, 2, on ? '#f5c774' : '#576594');
+  }
+
+  // --- 5C. Sleeping / Interactive Red Shiba Inu on Plaid Cushion ---
+  function drawShiba(t) {
+    const r = state.shibaRect;
+    const bx = r.x;
+    const by = r.baseY;
+    const on = state.lampMix > 0.5;
+    const happy = state.shibaHappy > 0;
+
+    // 1. Cozy Plaid Cushion underneath Shiba
+    const cx = bx + 2;
+    const cy = by - 11;
+    const cw = 62;
+    const ch = 12;
+
+    // Shadow under cushion
+    ctx.fillStyle = 'rgba(8, 6, 12, 0.45)';
+    ctx.fillRect(cx + 2, by - 1, cw - 4, 3);
+
+    // Cushion body (rounded pixel pillow)
+    const cMain = on ? '#8e3832' : '#2c2238';
+    const cDark = on ? '#642422' : '#1c1629';
+    const cPlaid = on ? '#c96b4b' : '#4a3a5e';
+    const cCream = on ? '#e8c492' : '#58698c';
+
+    px(ctx, cx + 3, cy, cw - 6, ch, cMain);
+    px(ctx, cx + 1, cy + 2, cw - 2, ch - 4, cMain);
+    px(ctx, cx, cy + 3, cw, ch - 6, cMain);
+    // Bottom shading
+    px(ctx, cx + 2, cy + ch - 3, cw - 4, 3, cDark);
+    px(ctx, cx + 4, cy + ch - 1, cw - 8, 1, cDark);
+
+    // Plaid grid stripes
+    for (let x = cx + 6; x < cx + cw - 5; x += 8) {
+      px(ctx, x, cy + 1, 2, ch - 3, cPlaid);
+      px(ctx, x + 1, cy + 1, 1, ch - 3, cCream);
+    }
+    px(ctx, cx + 2, cy + 4, cw - 4, 1, cPlaid);
+    px(ctx, cx + 2, cy + 7, cw - 4, 1, cCream);
+
+    // 2. Red Shiba Inu Palette (adapts richly to Lamp ON vs Midnight Neon OFF!)
+    const pal = on ? {
+      'O': '#3a1f16', // warm espresso outline
+      'R': '#d9722a', // rich ginger-red coat
+      'r': '#b3551c', // shaded ginger
+      'H': '#f09c4a', // warm lamp-lit fur highlight
+      'C': '#fae4c0', // creamy white markings (cheeks/belly/paws/eyebrows)
+      'c': '#dec098', // shaded cream
+      'P': '#e08982', // soft inner ear / blush
+      'N': '#261410', // nose / dark eyes
+      'W': '#fffaf0', // eye sparkle
+      'B': '#a8423a'  // cozy red collar
+    } : {
+      'O': '#111224', // midnight outline
+      'R': '#593b47', // muted plum-ginger in dark room
+      'r': '#3d2838', // deep shadow fur
+      'H': '#4f7a96', // cool cyan neon rim highlight!
+      'C': '#8fa0ba', // moonlit cream fur
+      'c': '#67748f', // shaded cream
+      'P': '#7d4d68', // inner ear
+      'N': '#10101e', // nose / eyes
+      'W': '#b8f2ff', // neon eye sparkle
+      'B': '#7d2f4a'  // collar
+    };
+
+    // Breathing animation (gentle 1px vertical rise when sleeping)
+    const breath = happy ? 0 : (Math.sin(t * 2.1) > 0.35 ? -1 : 0);
+    const earTwitch = (!happy && state.shibaEarTwitch > 0) ? 1 : 0;
+
+    // 3. Fluffy Curled Tail (on right side of body)
+    const wag = happy ? Math.round(Math.sin(t * 18) * 2.5) : 0;
+    const tx = bx + 48;
+    const ty = by - 22 + breath;
+    const tailRows = [
+      '..HHH..',
+      '.HRRRH.',
+      'HRCCCR.',
+      'RCCCCr.',
+      '.rRRr..',
+      '..rr...'
+    ];
+    drawSprite(ctx, tx + wag, ty - (happy ? 2 : 0), tailRows, pal);
+
+    // 4. Shiba Body (curled cozy loaf)
+    const bodyX = bx + 20;
+    const bodyY = by - 24 + breath;
+    const bodyRows = [
+      '.......HHHHHHH............',
+      '.....HHRRRRRRRHH..........',
+      '....HRRRRRRRRRRRH.........',
+      '...HRRRRRRRRRRRRRR........',
+      '..HRRRRRRRRRRRRRRRr.......',
+      '..RRRRRRRRRRRRRRRRr.......',
+      '.HRRRRRRRRRRRRRRRRRr......',
+      '.RRRRRRRRRRRRRRRRRRr......',
+      '.RRRRRRRRRRRRRRRRRRr......',
+      '..rRRRRRRRRRRRRRRRrr......',
+      '..rrRRRRRRRRRRRRrrrr......',
+      '...cCCCCCCCCCCCCCCc.......',
+      '....cccccccccccccc........'
+    ];
+    drawSprite(ctx, bodyX, bodyY, bodyRows, pal);
+
+    // Front tucked paws on cushion
+    const pawY = by - 12;
+    px(ctx, bx + 12, pawY, 8, 4, pal['C']);
+    px(ctx, bx + 13, pawY + 3, 6, 1, pal['c']);
+    px(ctx, bx + 23, pawY, 7, 4, pal['C']);
+    px(ctx, bx + 24, pawY + 3, 5, 1, pal['c']);
+
+    // Cozy red collar peek
+    px(ctx, bx + 21, by - 17 + breath, 5, 2, pal['B']);
+
+    // 5. Shiba Head (Sleeping tucked low vs Awake perked up & smiling!)
+    if (!happy) {
+      // Sleeping head resting snugly by front paws
+      const hx = bx + 6;
+      const hy = by - 27 + (breath === -1 ? 0 : 0);
+      const earShift = earTwitch ? 1 : 0;
+      const sleepHead = [
+        earShift ? '....HH.......HH....' : '...HH.........HH...',
+        '...HRH.......HRH...',
+        '..HRPRH.....HRPRH..',
+        '..HRRRHHHHHHHRRRH..',
+        '.HRRRRRRRRRRRRRRRH.',
+        '.RRRRRRRRRRRRRRRRR.',
+        '.RRRRCCRRRRRCCRRRR.',
+        '.RRRRRRRRRRRRRRRRR.',
+        '.RRCCCRRRRRRRCCCRR.',
+        '.RCNNNCRRRRRCNNNCR.',
+        '.RCCCCCRCCCCRCCCCR.',
+        '..CCCCCCCCCCCCCCC..',
+        '..CCCCCNNCCCCCCCC..',
+        '...cCCCCcCCCCCCCc..',
+        '....cccccccccccc...'
+      ];
+      drawSprite(ctx, hx, hy, sleepHead, pal);
+    } else {
+      // Awake & Happy Shiba! Head lifted 5px, bright sparkling eyes, happy smile
+      const bob = Math.round(Math.sin(t * 10) * 0.8);
+      const hx = bx + 6;
+      const hy = by - 34 + bob;
+      const awakeHead = [
+        '..HH...........HH..',
+        '..HRH.........HRH..',
+        '.HRPRH.......HRPRH.',
+        '.HRRRHHHHHHHHHRRRH.',
+        '.HRRRRRRRRRRRRRRRH.',
+        '.RRRRRRRRRRRRRRRRR.',
+        '.RRRRCCRRRRRCCRRRR.',
+        '.RRRRRRRRRRRRRRRRR.',
+        '.RRCCNRRRRRRRNCCRR.',
+        '.RCNWNCRRRRRCNWNCR.',
+        '.RCPCCCRCCCCRCCCPR.',
+        '..CCCCCCCCCCCCCCC..',
+        '..CCCCCNNCCCCCCCC..',
+        '...CCCCPCCCCCCCC...',
+        '....cCCCCCCCCCc....',
+        '.....ccccccccc.....'
+      ];
+      drawSprite(ctx, hx, hy, awakeHead, pal);
+    }
+
+    // 6. Floating pixel Hearts (when clicked/petted)
+    for (const h of state.hearts) {
+      const alpha = clamp(h.life / (h.maxLife * 0.35), 0, 1);
+      ctx.globalAlpha = alpha;
+      const heartRows = [
+        '.X.X.',
+        'XXXXX',
+        'XXXXX',
+        '.XXX.',
+        '..X..'
+      ];
+      const hPal = { 'X': on ? '#ff6b8b' : '#ff5ca8' };
+      drawSprite(ctx, Math.round(h.x), Math.round(h.y), heartRows, hPal);
+      ctx.globalAlpha = 1;
+    }
+
+    // 7. Gentle pixel "z" sleep bubbles when napping
+    if (!happy) {
+      for (const z of state.sleepZs) {
+        const alpha = clamp(Math.sin((z.life / z.maxLife) * Math.PI) * 0.75, 0, 0.75);
+        ctx.globalAlpha = alpha;
+        const zCol = on ? '#f6d8a8' : '#8fd8f2';
+        const zx = Math.round(z.x);
+        const zy = Math.round(z.y);
+        px(ctx, zx, zy, 3, 1, zCol);
+        px(ctx, zx + 1, zy + 1, 1, 1, zCol);
+        px(ctx, zx, zy + 2, 3, 1, zCol);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // --- 5D. Steaming Hot Tea Mug ---
+  function drawTeaMug(t) {
+    const r = state.mugRect;
+    const x = r.x + 3;
+    const by = r.baseY;
+    const on = state.lampMix > 0.5;
+
+    // Coaster & shadow
+    ctx.fillStyle = 'rgba(8, 6, 12, 0.45)';
+    ctx.fillRect(x - 1, by - 1, 16, 3);
+    px(ctx, x, by - 2, 14, 2, on ? '#7a4b2a' : '#252c47');
+
+    // Ceramic mug body
+    const mBody = on ? '#dfd4c0' : '#4a5a78';
+    const mHi   = on ? '#f7f0e2' : '#6f93b5';
+    const mShad = on ? '#b5a48e' : '#303b54';
+    const mTea  = on ? '#8c4420' : '#2d1c28';
+
+    px(ctx, x + 1, by - 13, 12, 11, mBody);
+    px(ctx, x + 2, by - 12, 3, 9, mHi);
+    px(ctx, x + 10, by - 12, 3, 9, mShad);
+    // Rim & hot tea surface
+    px(ctx, x + 1, by - 14, 12, 2, mHi);
+    px(ctx, x + 2, by - 13, 10, 1, mTea);
+    // Handle
+    px(ctx, x + 13, by - 11, 3, 1, mBody);
+    px(ctx, x + 15, by - 10, 1, 5, mShad);
+    px(ctx, x + 13, by - 5, 3, 1, mShad);
+
+    // Rising pixel steam wisps
+    const steamCol = on ? '#f7ebd2' : '#8cdcf5';
+    for (const p of state.steamPuffs) {
+      const prog = p.y / p.maxY;
+      const alpha = Math.sin(prog * Math.PI) * (on ? 0.52 : 0.44);
+      if (alpha <= 0.03) continue;
+      const sx = x + 6 + Math.round(Math.sin(t * 1.8 + p.phase + prog * 3.5) * (1.8 + prog * 2.5));
+      const sy = by - 16 - Math.round(p.y);
+      ctx.globalAlpha = alpha;
+      px(ctx, sx, sy, prog > 0.55 ? 2 : 1, 2, steamCol);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // --- 5E. Retro Wooden Radio with Animated VU Meter ---
+  function drawRadio(t) {
+    const r = state.radioRect;
+    const x = r.x + 2;
+    const by = r.baseY;
+    const w = 52;
+    const h = 28;
+    const y = by - h;
+    const on = state.lampMix > 0.5;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(8, 6, 12, 0.5)';
+    ctx.fillRect(x + 1, by - 1, w, 3);
+
+    // Slim telescoping metal antenna
+    px(ctx, x + w - 9, y - 14, 1, 14, on ? '#9c9ea8' : '#4a5878');
+    px(ctx, x + w - 9, y - 15, 2, 2, on ? '#d4d6de' : '#6c8ab0');
+
+    // Walnut wood cabinet
+    const wood    = on ? '#693c23' : '#1d223b';
+    const woodHi  = on ? '#8f5534' : '#314266';
+    const woodDk  = on ? '#422314' : '#101324';
+    const faceCol = on ? '#261b18' : '#0f1221';
+
+    px(ctx, x, y, w, h, wood);
+    px(ctx, x + 1, y, w - 2, 2, woodHi);
+    px(ctx, x, y + h - 2, w, 2, woodDk);
+    // Rubber feet
+    px(ctx, x + 4, by, 4, 1, '#121014');
+    px(ctx, x + w - 8, by, 4, 1, '#121014');
+
+    // Recessed front face
+    px(ctx, x + 3, y + 3, w - 6, h - 6, faceCol);
+
+    // Left: Woven vintage speaker grille
+    const gx = x + 5;
+    const gy = y + 5;
+    const gw = 20;
+    const gh = 18;
+    px(ctx, gx, gy, gw, gh, on ? '#3b2b22' : '#181d33');
+    for (let sy = gy + 1; sy < gy + gh; sy += 2) {
+      px(ctx, gx + 1, sy, gw - 2, 1, on ? '#594233' : '#26304f');
+    }
+    for (let sx = gx + 3; sx < gx + gw - 1; sx += 4) {
+      px(ctx, sx, gy + 1, 1, gh - 2, on ? '#2b1e18' : '#121629');
+    }
+
+    // Right-top: Glowing warm-amber tuning dial
+    const dx = x + 28;
+    const dy = y + 5;
+    const dw = 19;
+    const dh = 7;
+    px(ctx, dx, dy, dw, dh, on ? '#3b2914' : '#1b2029');
+    px(ctx, dx + 1, dy + 1, dw - 2, dh - 2, state.audioOn ? '#ffcf70' : (on ? '#c99342' : '#574636'));
+    // Frequency ticks
+    for (let tx = dx + 3; tx < dx + dw - 2; tx += 3) {
+      px(ctx, tx, dy + 2, 1, 2, '#5e3c16');
+    }
+    // Red tuning needle (slides smoothly to channel 0/1/2)
+    const nx = dx + 2 + Math.round(state.radioNeedle * (dw - 5));
+    px(ctx, nx, dy + 1, 1, dh - 2, '#e63946');
+
+    // Right-middle: 5-column pixel LED VU meter (green / amber / peak red)
+    const vx = x + 28;
+    const vy = y + 14;
+    px(ctx, vx, vy, 19, 9, '#0d0f18');
+    for (let b = 0; b < 5; b++) {
+      const bxBar = vx + 2 + b * 3;
+      const lvl = state.vuLevels[b];
+      const litSegs = Math.round(lvl * 6);
+      for (let s = 0; s < 6; s++) {
+        const syBar = vy + 7 - s;
+        if (s < litSegs) {
+          const col = s >= 5 ? '#ff5768' : (s >= 3 ? '#ffbe47' : '#4ce68a');
+          px(ctx, bxBar, syBar, 2, 1, col);
+        } else {
+          px(ctx, bxBar, syBar, 2, 1, '#1c2233');
+        }
+      }
+    }
+
+    // Little rotary knob on far right bottom
+    px(ctx, x + w - 6, y + 16, 2, 3, on ? '#cfa05e' : '#4e6087');
+  }
+
+  // =========================================================================
+  // 6. FOG SIMULATION & INTERACTIVE WIPING
+  // =========================================================================
+  function wipeFogAt(lx, ly, radius = 8.5) {
+    const { win, fogW, fogH, fog, fogHold } = state;
+    const gx = lx - win.x;
+    const gy = ly - win.y;
+    if (gx < -radius || gy < -radius || gx > fogW + radius || gy > fogH + radius) return;
+
+    const r2 = radius * radius;
+    const x0 = Math.max(0, Math.floor(gx - radius));
+    const x1 = Math.min(fogW - 1, Math.ceil(gx + radius));
+    const y0 = Math.max(0, Math.floor(gy - radius));
+    const y1 = Math.min(fogH - 1, Math.ceil(gy + radius));
+
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - gy;
+      const row = y * fogW;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - gx;
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= r2) {
+          const fall = 1 - Math.sqrt(d2) / radius;
+          const idx = row + x;
+          const cut = clamp(fall * 1.45, 0, 1);
+          const next = fog[idx] * (1 - cut);
+          if (next < fog[idx]) {
+            fog[idx] = next;
+          }
+          if (fall > 0.25) {
+            // Stay crystal clear for 3.2s, then gently re-fog over ~15s
+            fogHold[idx] = Math.max(fogHold[idx], 2.4 + fall * 1.4);
+          }
+        }
+      }
+    }
+    state.fogDirty = true;
+  }
+
+  function wipeFogLine(x0, y0, x1, y1) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const steps = Math.max(1, Math.ceil(dist / 2.5));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      wipeFogAt(x0 + dx * t, y0 + dy * t, state.isPortrait ? 8.5 : 9.0);
+    }
+  }
+
+  function triggerBreathFog() {
+    state.breathWave = 0.001;
+    state.breathOriginX = state.fogW * 0.5;
+    state.breathOriginY = state.fogH * 0.52;
+    audio.playBreathFog();
+  }
+
+  function updateFog(dt) {
+    const { fogW, fogH, fog, fogHold } = state;
+    const total = fogW * fogH;
+
+    // Expanding breath-fog wave when user presses 「吹雾」
+    if (state.breathWave > 0) {
+      const prevR = state.breathWave * Math.max(fogW, fogH) * 0.85;
+      state.breathWave += dt * 1.45;
+      const curR = state.breathWave * Math.max(fogW, fogH) * 0.85;
+      const ox = state.breathOriginX;
+      const oy = state.breathOriginY;
+      for (let y = 0; y < fogH; y++) {
+        const dy = y - oy;
+        const row = y * fogW;
+        for (let x = 0; x < fogW; x++) {
+          const dx = x - ox;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d <= curR && d >= prevR - 14) {
+            const idx = row + x;
+            fogHold[idx] = 0;
+            fog[idx] = Math.min(0.92, fog[idx] + dt * 2.8);
+          }
+        }
+      }
+      if (state.breathWave >= 1.15) {
+        state.breathWave = 0;
+      }
+      state.fogDirty = true;
+    }
+
+    // Gentle natural re-condensation (~16 seconds to softly re-fog)
+    state.fogFrameTick++;
+    if (state.fogFrameTick % 2 === 0) {
+      const stepDt = dt * 2;
+      let changed = false;
+      for (let i = 0; i < total; i++) {
+        if (fogHold[i] > 0) {
+          fogHold[i] = Math.max(0, fogHold[i] - stepDt);
+        } else if (fog[i] < 0.72) {
+          fog[i] = Math.min(0.72, fog[i] + stepDt * 0.042);
+          changed = true;
+        }
+      }
+      if (changed) state.fogDirty = true;
+    }
+
+    // Rasterize fog grid into pixel-dithered ImageData when dirty
+    if (state.fogDirty) {
+      const data = state.fogImg.data;
+      const m = state.lampMix;
+      // Warm milky mist when lamp is ON, cool indigo-cyan mist when lamp is OFF
+      const fr = Math.round(lerp(116, 214, m));
+      const fg = Math.round(lerp(138, 200, m));
+      const fb = Math.round(lerp(184, 212, m));
+
+      for (let y = 0; y < fogH; y++) {
+        const bRow = BAYER4[y & 3];
+        const row = y * fogW;
+        for (let x = 0; x < fogW; x++) {
+          const idx = row + x;
+          const v = fog[idx];
+          const p = idx << 2;
+          if (v <= 0.03) {
+            data[p + 3] = 0;
+            continue;
+          }
+          // Subtle pixel-art dithered translucency
+          const d = (bRow[x & 3] - 7.5) * 0.016;
+          const a = clamp((v + d) * 0.72, 0, 0.80);
+          data[p]     = fr;
+          data[p + 1] = fg;
+          data[p + 2] = fb;
+          data[p + 3] = (a * 255) | 0;
+        }
+      }
+      fogCtx.putImageData(state.fogImg, 0, 0);
+      state.fogDirty = false;
+    }
+  }
+
+  // =========================================================================
+  // 7. MAIN UPDATE & RENDER LOOP
+  // =========================================================================
+  function update(dt) {
+    state.time += dt;
+    const t = state.time;
+
+    // Smooth lamp light transition
+    const targetLamp = state.lampOn ? 1.0 : 0.0;
+    if (Math.abs(state.lampMix - targetLamp) > 0.002) {
+      state.lampMix = lerp(state.lampMix, targetLamp, Math.min(1, dt * 8.5));
+      state.fogDirty = true;
+    } else {
+      state.lampMix = targetLamp;
+    }
+    if (state.lampPullAnim > 0) {
+      state.lampPullAnim = Math.max(0, state.lampPullAnim - dt * 1.8);
+    }
+
+    // Tram movement across viaduct
+    const { win, tram } = state;
+    if (tram.wait > 0) {
+      tram.wait -= dt;
+    } else {
+      tram.x += tram.dir * tram.speed * dt;
+      if (Math.random() < dt * 0.45) {
+        tram.spark = 0.09;
+      }
+      if (tram.spark > 0) tram.spark -= dt;
+
+      if (tram.dir > 0 && tram.x > win.x + win.w + 24) {
+        tram.dir = -1;
+        tram.wait = 2.8;
+      } else if (tram.dir < 0 && tram.x < win.x - 86) {
+        tram.dir = 1;
+        tram.wait = 2.6;
+      }
+    }
+
+    // Rain streaks
+    const wind = -0.26;
+    for (let l = 0; l < 3; l++) {
+      const arr = state.rainLayers[l];
+      for (let i = 0; i < arr.length; i++) {
+        const d = arr[i];
+        d.y += d.speed * dt;
+        d.x += d.speed * wind * dt;
+        if (d.y > win.y + win.h + 4) {
+          d.y = win.y - d.len;
+          d.x = win.x + Math.random() * (win.w + 35);
+        }
+        if (d.x < win.x - 6) {
+          d.x = win.x + win.w + Math.random() * 15;
+        }
+      }
+    }
+
+    // Sliding raindrops on glass
+    for (let i = 0; i < state.glassDrops.length; i++) {
+      const g = state.glassDrops[i];
+      if (g.pause > 0) {
+        g.pause -= dt;
+      } else {
+        g.y += g.vy * dt;
+        if (Math.random() < dt * 1.2) {
+          g.pause = 0.25 + Math.random() * 1.1;
+          g.vy = 6 + Math.random() * 14;
+        }
+        if (g.y > win.y + win.h + 4) {
+          g.y = win.y + Math.random() * 10;
+          g.x = win.x + 3 + Math.random() * (win.w - 6);
+          g.pause = Math.random() * 1.2;
+        }
+      }
+    }
+
+    // Tea steam puffs
+    for (const p of state.steamPuffs) {
+      p.y += p.speed * dt;
+      if (p.y > p.maxY) {
+        p.y = 0;
+        p.phase = Math.random() * 6.28;
+      }
+    }
+
+    // Shiba animation & particles
+    if (state.shibaHappy > 0) {
+      state.shibaHappy = Math.max(0, state.shibaHappy - dt);
+    } else {
+      state.shibaNextTwitch -= dt;
+      if (state.shibaNextTwitch <= 0) {
+        state.shibaEarTwitch = 0.22;
+        state.shibaNextTwitch = 3.2 + Math.random() * 4.5;
+      }
+      if (state.shibaEarTwitch > 0) {
+        state.shibaEarTwitch = Math.max(0, state.shibaEarTwitch - dt);
+      }
+
+      // Gentle Zzz sleep bubble
+      state.shibaSleepZTimer -= dt;
+      if (state.shibaSleepZTimer <= 0) {
+        state.shibaSleepZTimer = 2.4;
+        state.sleepZs.push({
+          x: state.shibaRect.x + 12,
+          y: state.shibaRect.baseY - 28,
+          life: 2.2,
+          maxLife: 2.2
+        });
+      }
+    }
+
+    for (let i = state.hearts.length - 1; i >= 0; i--) {
+      const h = state.hearts[i];
+      h.life -= dt;
+      h.y -= h.vy * dt;
+      h.x += Math.sin(t * 6 + h.phase) * 5 * dt;
+      if (h.life <= 0) state.hearts.splice(i, 1);
+    }
+
+    for (let i = state.sleepZs.length - 1; i >= 0; i--) {
+      const z = state.sleepZs[i];
+      z.life -= dt;
+      z.y -= 5.2 * dt;
+      z.x += 2.2 * dt;
+      if (z.life <= 0) state.sleepZs.splice(i, 1);
+    }
+
+    // Radio tuning needle & VU meter bounce
+    state.radioTargetNeedle = state.channel === 0 ? 0.16 : (state.channel === 1 ? 0.50 : 0.84);
+    state.radioNeedle = lerp(state.radioNeedle, state.radioTargetNeedle, Math.min(1, dt * 10));
+
+    const baseEnergy = state.audioOn ? audio.musicEnergy : 0.28;
+    const chSpeed = state.channel === 0 ? 3.5 : (state.channel === 1 ? 7.5 : 5.2);
+    for (let b = 0; b < 5; b++) {
+      const wave = 0.5 + 0.5 * Math.sin(t * chSpeed + b * 1.35 + Math.sin(t * 2.1 + b));
+      const target = clamp(baseEnergy * (0.35 + wave * 0.78), 0.08, 1.0);
+      state.vuLevels[b] = lerp(state.vuLevels[b], target, Math.min(1, dt * 12));
+    }
+
+    updateFog(dt);
+  }
+
+  function render() {
+    const { W, H, win, time: t } = state;
+
+    // 1. Pre-baked rainy night sky + skyline + viaduct
+    ctx.drawImage(bgCache, 0, 0);
+
+    // Clip animated outdoor layer strictly to window glass
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(win.x, win.y, win.w, win.h);
+    ctx.clip();
+
+    // 2. Lit & subtly twinkling city windows
+    for (let i = 0; i < state.cityWindows.length; i++) {
+      const w = state.cityWindows[i];
+      if (w.blink && Math.sin(t * 0.9 + w.phase) < -0.75) continue;
+      ctx.fillStyle = w.col;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+    }
+
+    // 3. Rooftop aviation beacons
+    for (const b of state.beacons) {
+      if (Math.sin(t * 2.4 + b.phase) > 0.2) {
+        px(ctx, b.x, b.y, 1, 1, '#ff4d63');
+        ctx.fillStyle = 'rgba(255, 77, 99, 0.35)';
+        ctx.fillRect(b.x - 1, b.y - 1, 3, 3);
+      }
+    }
+
+    // 4. Retro pixel neon signs (with soft glow & authentic micro-flicker)
+    for (const n of state.neons) {
+      const flk = Math.sin(t * 17 * n.flickerRate + n.flickerSeed) * Math.sin(t * 4.3 + n.flickerSeed);
+      const dim = flk > 0.94;
+      if (!dim) {
+        // Outer glow halo
+        ctx.fillStyle = n.color.glow;
+        ctx.fillRect(n.x - 3, n.y - 3, n.w + 6, n.h + 6);
+        ctx.fillRect(n.x - 1, n.y - 1, n.w + 2, n.h + 2);
+      }
+      // Sign backing & neon tube border
+      px(ctx, n.x, n.y, n.w, n.h, '#141529');
+      const tubeCol = dim ? '#3a3d5c' : n.color.mid;
+      const coreCol = dim ? '#4d5070' : n.color.core;
+      px(ctx, n.x, n.y, n.w, 1, tubeCol);
+      px(ctx, n.x, n.y + n.h - 1, n.w, 1, tubeCol);
+      px(ctx, n.x, n.y, 1, n.h, tubeCol);
+      px(ctx, n.x + n.w - 1, n.y, 1, n.h, tubeCol);
+
+      // Stylized pixel glyph bars inside neon sign
+      if (n.vertical) {
+        for (let gy = n.y + 2; gy < n.y + n.h - 2; gy += 3) {
+          px(ctx, n.x + 1, gy, n.w - 2, 1, coreCol);
+          if ((gy + n.x) & 1) px(ctx, n.x + 2, gy + 1, 1, 1, coreCol);
+        }
+      } else {
+        for (let gx = n.x + 2; gx < n.x + n.w - 2; gx += 3) {
+          px(ctx, gx, n.y + 2, 2, n.h - 4, coreCol);
+        }
+      }
+    }
+
+    // 5. Pixel Tram gliding along viaduct
+    drawTram(t);
+
+    // 6. Multi-layer slanted outdoor pixel rain
+    const rainCols = ['rgba(125, 145, 200, 0.28)', 'rgba(155, 185, 232, 0.42)', 'rgba(198, 226, 255, 0.56)'];
+    for (let l = 0; l < 3; l++) {
+      ctx.fillStyle = rainCols[l];
+      const arr = state.rainLayers[l];
+      for (let i = 0; i < arr.length; i++) {
+        const d = arr[i];
+        const rx = d.x | 0;
+        const ry = d.y | 0;
+        for (let k = 0; k < d.len; k++) {
+          ctx.fillRect(rx - ((k * 0.28) | 0), ry + k, 1, 1);
+        }
+      }
+    }
+
+    // 7. Interactive Glass Fog Layer
+    ctx.drawImage(fogCanvas, win.x, win.y);
+
+    // 8. Sliding Raindrops & gleaming trails on glass surface
+    for (let i = 0; i < state.glassDrops.length; i++) {
+      const g = state.glassDrops[i];
+      const gx = g.x | 0;
+      const gy = g.y | 0;
+      // Subtle wet streak above droplet
+      ctx.fillStyle = 'rgba(180, 218, 255, 0.16)';
+      ctx.fillRect(gx, gy - g.trailLen, 1, g.trailLen);
+      // Droplet body + highlight
+      ctx.fillStyle = state.lampMix > 0.5 ? 'rgba(255, 224, 178, 0.72)' : 'rgba(158, 236, 255, 0.78)';
+      ctx.fillRect(gx, gy, g.size, g.size + 1);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(gx, gy, 1, 1);
+    }
+
+    // Subtle warm interior reflection shimmer on glass when lamp is ON
+    if (state.lampMix > 0.05) {
+      ctx.fillStyle = `rgba(255, 192, 102, ${(state.lampMix * 0.06).toFixed(3)})`;
+      ctx.fillRect(win.x, win.y, win.w, win.h);
+    }
+
+    ctx.restore();
+
+    // 9. Pre-baked Interior Frame & Wooden Sill (smooth blend between Lamp OFF & ON)
+    if (state.lampMix <= 0.01) {
+      ctx.drawImage(fgOffCache, 0, 0);
+    } else if (state.lampMix >= 0.99) {
+      ctx.drawImage(fgOnCache, 0, 0);
+    } else {
+      ctx.drawImage(fgOffCache, 0, 0);
+      ctx.globalAlpha = state.lampMix;
+      ctx.drawImage(fgOnCache, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+
+    // 10. Foreground Interactive Pixel Objects (back-to-front order)
+    drawLamp(t);
+    drawTeaMug(t);
+    drawShiba(t);
+    drawRadio(t);
+
+    // 11. Blit logical pixel canvas to full-viewport stage with zero smoothing
+    stageCtx.imageSmoothingEnabled = false;
+    stageCtx.drawImage(logic, 0, 0, stage.width, stage.height);
+  }
+
+  // =========================================================================
+  // 8. INTERACTIONS, HIT TESTING & UI BINDINGS
+  // =========================================================================
+  const btnLamp  = document.getElementById('btn-lamp');
+  const btnFog   = document.getElementById('btn-fog');
+  const btnRadio = document.getElementById('btn-radio');
+  const btnAudio = document.getElementById('btn-audio');
+  const toastEl  = document.getElementById('channel-toast');
+  const introEl  = document.getElementById('intro-title');
+
+  let toastTimer = null;
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('show');
+    }, 1850);
+  }
+
+  function syncButtons() {
+    btnLamp.classList.toggle('active', state.lampOn);
+    btnAudio.classList.toggle('cool-active', state.audioOn);
+  }
+
+  function toggleLamp() {
+    state.lampOn = !state.lampOn;
+    state.lampPullAnim = 1.0;
+    syncButtons();
+    audio.playLampClick(state.lampOn);
+  }
+
+  function petShiba() {
+    state.shibaHappy = 4.6;
+    const bx = state.shibaRect.x + 14;
+    const by = state.shibaRect.baseY - 34;
+    for (let i = 0; i < 3; i++) {
+      state.hearts.push({
+        x: bx + (i - 1) * 9 + (Math.random() * 4 - 2),
+        y: by - i * 3,
+        vy: 9 + Math.random() * 4,
+        life: 1.5 + i * 0.28,
+        maxLife: 1.5 + i * 0.28,
+        phase: Math.random() * 6.28
+      });
+    }
+    audio.playShibaChirp();
+  }
+
+  function nextChannel() {
+    state.channel = (state.channel + 1) % CHANNELS.length;
+    audio.setChannel(state.channel, true);
+    const ch = CHANNELS[state.channel];
+    showToast(`${ch.name} · ${ch.desc}`);
+  }
+
+  function toggleAudio() {
+    state.audioOn = !state.audioOn;
+    audio.setChannel(state.channel, false);
+    audio.setEnabled(state.audioOn);
+    syncButtons();
+    if (state.audioOn) {
+      const ch = CHANNELS[state.channel];
+      showToast(`${ch.name} · 已开启`);
+    }
+  }
+
+  btnLamp.addEventListener('click', toggleLamp);
+  btnFog.addEventListener('click', triggerBreathFog);
+  btnRadio.addEventListener('click', nextChannel);
+  btnAudio.addEventListener('click', toggleAudio);
+
+  function clientToLogic(clientX, clientY) {
+    const rect = stage.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * state.W;
+    const y = ((clientY - rect.top) / rect.height) * state.H;
+    return { x, y };
+  }
+
+  function hitRect(pt, r, pad = 3) {
+    return pt.x >= r.x - pad && pt.x <= r.x + r.w + pad &&
+           pt.y >= r.y - pad && pt.y <= r.y + r.h + pad;
+  }
+
+  function inGlass(pt) {
+    const w = state.win;
+    return pt.x >= w.x && pt.x <= w.x + w.w && pt.y >= w.y && pt.y <= w.y + w.h;
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    const pt = clientToLogic(e.clientX, e.clientY);
+
+    // Check foreground interactive objects first
+    if (hitRect(pt, state.shibaRect, 4)) {
+      petShiba();
+      return;
+    }
+    if (hitRect(pt, state.lampRect, 4)) {
+      toggleLamp();
+      return;
+    }
+    if (hitRect(pt, state.radioRect, 4)) {
+      nextChannel();
+      return;
+    }
+    if (hitRect(pt, state.mugRect, 3)) {
+      // Gentle extra puff of steam on mug tap
+      state.steamPuffs.forEach((p, idx) => {
+        if (idx % 2 === 0) p.y = Math.random() * 6;
+      });
+      return;
+    }
+
+    // Otherwise wipe fog on window glass
+    if (inGlass(pt)) {
+      state.wiping = true;
+      state.lastPointer = pt;
+      wipeFogAt(pt.x, pt.y, state.isPortrait ? 8.5 : 9.0);
+      stage.setPointerCapture(e.pointerId);
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    const pt = clientToLogic(e.clientX, e.clientY);
+    if (state.wiping) {
+      if (state.lastPointer) {
+        wipeFogLine(state.lastPointer.x, state.lastPointer.y, pt.x, pt.y);
+      } else {
+        wipeFogAt(pt.x, pt.y);
+      }
+      state.lastPointer = pt;
+      return;
+    }
+
+    // Hover cursor feedback on desktop
+    if (hitRect(pt, state.shibaRect, 3) || hitRect(pt, state.lampRect, 3) || hitRect(pt, state.radioRect, 3)) {
+      stage.style.cursor = 'pointer';
+    } else if (inGlass(pt)) {
+      stage.style.cursor = 'crosshair';
+    } else {
+      stage.style.cursor = 'default';
+    }
+  });
+
+  function endWipe() {
+    state.wiping = false;
+    state.lastPointer = null;
+  }
+  stage.addEventListener('pointerup', endWipe);
+  stage.addEventListener('pointercancel', endWipe);
+
+  // =========================================================================
+  // 9. BOOTSTRAP & ANIMATION LOOP
+  // =========================================================================
+  setupLayout();
+  syncButtons();
+
+  // Brief opening title (2.2s then smooth fade out)
+  requestAnimationFrame(() => {
+    introEl.classList.add('show');
+    setTimeout(() => {
+      introEl.classList.remove('show');
+    }, 2200);
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(setupLayout, 90);
+  });
+
+  // Expose lightweight read-only hook for automated verification
+  window.__LOFI_STATE__ = () => ({
+    W: state.W,
+    H: state.H,
+    isPortrait: state.isPortrait,
+    lampOn: state.lampOn,
+    shibaHappy: state.shibaHappy > 0,
+    channel: state.channel,
+    audioOn: state.audioOn,
+    win: state.win,
+    lampRect: state.lampRect,
+    shibaRect: state.shibaRect,
+    radioRect: state.radioRect
+  });
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

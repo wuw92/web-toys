@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>深海水母生态缸 · Abyss Jellyfish Tank</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #020814;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    touch-action: none;
+  }
+  #tank {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  #vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(ellipse at 50% 44%, rgba(0, 0, 0, 0) 42%, rgba(1, 4, 10, 0.24) 72%, rgba(0, 2, 6, 0.72) 100%);
+  }
+
+  /* Transient intro title toast (fades out cleanly after ~2.2s) */
+  #intro-toast {
+    position: fixed;
+    top: max(28px, env(safe-area-inset-top, 28px));
+    left: 50%;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: none;
+    text-align: center;
+    z-index: 10;
+    opacity: 0;
+    animation: introFade 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  #intro-toast h1 {
+    font-size: clamp(16px, 3.8vw, 22px);
+    font-weight: 400;
+    letter-spacing: 0.32em;
+    text-indent: 0.32em;
+    color: rgba(230, 245, 255, 0.92);
+    text-shadow: 0 0 18px rgba(100, 195, 255, 0.55), 0 1px 6px rgba(0, 0, 0, 0.7);
+    white-space: nowrap;
+  }
+  #intro-toast p {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-indent: 0.24em;
+    color: rgba(185, 220, 248, 0.58);
+    text-transform: uppercase;
+  }
+  @keyframes introFade {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(6px); }
+    16%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+    72%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  }
+
+  /* Subtle transient theme indicator (appears briefly on light switch) */
+  #mode-pill {
+    position: fixed;
+    bottom: calc(max(20px, env(safe-area-inset-bottom, 20px)) + 54px);
+    right: max(18px, env(safe-area-inset-right, 18px));
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(8, 16, 30, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: rgba(235, 245, 255, 0.88);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    z-index: 12;
+  }
+  #mode-pill.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Minimalist bottom-right 3-button glass capsule dock */
+  #controls {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 16px));
+    bottom: max(16px, env(safe-area-inset-bottom, 16px));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(8, 16, 30, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    z-index: 20;
+  }
+  .ctl-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(232, 244, 255, 0.88);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    outline: none;
+    transition: background 0.22s ease, border-color 0.22s ease, transform 0.14s ease, color 0.22s ease;
+  }
+  .ctl-btn:hover {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+  .ctl-btn:active {
+    transform: scale(0.93);
+  }
+  .ctl-btn.icon-only {
+    width: 36px;
+    padding: 0;
+  }
+  .ctl-btn.active {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
+  }
+  .ctl-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .light-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #52c7ff;
+    box-shadow: 0 0 10px #52c7ff;
+    transition: background 0.5s ease, box-shadow 0.5s ease;
+    flex-shrink: 0;
+  }
+  @media (max-width: 440px) {
+    #controls {
+      right: 12px;
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      gap: 6px;
+      padding: 5px;
+    }
+    .ctl-btn {
+      height: 36px;
+      padding: 0 10px;
+      font-size: 11.5px;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="tank"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="intro-toast" aria-hidden="true">
+  <h1>深海水母生态缸</h1>
+  <p>ABYSS JELLYFISH TANK</p>
+</div>
+
+<div id="mode-pill" aria-live="polite">深海幽蓝</div>
+
+<div id="controls" role="toolbar" aria-label="生态缸控制">
+  <button id="btn-light" class="ctl-btn" type="button" title="切换缸顶灯光色温" aria-label="切换灯光">
+    <span id="light-dot" class="light-dot"></span>
+    <span id="light-label">幽蓝</span>
+  </button>
+  <button id="btn-feed" class="ctl-btn" type="button" title="投喂微光浮游生物" aria-label="投喂">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="6" r="1.6" fill="currentColor" stroke="none"/>
+      <circle cx="7.5" cy="11.5" r="1.3" fill="currentColor" stroke="none"/>
+      <circle cx="16.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+      <circle cx="11.5" cy="16.5" r="1.8" fill="currentColor" stroke="none"/>
+      <circle cx="15" cy="18.5" r="1.1" fill="currentColor" stroke="none"/>
+      <circle cx="8" cy="17.8" r="1.0" fill="currentColor" stroke="none"/>
+    </svg>
+    <span>投喂</span>
+  </button>
+  <button id="btn-audio" class="ctl-btn icon-only" type="button" title="水下氛围音开关" aria-label="氛围音开关" aria-pressed="false">
+    <svg id="icon-audio-off" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+      <line x1="22" y1="9" x2="16" y2="15"/>
+      <line x1="16" y1="9" x2="22" y2="15"/>
+    </svg>
+    <svg id="icon-audio-on" viewBox="0 0 24 24" style="display:none" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+      <path d="M18.8 5.8a9 9 0 0 1 0 12.4"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. LIGHT THEMES (4 Curated Museum Tank Color Temperatures)
+  // =========================================================================
+  const THEMES = [
+    {
+      id: 'blue',
+      name: '深海幽蓝',
+      short: '幽蓝',
+      dot: '#58ccff',
+      bgTop:    [8, 34, 68],
+      bgMid:    [4, 16, 38],
+      bgBot:    [2, 7, 18],
+      ray:      [90, 195, 255],
+      caustic:  [110, 215, 255],
+      sandTop:  [8, 18, 32],
+      sandBot:  [3, 7, 14],
+      moonBell: [105, 205, 255],
+      moonCore: [158, 130, 255],
+      moonRim:  [145, 235, 255],
+      netBell:  [85, 175, 255],
+      netCore:  [195, 145, 255],
+      netRim:   [130, 220, 255],
+      spore:    [155, 240, 255],
+      snow:     [145, 215, 255],
+      ripple:   [145, 228, 255]
+    },
+    {
+      id: 'neon',
+      name: '霓虹紫粉',
+      short: '紫粉',
+      dot: '#ff70c8',
+      bgTop:    [34, 12, 56],
+      bgMid:    [16, 7, 32],
+      bgBot:    [6, 3, 14],
+      ray:      [195, 105, 255],
+      caustic:  [255, 128, 206],
+      sandTop:  [22, 10, 32],
+      sandBot:  [8, 4, 14],
+      moonBell: [215, 118, 255],
+      moonCore: [255, 108, 178],
+      moonRim:  [255, 172, 230],
+      netBell:  [255, 112, 185],
+      netCore:  [175, 125, 255],
+      netRim:   [255, 185, 218],
+      spore:    [255, 160, 224],
+      snow:     [225, 155, 255],
+      ripple:   [255, 158, 224]
+    },
+    {
+      id: 'aurora',
+      name: '极光碧绿',
+      short: '碧绿',
+      dot: '#3ef2c6',
+      bgTop:    [6, 42, 46],
+      bgMid:    [3, 21, 28],
+      bgBot:    [1, 9, 14],
+      ray:      [68, 235, 198],
+      caustic:  [105, 252, 220],
+      sandTop:  [7, 24, 26],
+      sandBot:  [2, 9, 11],
+      moonBell: [72, 232, 200],
+      moonCore: [98, 210, 255],
+      moonRim:  [158, 255, 232],
+      netBell:  [55, 212, 224],
+      netCore:  [125, 255, 196],
+      netRim:   [145, 255, 242],
+      spore:    [140, 255, 225],
+      snow:     [130, 240, 220],
+      ripple:   [130, 252, 228]
+    },
+    {
+      id: 'amber',
+      name: '暖琥珀金',
+      short: '琥珀',
+      dot: '#ffba52',
+      bgTop:    [32, 20, 9],
+      bgMid:    [14, 9, 5],
+      bgBot:    [5, 3, 2],
+      ray:      [255, 182, 86],
+      caustic:  [255, 204, 118],
+      sandTop:  [24, 16, 9],
+      sandBot:  [8, 5, 3],
+      moonBell: [255, 186, 88],
+      moonCore: [255, 128, 66],
+      moonRim:  [255, 226, 152],
+      netBell:  [255, 152, 74],
+      netCore:  [255, 212, 118],
+      netRim:   [255, 232, 168],
+      spore:    [255, 218, 138],
+      snow:     [255, 205, 136],
+      ripple:   [255, 212, 138]
+    }
+  ];
+
+  // Live interpolated color state
+  const CUR = {};
+  const COLOR_KEYS = [
+    'bgTop', 'bgMid', 'bgBot', 'ray', 'caustic', 'sandTop', 'sandBot',
+    'moonBell', 'moonCore', 'moonRim', 'netBell', 'netCore', 'netRim',
+    'spore', 'snow', 'ripple'
+  ];
+  let themeIndex = 0;
+  let prevThemeIndex = 0;
+  let themeMix = 1; // 0 -> 1 transition progress
+  for (const k of COLOR_KEYS) CUR[k] = THEMES[0][k].slice();
+
+  function rgb(c, a) {
+    return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  }
+
+  // =========================================================================
+  // 2. PRE-BAKED OFFSCREEN SPRITES (Zero per-frame createRadialGradient)
+  // =========================================================================
+  function makeRadialSprite(size, stops) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    const r = size * 0.5;
+    const grad = g.createRadialGradient(r, r, 0, r, r, r);
+    for (const [pos, col] of stops) grad.addColorStop(pos, col);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  function makeBeamSprite(w, h, col) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    // Soft horizontal bell-curve profile + smooth vertical fade
+    const hGrad = g.createLinearGradient(0, 0, w, 0);
+    hGrad.addColorStop(0, rgb(col, 0));
+    hGrad.addColorStop(0.25, rgb(col, 0.25));
+    hGrad.addColorStop(0.5, rgb(col, 0.72));
+    hGrad.addColorStop(0.75, rgb(col, 0.25));
+    hGrad.addColorStop(1, rgb(col, 0));
+    g.fillStyle = hGrad;
+    g.fillRect(0, 0, w, h);
+
+    g.globalCompositeOperation = 'destination-in';
+    const vGrad = g.createLinearGradient(0, 0, 0, h);
+    vGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    vGrad.addColorStop(0.18, 'rgba(255,255,255,0.78)');
+    vGrad.addColorStop(0.65, 'rgba(255,255,255,0.24)');
+    vGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = vGrad;
+    g.fillRect(0, 0, w, h);
+    return c;
+  }
+
+  // Pre-bake per-theme glow & beam sprites once at startup
+  const SPRITES = THEMES.map(t => ({
+    moonGlow: makeRadialSprite(128, [
+      [0,    rgb(t.moonRim, 0.72)],
+      [0.28, rgb(t.moonBell, 0.34)],
+      [0.62, rgb(t.moonCore, 0.11)],
+      [1,    rgb(t.moonBell, 0)]
+    ]),
+    moonCore: makeRadialSprite(96, [
+      [0,    'rgba(255,255,255,0.92)'],
+      [0.32, rgb(t.moonCore, 0.62)],
+      [0.7,  rgb(t.moonBell, 0.16)],
+      [1,    rgb(t.moonCore, 0)]
+    ]),
+    netGlow: makeRadialSprite(128, [
+      [0,    rgb(t.netRim, 0.72)],
+      [0.28, rgb(t.netBell, 0.34)],
+      [0.62, rgb(t.netCore, 0.11)],
+      [1,    rgb(t.netBell, 0)]
+    ]),
+    netCore: makeRadialSprite(96, [
+      [0,    'rgba(255,255,255,0.92)'],
+      [0.32, rgb(t.netCore, 0.64)],
+      [0.7,  rgb(t.netBell, 0.16)],
+      [1,    rgb(t.netCore, 0)]
+    ]),
+    spore: makeRadialSprite(48, [
+      [0,    'rgba(255,255,255,0.98)'],
+      [0.26, rgb(t.spore, 0.78)],
+      [0.6,  rgb(t.spore, 0.2)],
+      [1,    rgb(t.spore, 0)]
+    ]),
+    snow: makeRadialSprite(32, [
+      [0,    'rgba(255,255,255,0.85)'],
+      [0.35, rgb(t.snow, 0.48)],
+      [1,    rgb(t.snow, 0)]
+    ]),
+    caustic: makeRadialSprite(128, [
+      [0,    rgb(t.caustic, 0.42)],
+      [0.45, rgb(t.caustic, 0.16)],
+      [1,    rgb(t.caustic, 0)]
+    ]),
+    beam: makeBeamSprite(128, 256, t.ray)
+  }));
+
+  // Neutral warm-white plankton glow sprite
+  const PLANKTON_SPRITE = makeRadialSprite(48, [
+    [0,    'rgba(255,253,242,1)'],
+    [0.25, 'rgba(255,244,205,0.82)'],
+    [0.58, 'rgba(255,220,150,0.22)'],
+    [1,    'rgba(255,210,130,0)']
+  ]);
+  const FEED_FLASH_SPRITE = makeRadialSprite(96, [
+    [0,    'rgba(255,254,244,0.95)'],
+    [0.35, 'rgba(255,238,186,0.52)'],
+    [0.72, 'rgba(255,210,145,0.14)'],
+    [1,    'rgba(255,200,120,0)']
+  ]);
+
+  function drawBlendedSprite(ctx, key, x, y, w, h, alpha) {
+    if (alpha <= 0.002) return;
+    if (themeMix >= 0.995) {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(SPRITES[themeIndex][key], x, y, w, h);
+    } else {
+      const a0 = alpha * (1 - themeMix);
+      const a1 = alpha * themeMix;
+      if (a0 > 0.002) {
+        ctx.globalAlpha = a0;
+        ctx.drawImage(SPRITES[prevThemeIndex][key], x, y, w, h);
+      }
+      if (a1 > 0.002) {
+        ctx.globalAlpha = a1;
+        ctx.drawImage(SPRITES[themeIndex][key], x, y, w, h);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 3. CANVAS SETUP & RESPONSIVE GEOMETRY
+  // =========================================================================
+  const canvas = document.getElementById('tank');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, W <= 500 ? 1.25 : 1.5);
+  let sandMaskCanvas = null;
+  let cachedBgGrad = null;
+  let cachedSurfGrad = null;
+  let cachedSandGrad = null;
+  let gradsDirty = true;
+
+  function buildStaticOverlays() {
+    // Subtle volcanic fine sand grain texture along bottom 12%
+    sandMaskCanvas = document.createElement('canvas');
+    sandMaskCanvas.width = Math.max(1, Math.round(W));
+    sandMaskCanvas.height = Math.max(1, Math.round(H * 0.14));
+    const sg = sandMaskCanvas.getContext('2d');
+    const sw = sandMaskCanvas.width;
+    const sh = sandMaskCanvas.height;
+    let seed = 1337;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i = 0; i < Math.min(700, sw * 0.8); i++) {
+      const gx = rnd() * sw;
+      const gy = sh * (0.28 + rnd() * 0.72);
+      const gs = 0.7 + rnd() * 1.6;
+      sg.fillStyle = rnd() > 0.5
+        ? `rgba(255,255,255,${0.018 + rnd() * 0.03})`
+        : `rgba(0,0,0,${0.12 + rnd() * 0.18})`;
+      sg.fillRect(gx, gy, gs, gs);
+    }
+    gradsDirty = true;
+  }
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, W <= 500 ? 1.25 : 1.5);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildStaticOverlays();
+    if (jellies.length) {
+      for (const j of jellies) {
+        j.x = Math.max(j.radius * 1.4, Math.min(W - j.radius * 1.4, j.x));
+        j.y = Math.max(j.radius * 1.6, Math.min(H * 0.84, j.y));
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. WEB AUDIO PROCEDURAL SOUND ENGINE (Zero External Files)
+  // =========================================================================
+  const AudioEngine = (() => {
+    let ac = null;
+    let master = null;
+    let enabled = false;
+    let droneStarted = false;
+    let lastSwishAt = 0;
+
+    function ensureContext() {
+      if (!ac) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        ac = new Ctx();
+        master = ac.createGain();
+        master.gain.value = 0.0001;
+        master.connect(ac.destination);
+      }
+      if (ac.state === 'suspended') {
+        ac.resume().catch(() => {});
+      }
+      return true;
+    }
+
+    function startDrone() {
+      if (droneStarted || !ac) return;
+      droneStarted = true;
+
+      // Pink-ish noise buffer for gentle deep-sea water flow
+      const len = ac.sampleRate * 4;
+      const buf = ac.createBuffer(2, len, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.025;
+          b6 = white * 0.115926;
+        }
+      }
+      const noise = ac.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 230;
+      lp.Q.value = 1.2;
+
+      // Slow breathing filter LFO
+      const lfo = ac.createOscillator();
+      lfo.frequency.value = 0.09;
+      const lfoGain = ac.createGain();
+      lfoGain.gain.value = 95;
+      lfo.connect(lfoGain).connect(lp.frequency);
+      lfo.start();
+
+      const noiseGain = ac.createGain();
+      noiseGain.gain.value = 0.55;
+      noise.connect(lp).connect(noiseGain).connect(master);
+      noise.start();
+
+      // Warm open-fifth deep underwater harmonic pad (D2, A2, D3)
+      const freqs = [73.42, 110.0, 146.83];
+      const gains = [0.065, 0.042, 0.022];
+      freqs.forEach((f, idx) => {
+        const osc = ac.createOscillator();
+        osc.type = idx === 2 ? 'triangle' : 'sine';
+        osc.frequency.value = f;
+
+        const drift = ac.createOscillator();
+        drift.frequency.value = 0.04 + idx * 0.023;
+        const driftG = ac.createGain();
+        driftG.gain.value = 0.55;
+        drift.connect(driftG).connect(osc.frequency);
+        drift.start();
+
+        const g = ac.createGain();
+        g.gain.value = gains[idx];
+        const flt = ac.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.value = 340;
+        osc.connect(flt).connect(g).connect(master);
+        osc.start();
+      });
+    }
+
+    function setEnabled(on) {
+      enabled = on;
+      if (on) {
+        if (!ensureContext()) return false;
+        startDrone();
+        const now = ac.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setTargetAtTime(0.75, now, 0.35);
+      } else if (ac && master) {
+        const now = ac.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setTargetAtTime(0.0001, now, 0.22);
+      }
+      return enabled;
+    }
+
+    function unlockIfEnabled() {
+      if (enabled && ac && ac.state === 'suspended') {
+        ac.resume().catch(() => {});
+      }
+    }
+
+    function playDrop(xNorm) {
+      if (!enabled || !ac) return;
+      const now = ac.currentTime;
+      const pent = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+      const base = pent[Math.floor((xNorm || Math.random()) * pent.length) % pent.length];
+
+      // Water droplet + marimba harmonic
+      const osc = ac.createOscillator();
+      const osc2 = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc2.type = 'sine';
+      osc.frequency.setValueAtTime(base * 0.92, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.06, now + 0.09);
+      osc2.frequency.setValueAtTime(base * 2.0, now);
+
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+      const g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.035, now);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+      osc.connect(g).connect(master);
+      osc2.connect(g2).connect(master);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + 0.7);
+      osc2.stop(now + 0.32);
+    }
+
+    function playSwish(speed) {
+      if (!enabled || !ac) return;
+      const t = performance.now();
+      if (t - lastSwishAt < 180) return;
+      lastSwishAt = t;
+
+      const now = ac.currentTime;
+      const dur = 0.26;
+      const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length);
+
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(280 + Math.min(speed * 18, 420), now);
+      bp.Q.value = 2.4;
+
+      const g = ac.createGain();
+      const amp = Math.min(0.09, 0.025 + speed * 0.0025);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(amp, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(bp).connect(g).connect(master);
+      src.start(now);
+    }
+
+    function playFeedChime() {
+      if (!enabled || !ac) return;
+      const now = ac.currentTime;
+      const notes = [880, 1046.5, 1318.5, 1568, 1760];
+      notes.forEach((f, i) => {
+        const start = now + i * 0.065;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(0.045, start + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+        osc.connect(g).connect(master);
+        osc.start(start);
+        osc.stop(start + 0.6);
+      });
+    }
+
+    function playLightSwitch() {
+      if (!enabled || !ac) return;
+      const now = ac.currentTime;
+      [293.66, 440, 587.33].forEach((f, i) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + i * 0.03);
+        g.gain.setValueAtTime(0.0001, now + i * 0.03);
+        g.gain.linearRampToValueAtTime(0.038, now + i * 0.03 + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+        osc.connect(g).connect(master);
+        osc.start(now + i * 0.03);
+        osc.stop(now + 0.85);
+      });
+    }
+
+    return {
+      isEnabled: () => enabled,
+      setEnabled,
+      unlockIfEnabled,
+      playDrop,
+      playSwish,
+      playFeedChime,
+      playLightSwitch
+    };
+  })();
+
+  // =========================================================================
+  // 5. FLUID IMPULSES, RIPPLES, SPORES, PLANKTON, BUBBLES, MARINE SNOW
+  // =========================================================================
+  const fluidImpulses = []; // {x, y, vx, vy, r, life, maxLife, swirl}
+  const streamlines = [];   // visible soft current ribbons
+  const ripples = [];       // double-ring glass tap ripples
+  const spores = [];        // bioluminescent startled spores
+  const plankton = [];      // feedable glowing micro-plankton
+  const bubbles = [];
+  const marineSnow = [];
+  const godRays = [];
+
+  function initEnvironment() {
+    godRays.length = 0;
+    for (let i = 0; i < 7; i++) {
+      godRays.push({
+        u: 0.08 + (i / 6) * 0.84 + (Math.random() - 0.5) * 0.05,
+        width: 0.09 + Math.random() * 0.11,
+        angle: -0.22 + (i - 3) * 0.045 + (Math.random() - 0.5) * 0.04,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.25 + Math.random() * 0.28,
+        len: 0.62 + Math.random() * 0.34,
+        alpha: 0.11 + Math.random() * 0.09
+      });
+    }
+
+    marineSnow.length = 0;
+    for (let i = 0; i < 64; i++) {
+      const layer = i < 26 ? 0 : (i < 48 ? 1 : 2); // 0=far, 1=mid, 2=near
+      marineSnow.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        layer,
+        size: layer === 0 ? 1.8 + Math.random() * 1.8 : (layer === 1 ? 2.4 + Math.random() * 2.2 : 3.2 + Math.random() * 2.6),
+        vx: (Math.random() - 0.5) * 4,
+        vy: -1.2 + Math.random() * 5.5,
+        phase: Math.random() * Math.PI * 2,
+        twinkle: 0.6 + Math.random() * 1.4,
+        alpha: layer === 0 ? 0.18 + Math.random() * 0.16 : (layer === 1 ? 0.32 + Math.random() * 0.22 : 0.45 + Math.random() * 0.28)
+      });
+    }
+
+    bubbles.length = 0;
+    for (let i = 0; i < 20; i++) {
+      bubbles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 1.3 + Math.random() * 3.1,
+        vy: -(14 + Math.random() * 22),
+        wobblePhase: Math.random() * Math.PI * 2,
+        wobbleSpeed: 1.4 + Math.random() * 1.6,
+        wobbleAmp: 5 + Math.random() * 11,
+        alpha: 0.16 + Math.random() * 0.26
+      });
+    }
+  }
+
+  function sampleFluid(x, y, out) {
+    let fx = 0, fy = 0;
+    for (let i = 0; i < fluidImpulses.length; i++) {
+      const imp = fluidImpulses[i];
+      const dx = x - imp.x;
+      const dy = y - imp.y;
+      const d2 = dx * dx + dy * dy;
+      const r2 = imp.r * imp.r;
+      if (d2 < r2) {
+        const fall = 1 - Math.sqrt(d2) / imp.r;
+        const w = fall * fall * (imp.life / imp.maxLife);
+        if (imp.swirl) {
+          // Gentle curl vortex component + linear drag flow
+          const invD = 1 / (Math.sqrt(d2) + 12);
+          fx += (imp.vx + (-dy * invD) * imp.swirl) * w;
+          fy += (imp.vy + (dx * invD) * imp.swirl) * w;
+        } else {
+          // Radial burst (glass tap)
+          const invD = 1 / (Math.sqrt(d2) + 10);
+          fx += dx * invD * imp.vx * w;
+          fy += dy * invD * imp.vx * w;
+        }
+      }
+    }
+    out.x = fx;
+    out.y = fy;
+  }
+
+  function spawnSpores(x, y, count, spreadVel) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.3 + Math.random() * 0.9) * spreadVel;
+      spores.push({
+        x: x + (Math.random() - 0.5) * 18,
+        y: y + (Math.random() - 0.5) * 14,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 8,
+        size: 3.5 + Math.random() * 6.5,
+        life: 1.8 + Math.random() * 1.8,
+        maxLife: 3.6,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    if (spores.length > 160) spores.splice(0, spores.length - 160);
+  }
+
+  function spawnPlankton() {
+    const count = 20;
+    const margin = Math.max(32, W * 0.12);
+    for (let i = 0; i < count; i++) {
+      plankton.push({
+        x: margin + Math.random() * (W - margin * 2),
+        y: 12 + Math.random() * 44,
+        vx: (Math.random() - 0.5) * 18,
+        vy: 12 + Math.random() * 16,
+        size: 6 + Math.random() * 5,
+        phase: Math.random() * Math.PI * 2,
+        life: 18 + Math.random() * 8,
+        maxLife: 26
+      });
+    }
+    if (plankton.length > 60) plankton.splice(0, plankton.length - 60);
+    AudioEngine.playFeedChime();
+  }
+
+  // =========================================================================
+  // 6. JELLYFISH SOFT-BODY PHYSICS & VERLET TENTACLES
+  // =========================================================================
+  class Jellyfish {
+    constructor(cfg) {
+      this.species = cfg.species; // 'moon' or 'nettle'
+      this.depth = cfg.depth;     // 0=far, 1=mid, 2=near
+      this.scale = cfg.scale;
+      this.baseRadius = (this.species === 'moon' ? 40 : 31) * this.scale;
+      this.radius = this.baseRadius;
+
+      this.x = cfg.x;
+      this.y = cfg.y;
+      this.angle = cfg.angle; // direction bell apex points (0 = right, -PI/2 = up)
+      this.vx = Math.cos(this.angle) * 14;
+      this.vy = Math.sin(this.angle) * 14;
+      this.targetAngle = this.angle;
+
+      // Independent biological propulsion phase
+      this.phase = cfg.phase;
+      this.freq = (this.species === 'moon' ? 0.36 : 0.42) / Math.pow(this.scale, 0.25);
+      this.contract = 0;
+      this.prevContract = 0;
+      this.startle = 0;
+      this.feedGlow = 0;
+      this.wanderTimer = 1 + Math.random() * 3;
+
+      // Soft-body Verlet chains: oral arms & marginal tentacles
+      this.oralArms = [];
+      this.tentacles = [];
+      this.initChains();
+    }
+
+    initChains() {
+      const isMoon = this.species === 'moon';
+      const armCount = 4;
+      const armNodes = isMoon ? 10 : 14;
+      const armSeg = (isMoon ? 10.5 : 13.5) * this.scale;
+
+      for (let i = 0; i < armCount; i++) {
+        const offset = ((i + 0.5) / armCount - 0.5) * 0.62;
+        const nodes = [];
+        for (let k = 0; k < armNodes; k++) {
+          const px = this.x - Math.cos(this.angle) * k * armSeg;
+          const py = this.y - Math.sin(this.angle) * k * armSeg;
+          nodes.push({ x: px, y: py, ox: px, oy: py });
+        }
+        this.oralArms.push({
+          offset,
+          seg: armSeg,
+          nodes,
+          width: (isMoon ? 7.5 : 9.5) * this.scale,
+          rufflePhase: Math.random() * Math.PI * 2,
+          ruffleFreq: isMoon ? 0.9 : 1.15
+        });
+      }
+
+      const tentCount = isMoon ? 12 : 10;
+      const tentNodes = isMoon ? 9 : 13;
+      const tentSeg = (isMoon ? 8.5 : 13.5) * this.scale;
+
+      for (let i = 0; i < tentCount; i++) {
+        const u = (i / (tentCount - 1)) * 2 - 1; // -1 .. 1 across bell margin
+        const nodes = [];
+        const lenScale = 0.78 + 0.32 * (1 - Math.abs(u) * 0.55) + Math.random() * 0.14;
+        const seg = tentSeg * lenScale;
+        for (let k = 0; k < tentNodes; k++) {
+          const px = this.x - Math.cos(this.angle) * k * seg;
+          const py = this.y - Math.sin(this.angle) * k * seg;
+          nodes.push({ x: px, y: py, ox: px, oy: py });
+        }
+        this.tentacles.push({
+          u,
+          seg,
+          nodes,
+          phase: Math.random() * Math.PI * 2,
+          hasBeads: !isMoon && (i % 2 === 0)
+        });
+      }
+    }
+
+    update(dt, time) {
+      const scaleFactor = Math.min(W, H) / 720;
+      const respScale = Math.max(0.68, Math.min(1.12, scaleFactor * 1.15));
+      this.radius = this.baseRadius * respScale;
+
+      // Decay excitement states
+      this.startle = Math.max(0, this.startle - dt * 0.85);
+      this.feedGlow = Math.max(0, this.feedGlow - dt * 0.9);
+
+      // Propulsion cycle: slow fill (0..0.58), crisp contraction (0.58..0.80), glide (0.80..1)
+      const speedMult = 1 + this.startle * 1.65;
+      this.phase = (this.phase + dt * this.freq * speedMult) % 1;
+
+      this.prevContract = this.contract;
+      if (this.phase < 0.58) {
+        // Gentle expansion / relaxation
+        const u = this.phase / 0.58;
+        this.contract = 0.5 * (1 - Math.cos(u * Math.PI)) * -0.25; // slight flare
+      } else if (this.phase < 0.80) {
+        // Active contraction stroke
+        const u = (this.phase - 0.58) / 0.22;
+        const ease = u * u * (3 - 2 * u);
+        this.contract = -0.25 + ease * 1.25;
+      } else {
+        // Elastic recoil into glide
+        const u = (this.phase - 0.80) / 0.20;
+        this.contract = 1.0 - u * u * 1.0;
+      }
+
+      // Forward biological thrust during positive contraction slope
+      const dContract = Math.max(0, this.contract - this.prevContract);
+      if (dContract > 0) {
+        const thrust = dContract * (this.species === 'moon' ? 195 : 220) * (1 + this.startle * 0.9) * respScale;
+        this.vx += Math.cos(this.angle) * thrust;
+        this.vy += Math.sin(this.angle) * thrust;
+      }
+
+      // Steering: check nearest plankton food first
+      let nearestFood = null;
+      let nearestDist2 = 340 * 340;
+      for (let i = 0; i < plankton.length; i++) {
+        const p = plankton[i];
+        const dx = p.x - this.x;
+        const dy = p.y - this.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < nearestDist2) {
+          nearestDist2 = d2;
+          nearestFood = p;
+        }
+      }
+
+      if (nearestFood && this.startle < 0.25) {
+        const desired = Math.atan2(nearestFood.y - this.y, nearestFood.x - this.x);
+        this.targetAngle = desired;
+        // Consume plankton on contact
+        if (nearestDist2 < (this.radius * 1.15) * (this.radius * 1.15)) {
+          this.feedGlow = 1.0;
+          spawnSpores(nearestFood.x, nearestFood.y, 4, 24);
+          const idx = plankton.indexOf(nearestFood);
+          if (idx >= 0) plankton.splice(idx, 1);
+        }
+      } else {
+        // Autonomous gentle wander
+        this.wanderTimer -= dt;
+        if (this.wanderTimer <= 0) {
+          this.wanderTimer = 2.4 + Math.random() * 3.4;
+          // Prefer mostly upward/diagonal drifting like real aquarium jellies
+          this.targetAngle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.65;
+        }
+      }
+
+      // Soft tank boundary steering (keeps jellies framed in both 390x844 and 1280x720)
+      const marginX = Math.max(this.radius * 1.5, W * 0.11);
+      const marginTop = Math.max(this.radius * 1.7, H * 0.11);
+      const marginBot = Math.max(this.radius * 2.2, H * 0.20);
+      let steerX = Math.cos(this.targetAngle);
+      let steerY = Math.sin(this.targetAngle);
+
+      if (this.x < marginX) steerX += (marginX - this.x) / marginX * 1.9;
+      if (this.x > W - marginX) steerX -= (this.x - (W - marginX)) / marginX * 1.9;
+      if (this.y < marginTop) steerY += (marginTop - this.y) / marginTop * 2.1;
+      if (this.y > H - marginBot) steerY -= (this.y - (H - marginBot)) / marginBot * 2.3;
+
+      const finalTarget = Math.atan2(steerY, steerX);
+      let diff = finalTarget - this.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.angle += diff * Math.min(1, dt * (1.25 + this.startle * 1.8));
+
+      // External fluid vortex & gentle ambient drift
+      const flow = { x: 0, y: 0 };
+      sampleFluid(this.x, this.y, flow);
+      const depthFluidScale = this.depth === 0 ? 0.55 : (this.depth === 1 ? 0.85 : 1.0);
+      this.vx += (flow.x * 1.6 * depthFluidScale + Math.sin(time * 0.35 + this.phase * 6) * 3.5) * dt;
+      this.vy += (flow.y * 1.6 * depthFluidScale - 2.2) * dt; // subtle positive buoyancy
+
+      // Quadratic + linear water drag
+      const drag = Math.exp(-dt * 1.65);
+      this.vx *= drag;
+      this.vy *= drag;
+
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      // Hard safety clamp
+      const hardX = this.radius * 0.9;
+      const hardTop = this.radius * 1.0;
+      const hardBot = H - this.radius * 1.25;
+      if (this.x < hardX) { this.x = hardX; this.vx = Math.abs(this.vx) * 0.4; }
+      if (this.x > W - hardX) { this.x = W - hardX; this.vx = -Math.abs(this.vx) * 0.4; }
+      if (this.y < hardTop) { this.y = hardTop; this.vy = Math.abs(this.vy) * 0.4; }
+      if (this.y > hardBot) { this.y = hardBot; this.vy = -Math.abs(this.vy) * 0.4; }
+
+      // Update Verlet soft-body oral arms & tentacles
+      this.updateChains(dt, time, respScale, depthFluidScale);
+    }
+
+    updateChains(dt, time, respScale, depthFluidScale) {
+      const cosA = Math.cos(this.angle);
+      const sinA = Math.sin(this.angle);
+      // Perpendicular axis (left-right across bell)
+      const px = -sinA;
+      const py = cosA;
+
+      const bellW = this.radius * (1.0 - this.contract * 0.22);
+      const rimBack = this.radius * (0.22 + this.contract * 0.16);
+      const damp = 0.945;
+      const flow = { x: 0, y: 0 };
+
+      // 1. Oral arms
+      for (let a = 0; a < this.oralArms.length; a++) {
+        const arm = this.oralArms[a];
+        const seg = arm.seg * respScale;
+        const nodes = arm.nodes;
+        const attachX = this.x - cosA * (rimBack * 0.55) + px * (arm.offset * bellW * 0.65);
+        const attachY = this.y - sinA * (rimBack * 0.55) + py * (arm.offset * bellW * 0.65);
+
+        nodes[0].x = attachX;
+        nodes[0].y = attachY;
+        nodes[0].ox = attachX;
+        nodes[0].oy = attachY;
+
+        for (let i = 1; i < nodes.length; i++) {
+          const n = nodes[i];
+          const vx = (n.x - n.ox) * damp;
+          const vy = (n.y - n.oy) * damp;
+          n.ox = n.x;
+          n.oy = n.y;
+
+          sampleFluid(n.x, n.y, flow);
+          const wave = Math.sin(time * 2.0 + arm.rufflePhase - i * 0.55) * 14 * dt * dt;
+          // Gentle trailing behind bell + gravity + water flow
+          n.x += vx + (flow.x * 2.2 * depthFluidScale - cosA * 18) * dt * dt + px * wave;
+          n.y += vy + (flow.y * 2.2 * depthFluidScale - sinA * 18 + 16) * dt * dt + py * wave;
+        }
+
+        // Distance constraint relaxation (2 iterations)
+        for (let iter = 0; iter < 2; iter++) {
+          nodes[0].x = attachX;
+          nodes[0].y = attachY;
+          for (let i = 1; i < nodes.length; i++) {
+            const p0 = nodes[i - 1];
+            const p1 = nodes[i];
+            const dx = p1.x - p0.x;
+            const dy = p1.y - p0.y;
+            const d = Math.hypot(dx, dy) || 0.0001;
+            const diff = (d - seg) / d;
+            if (i === 1) {
+              p1.x -= dx * diff;
+              p1.y -= dy * diff;
+            } else {
+              p0.x += dx * diff * 0.35;
+              p0.y += dy * diff * 0.35;
+              p1.x -= dx * diff * 0.65;
+              p1.y -= dy * diff * 0.65;
+            }
+          }
+        }
+      }
+
+      // 2. Marginal tentacles
+      for (let t = 0; t < this.tentacles.length; t++) {
+        const tent = this.tentacles[t];
+        const seg = tent.seg * respScale;
+        const nodes = tent.nodes;
+        const rimArch = Math.sqrt(Math.max(0, 1 - tent.u * tent.u * 0.55));
+        const attachX = this.x - cosA * (rimBack * rimArch) + px * (tent.u * bellW * 0.88);
+        const attachY = this.y - sinA * (rimBack * rimArch) + py * (tent.u * bellW * 0.88);
+
+        nodes[0].x = attachX;
+        nodes[0].y = attachY;
+        nodes[0].ox = attachX;
+        nodes[0].oy = attachY;
+
+        for (let i = 1; i < nodes.length; i++) {
+          const n = nodes[i];
+          const vx = (n.x - n.ox) * 0.935;
+          const vy = (n.y - n.oy) * 0.935;
+          n.ox = n.x;
+          n.oy = n.y;
+
+          sampleFluid(n.x, n.y, flow);
+          const wave = Math.sin(time * 2.4 + tent.phase - i * 0.6) * 16 * dt * dt;
+          n.x += vx + (flow.x * 2.6 * depthFluidScale - cosA * 14) * dt * dt + px * wave;
+          n.y += vy + (flow.y * 2.6 * depthFluidScale - sinA * 14 + 20) * dt * dt + py * wave;
+        }
+
+        for (let iter = 0; iter < 2; iter++) {
+          nodes[0].x = attachX;
+          nodes[0].y = attachY;
+          for (let i = 1; i < nodes.length; i++) {
+            const p0 = nodes[i - 1];
+            const p1 = nodes[i];
+            const dx = p1.x - p0.x;
+            const dy = p1.y - p0.y;
+            const d = Math.hypot(dx, dy) || 0.0001;
+            const diff = (d - seg) / d;
+            if (i === 1) {
+              p1.x -= dx * diff;
+              p1.y -= dy * diff;
+            } else {
+              p0.x += dx * diff * 0.3;
+              p0.y += dy * diff * 0.3;
+              p1.x -= dx * diff * 0.7;
+              p1.y -= dy * diff * 0.7;
+            }
+          }
+        }
+      }
+    }
+
+    draw(ctx, time) {
+      const isMoon = this.species === 'moon';
+      const depthAlpha = this.depth === 0 ? 0.56 : (this.depth === 1 ? 0.84 : 1.0);
+      const bellCol = isMoon ? CUR.moonBell : CUR.netBell;
+      const coreCol = isMoon ? CUR.moonCore : CUR.netCore;
+      const rimCol  = isMoon ? CUR.moonRim  : CUR.netRim;
+      const glowKey = isMoon ? 'moonGlow' : 'netGlow';
+      const coreKey = isMoon ? 'moonCore' : 'netCore';
+
+      const pulseGlow = 0.78 + Math.max(0, this.contract) * 0.35 + this.feedGlow * 0.55;
+
+      // ---- A. Soft Outer Bioluminescent Halo (Pre-baked Sprite, lighter) ----
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const haloR = this.radius * (2.9 + this.feedGlow * 0.7);
+      drawBlendedSprite(ctx, glowKey, this.x - haloR, this.y - haloR, haloR * 2, haloR * 2, 0.36 * depthAlpha * pulseGlow);
+
+      // ---- B. Gossamer Marginal Tentacles (batched single stroke) ----
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let t = 0; t < this.tentacles.length; t++) {
+        const tent = this.tentacles[t];
+        const nodes = tent.nodes;
+        ctx.moveTo(nodes[0].x, nodes[0].y);
+        for (let i = 1; i < nodes.length - 1; i++) {
+          const mx = (nodes[i].x + nodes[i + 1].x) * 0.5;
+          const my = (nodes[i].y + nodes[i + 1].y) * 0.5;
+          ctx.quadraticCurveTo(nodes[i].x, nodes[i].y, mx, my);
+        }
+        const last = nodes[nodes.length - 1];
+        ctx.lineTo(last.x, last.y);
+      }
+      ctx.strokeStyle = rgb(bellCol, (isMoon ? 0.24 : 0.30) * depthAlpha);
+      ctx.lineWidth = (isMoon ? 0.9 : 1.15) * this.scale;
+      ctx.stroke();
+
+      // Bioluminescent traveling micro-nodes along Sea Nettle tentacles
+      if (!isMoon) {
+        for (let t = 0; t < this.tentacles.length; t++) {
+          const tent = this.tentacles[t];
+          if (!tent.hasBeads) continue;
+          const nodes = tent.nodes;
+          for (let i = 2; i < nodes.length; i += 3) {
+            const n = nodes[i];
+            const tw = 0.45 + 0.55 * Math.sin(time * 3.2 - i * 0.8 + tent.phase);
+            const sz = (3.4 + tw * 2.2) * this.scale;
+            drawBlendedSprite(ctx, 'spore', n.x - sz, n.y - sz, sz * 2, sz * 2, 0.38 * tw * depthAlpha);
+          }
+        }
+      }
+
+      // ---- C. Translucent Lacy Ruffled Oral Arms ----
+      for (let a = 0; a < this.oralArms.length; a++) {
+        const arm = this.oralArms[a];
+        const nodes = arm.nodes;
+        const leftPts = [];
+        const rightPts = [];
+
+        for (let i = 0; i < nodes.length; i++) {
+          const cur = nodes[i];
+          const prev = nodes[Math.max(0, i - 1)];
+          const next = nodes[Math.min(nodes.length - 1, i + 1)];
+          let tx = next.x - prev.x;
+          let ty = next.y - prev.y;
+          const tl = Math.hypot(tx, ty) || 1;
+          tx /= tl; ty /= tl;
+          const nx = -ty, ny = tx;
+
+          const frac = i / (nodes.length - 1);
+          const taper = Math.sin(Math.min(1, frac * 1.15) * Math.PI * 0.85) * (1 - frac * 0.72) + 0.08;
+          const ruffle = 1 + 0.42 * Math.sin(time * 3.2 + arm.rufflePhase + i * arm.ruffleFreq);
+          const w = arm.width * taper * ruffle;
+
+          leftPts.push([cur.x + nx * w, cur.y + ny * w]);
+          rightPts.push([cur.x - nx * w, cur.y - ny * w]);
+        }
+
+        // Translucent silk ribbon fill
+        ctx.beginPath();
+        ctx.moveTo(leftPts[0][0], leftPts[0][1]);
+        for (let i = 1; i < leftPts.length; i++) ctx.lineTo(leftPts[i][0], leftPts[i][1]);
+        for (let i = rightPts.length - 1; i >= 0; i--) ctx.lineTo(rightPts[i][0], rightPts[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = rgb(coreCol, (isMoon ? 0.14 : 0.21) * depthAlpha);
+        ctx.fill();
+
+        // Luminous lace edge
+        ctx.beginPath();
+        ctx.moveTo(leftPts[0][0], leftPts[0][1]);
+        for (let i = 1; i < leftPts.length; i++) ctx.lineTo(leftPts[i][0], leftPts[i][1]);
+        ctx.strokeStyle = rgb(rimCol, (isMoon ? 0.26 : 0.34) * depthAlpha);
+        ctx.lineWidth = 1.05;
+        ctx.stroke();
+
+        // Spine highlight
+        ctx.beginPath();
+        ctx.moveTo(nodes[0].x, nodes[0].y);
+        for (let i = 1; i < nodes.length; i++) ctx.lineTo(nodes[i].x, nodes[i].y);
+        ctx.strokeStyle = rgb(rimCol, 0.22 * depthAlpha);
+        ctx.lineWidth = 1.3 * this.scale;
+        ctx.stroke();
+      }
+
+      // ---- D. Elastic Bell Dome (Transformed to Jellyfish Local Frame) ----
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle + Math.PI * 0.5); // local -Y is forward apex, +Y is open rim
+
+      const r = this.radius;
+      const bw = r * (1.0 - this.contract * 0.21);             // half-width
+      const bh = r * (isMoon ? 0.78 : 0.92) * (1.0 + this.contract * 0.17); // dome height
+      const rimY = r * (0.20 + this.contract * 0.15);
+      const flare = bw * (1.08 - this.contract * 0.18);
+
+      // Inner warm core glow sprite
+      const coreSz = r * (1.35 + this.feedGlow * 0.55);
+      drawBlendedSprite(ctx, coreKey, -coreSz, -bh * 0.38 - coreSz * 0.72, coreSz * 2, coreSz * 1.7, 0.58 * depthAlpha * pulseGlow);
+
+      if (this.feedGlow > 0.02) {
+        const fg = r * (1.5 + this.feedGlow * 0.5);
+        ctx.globalAlpha = this.feedGlow * 0.75 * depthAlpha;
+        ctx.drawImage(FEED_FLASH_SPRITE, -fg, -bh * 0.3 - fg * 0.85, fg * 2, fg * 1.7);
+      }
+
+      // Bell outer dome path (elastic Bezier contour)
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.moveTo(-flare, rimY);
+      ctx.bezierCurveTo(-bw * 1.12, -bh * 0.45, -bw * 0.62, -bh * 1.06, 0, -bh);
+      ctx.bezierCurveTo(bw * 0.62, -bh * 1.06, bw * 1.12, -bh * 0.45, flare, rimY);
+      // Scalloped / elastic lower rim curve
+      const scallopAmp = r * (isMoon ? 0.045 : 0.075);
+      const lobes = isMoon ? 6 : 8;
+      for (let i = lobes - 1; i >= 0; i--) {
+        const u1 = ((i + 1) / lobes) * 2 - 1;
+        const u0 = (i / lobes) * 2 - 1;
+        const um = (u0 + u1) * 0.5;
+        const x0 = u0 * flare;
+        const xm = um * flare;
+        const arch0 = (1 - u0 * u0) * (r * 0.12);
+        const archM = (1 - um * um) * (r * 0.12) + scallopAmp;
+        ctx.quadraticCurveTo(xm, rimY - archM, x0, rimY - arch0);
+      }
+      ctx.closePath();
+
+      // Translucent glass-silk bell fill
+      ctx.fillStyle = rgb(bellCol, (isMoon ? 0.22 : 0.26) * depthAlpha);
+      ctx.fill();
+
+      // Crisp luminous bell silhouette edge
+      ctx.strokeStyle = rgb(rimCol, (0.58 + Math.max(0, this.contract) * 0.25) * depthAlpha);
+      ctx.lineWidth = (isMoon ? 1.5 : 1.7) * Math.max(0.7, this.scale);
+      ctx.stroke();
+
+      // Inner sub-umbrella specular sheen (gives 3D glass curvature)
+      ctx.beginPath();
+      ctx.moveTo(-bw * 0.78, -bh * 0.08);
+      ctx.bezierCurveTo(-bw * 0.55, -bh * 0.78, bw * 0.55, -bh * 0.78, bw * 0.78, -bh * 0.08);
+      ctx.strokeStyle = `rgba(255,255,255,${0.26 * depthAlpha})`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Radial canal striations inside the dome (batched single stroke)
+      const canals = isMoon ? 8 : 6;
+      ctx.strokeStyle = rgb(rimCol, 0.17 * depthAlpha);
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      for (let i = 1; i < canals; i++) {
+        const u = (i / canals) * 2 - 1;
+        ctx.moveTo(0, -bh * 0.88);
+        ctx.quadraticCurveTo(u * bw * 0.65, -bh * 0.35, u * flare * 0.88, rimY - (1 - u * u) * r * 0.11);
+      }
+      ctx.stroke();
+
+      // Species-specific glowing anatomy inside bell
+      if (isMoon) {
+        // Iconic 4-leaf clover glowing gonads (Moon Jellyfish signature!)
+        const gx = bw * 0.24;
+        const gy = -bh * 0.34;
+        const gr = r * 0.175;
+        ctx.strokeStyle = rgb(coreCol, (0.68 + this.feedGlow * 0.3) * depthAlpha);
+        ctx.fillStyle = rgb(coreCol, 0.22 * depthAlpha);
+        ctx.lineWidth = 1.65 * Math.max(0.7, this.scale);
+        const petals = [
+          [-gx, gy - gr * 0.22, -0.35],
+          [gx,  gy - gr * 0.22,  0.35],
+          [-gx * 0.62, gy + gr * 0.55, -0.15],
+          [gx * 0.62,  gy + gr * 0.55,  0.15]
+        ];
+        for (const [cx, cy, rot] of petals) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, gr * 0.76, gr * 0.52, 0, 0.25, Math.PI * 2 - 0.25);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else {
+        // Sea Nettle: sculpted luminous inner crown & glowing rim band
+        ctx.beginPath();
+        ctx.ellipse(0, -bh * 0.42, bw * 0.44, bh * 0.28, 0, Math.PI, Math.PI * 2);
+        ctx.fillStyle = rgb(coreCol, 0.28 * depthAlpha);
+        ctx.fill();
+        ctx.strokeStyle = rgb(rimCol, 0.45 * depthAlpha);
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+
+      // Pulsing bioluminescent margin ring
+      ctx.beginPath();
+      ctx.moveTo(-flare * 0.94, rimY - r * 0.02);
+      ctx.quadraticCurveTo(0, rimY - r * 0.16, flare * 0.94, rimY - r * 0.02);
+      ctx.strokeStyle = rgb(rimCol, (0.45 + Math.max(0, this.contract) * 0.42) * depthAlpha);
+      ctx.lineWidth = 2.1 * Math.max(0.7, this.scale);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  // Create 7 jellyfish across 3 depth layers (4 Moon + 3 Sea Nettle)
+  const jellies = [];
+  function initJellyfish() {
+    jellies.length = 0;
+    const specs = [
+      // Far background (2 smaller)
+      { species: 'moon',   depth: 0, scale: 0.66, ux: 0.22, uy: 0.28, angle: -1.35, phase: 0.10 },
+      { species: 'nettle', depth: 0, scale: 0.68, ux: 0.78, uy: 0.24, angle: -1.80, phase: 0.56 },
+      // Midground (3 medium)
+      { species: 'nettle', depth: 1, scale: 0.86, ux: 0.26, uy: 0.56, angle: -1.25, phase: 0.32 },
+      { species: 'moon',   depth: 1, scale: 0.88, ux: 0.73, uy: 0.52, angle: -1.92, phase: 0.78 },
+      { species: 'moon',   depth: 1, scale: 0.78, ux: 0.52, uy: 0.70, angle: -1.55, phase: 0.44 },
+      // Foreground heroes (2 larger)
+      { species: 'moon',   depth: 2, scale: 1.12, ux: 0.46, uy: 0.38, angle: -1.48, phase: 0.02 },
+      { species: 'nettle', depth: 2, scale: 1.05, ux: 0.62, uy: 0.44, angle: -1.70, phase: 0.65 }
+    ];
+    for (const s of specs) {
+      jellies.push(new Jellyfish({
+        species: s.species,
+        depth: s.depth,
+        scale: s.scale,
+        x: W * s.ux,
+        y: H * s.uy,
+        angle: s.angle,
+        phase: s.phase
+      }));
+    }
+    // Sort back-to-front by depth
+    jellies.sort((a, b) => a.depth - b.depth);
+  }
+
+  // =========================================================================
+  // 7. USER INTERACTIONS (Tap Ripples + Drag Fluid Vortex + Buttons)
+  // =========================================================================
+  let pointerDown = false;
+  let pointerMoved = false;
+  let downX = 0, downY = 0;
+  let lastX = 0, lastY = 0;
+  let lastMoveTime = 0;
+
+  function triggerTap(x, y) {
+    AudioEngine.unlockIfEnabled();
+    AudioEngine.playDrop(x / Math.max(1, W));
+
+    // Double-ring clear glass ripple
+    ripples.push({
+      x, y,
+      r1: 6, r2: 2,
+      maxR: Math.min(W, H) * 0.26,
+      life: 1.25,
+      maxLife: 1.25
+    });
+
+    // Gentle outward radial impulse
+    fluidImpulses.push({
+      x, y,
+      vx: 155, vy: 0,
+      r: 170,
+      life: 0.48,
+      maxLife: 0.48,
+      swirl: 0
+    });
+
+    // Startle nearby jellyfish & release bioluminescent spores
+    const startleDist = Math.max(175, Math.min(W, H) * 0.34);
+    for (const j of jellies) {
+      const dx = j.x - x;
+      const dy = j.y - y;
+      const d = Math.hypot(dx, dy);
+      if (d < startleDist) {
+        const proximity = 1 - d / startleDist;
+        const awayAngle = Math.atan2(dy, dx);
+        j.startle = Math.min(1, j.startle + 0.65 + proximity * 0.45);
+        j.targetAngle = awayAngle;
+        // Immediate contraction surge
+        j.phase = 0.60;
+        j.vx += Math.cos(awayAngle) * (85 + proximity * 95);
+        j.vy += Math.sin(awayAngle) * (85 + proximity * 95);
+        spawnSpores(j.x, j.y, Math.round(10 + proximity * 12), 58);
+      }
+    }
+    // A few delicate tap sparkles right at tap point
+    spawnSpores(x, y, 5, 36);
+  }
+
+  function injectSwipeFlow(x, y, dx, dy) {
+    const speed = Math.hypot(dx, dy);
+    if (speed < 1.5) return;
+    const cap = Math.min(speed, 48);
+    const nx = dx / speed;
+    const ny = dy / speed;
+
+    fluidImpulses.push({
+      x, y,
+      vx: nx * cap * 6.5,
+      vy: ny * cap * 6.5,
+      r: 140,
+      life: 0.65,
+      maxLife: 0.65,
+      swirl: (dx >= 0 ? 1 : -1) * cap * 2.2
+    });
+    if (fluidImpulses.length > 26) fluidImpulses.shift();
+
+    // Visible silky current streamline ribbon
+    streamlines.push({
+      x, y,
+      vx: nx * cap * 1.4,
+      vy: ny * cap * 1.4,
+      pts: [{ x, y }],
+      life: 0.85,
+      maxLife: 0.85,
+      width: 1.2 + Math.min(2.2, cap * 0.06)
+    });
+    if (streamlines.length > 32) streamlines.shift();
+
+    AudioEngine.playSwish(cap);
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    pointerDown = true;
+    pointerMoved = false;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
+    lastMoveTime = performance.now();
+    AudioEngine.unlockIfEnabled();
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!pointerDown) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) {
+      pointerMoved = true;
+    }
+    const now = performance.now();
+    if (now - lastMoveTime > 18 && Math.hypot(dx, dy) > 4) {
+      injectSwipeFlow(e.clientX, e.clientY, dx, dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastMoveTime = now;
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!pointerDown) return;
+    pointerDown = false;
+    if (!pointerMoved) {
+      triggerTap(e.clientX, e.clientY);
+    }
+  });
+
+  window.addEventListener('pointercancel', () => { pointerDown = false; });
+
+  // UI Buttons
+  const btnLight = document.getElementById('btn-light');
+  const lightDot = document.getElementById('light-dot');
+  const lightLabel = document.getElementById('light-label');
+  const modePill = document.getElementById('mode-pill');
+  const btnFeed = document.getElementById('btn-feed');
+  const btnAudio = document.getElementById('btn-audio');
+  const iconAudioOff = document.getElementById('icon-audio-off');
+  const iconAudioOn = document.getElementById('icon-audio-on');
+
+  let pillTimer = null;
+  function setTheme(idx) {
+    prevThemeIndex = themeIndex;
+    themeIndex = idx % THEMES.length;
+    themeMix = 0;
+    const t = THEMES[themeIndex];
+    lightDot.style.background = t.dot;
+    lightDot.style.boxShadow = `0 0 10px ${t.dot}`;
+    lightLabel.textContent = t.short;
+    modePill.textContent = t.name;
+    modePill.classList.add('show');
+    clearTimeout(pillTimer);
+    pillTimer = setTimeout(() => modePill.classList.remove('show'), 1450);
+    AudioEngine.playLightSwitch();
+  }
+
+  btnLight.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AudioEngine.unlockIfEnabled();
+    setTheme((themeIndex + 1) % THEMES.length);
+  });
+
+  btnFeed.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AudioEngine.unlockIfEnabled();
+    spawnPlankton();
+  });
+
+  btnAudio.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const next = !AudioEngine.isEnabled();
+    const ok = AudioEngine.setEnabled(next);
+    btnAudio.classList.toggle('active', ok);
+    btnAudio.setAttribute('aria-pressed', String(ok));
+    iconAudioOff.style.display = ok ? 'none' : '';
+    iconAudioOn.style.display = ok ? '' : 'none';
+  });
+
+  // =========================================================================
+  // 8. RENDER PIPELINE (Background, God Rays, Seabed, Jellies, FX)
+  // =========================================================================
+  function updateThemeColors(dt) {
+    if (themeMix < 1) {
+      themeMix = Math.min(1, themeMix + dt * 1.15);
+      const ease = themeMix * themeMix * (3 - 2 * themeMix);
+      const t0 = THEMES[prevThemeIndex];
+      const t1 = THEMES[themeIndex];
+      for (const k of COLOR_KEYS) {
+        const c0 = t0[k], c1 = t1[k], out = CUR[k];
+        out[0] = c0[0] + (c1[0] - c0[0]) * ease;
+        out[1] = c0[1] + (c1[1] - c0[1]) * ease;
+        out[2] = c0[2] + (c1[2] - c0[2]) * ease;
+      }
+      gradsDirty = true;
+    }
+    if (gradsDirty) {
+      cachedBgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      cachedBgGrad.addColorStop(0, rgb(CUR.bgTop, 1));
+      cachedBgGrad.addColorStop(0.48, rgb(CUR.bgMid, 1));
+      cachedBgGrad.addColorStop(1, rgb(CUR.bgBot, 1));
+
+      cachedSurfGrad = ctx.createLinearGradient(0, 0, 0, 34);
+      cachedSurfGrad.addColorStop(0, rgb(CUR.caustic, 0.30));
+      cachedSurfGrad.addColorStop(0.45, rgb(CUR.ray, 0.09));
+      cachedSurfGrad.addColorStop(1, rgb(CUR.ray, 0));
+
+      const baseH = H * 0.915;
+      cachedSandGrad = ctx.createLinearGradient(0, baseH - 14, 0, H);
+      cachedSandGrad.addColorStop(0, rgb(CUR.sandTop, 0.78));
+      cachedSandGrad.addColorStop(1, rgb(CUR.sandBot, 0.96));
+      gradsDirty = false;
+    }
+  }
+
+  function drawBackdrop(time) {
+    // 1. Deep-sea vertical gradient (cached)
+    ctx.fillStyle = cachedBgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Subtle top water surface meniscus & shimmering refraction
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = cachedSurfGrad;
+    ctx.fillRect(0, 0, W, 34);
+
+    // Shimmering surface wave line
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 18) {
+      const y = 4 + Math.sin(x * 0.018 + time * 1.35) * 2.2 + Math.cos(x * 0.042 - time * 0.9) * 1.1;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = rgb(CUR.caustic, 0.38);
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // 3. Dynamic Underwater God Rays (Pre-baked beam sprite)
+    for (let i = 0; i < godRays.length; i++) {
+      const ray = godRays[i];
+      const breathe = 0.55 + 0.45 * Math.sin(time * ray.speed + ray.phase);
+      const sway = Math.sin(time * ray.speed * 0.65 + ray.phase) * 0.045;
+      const rx = ray.u * W + Math.sin(time * 0.22 + ray.phase) * 18;
+      const rw = ray.width * Math.max(W, 560) * (0.85 + breathe * 0.28);
+      const rh = ray.len * H;
+
+      ctx.save();
+      ctx.translate(rx, -16);
+      ctx.rotate(ray.angle + sway);
+      drawBlendedSprite(ctx, 'beam', -rw * 0.5, 0, rw, rh, ray.alpha * breathe);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawSeabed(time) {
+    // Restrained dark volcanic fine sand along the bottom ~9%
+    const baseH = H * 0.915;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 24; x += 24) {
+      const dune = Math.sin(x * 0.0055 + 0.8) * 10 + Math.cos(x * 0.014) * 4.5;
+      ctx.lineTo(x, baseH + dune);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+
+    ctx.fillStyle = cachedSandGrad;
+    ctx.fill();
+
+    // Subtle volcanic mineral grain
+    if (sandMaskCanvas) {
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(sandMaskCanvas, 0, H - sandMaskCanvas.height);
+    }
+
+    // Faint dancing seabed caustic pools
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i + 0.5) / 6) * W + Math.sin(time * 0.55 + i * 1.7) * 38;
+      const cy = H * 0.945 + Math.cos(time * 0.45 + i * 2.1) * 5;
+      const cw = (115 + Math.sin(time * 0.8 + i) * 32) * Math.min(1.2, W / 700 + 0.35);
+      const ch = 22 + Math.cos(time * 0.7 + i * 1.3) * 5;
+      const alpha = 0.10 + 0.07 * Math.sin(time * 0.9 + i * 2.2);
+      drawBlendedSprite(ctx, 'caustic', cx - cw * 0.5, cy - ch * 0.5, cw, ch, alpha);
+    }
+    ctx.restore();
+  }
+
+  function updateAndDrawParticles(dt, time, targetLayer) {
+    // targetLayer: 'back' (far marine snow), 'front' (mid/near snow, bubbles, plankton, spores, ripples, streamlines)
+    const flow = { x: 0, y: 0 };
+
+    if (targetLayer === 'back') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < marineSnow.length; i++) {
+        const s = marineSnow[i];
+        if (s.layer !== 0) continue;
+        sampleFluid(s.x, s.y, flow);
+        s.x += (s.vx + flow.x * 0.35 + Math.sin(time * 0.5 + s.phase) * 3) * dt;
+        s.y += (s.vy + flow.y * 0.35) * dt;
+        if (s.y > H + 8) { s.y = -8; s.x = Math.random() * W; }
+        if (s.y < -10) { s.y = H + 6; s.x = Math.random() * W; }
+        if (s.x < -8) s.x = W + 8;
+        if (s.x > W + 8) s.x = -8;
+        const tw = 0.65 + 0.35 * Math.sin(time * s.twinkle + s.phase);
+        drawBlendedSprite(ctx, 'snow', s.x - s.size, s.y - s.size, s.size * 2, s.size * 2, s.alpha * tw);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // ---- Mid & Near Marine Snow ----
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < marineSnow.length; i++) {
+      const s = marineSnow[i];
+      if (s.layer === 0) continue;
+      sampleFluid(s.x, s.y, flow);
+      const fs = s.layer === 1 ? 0.7 : 1.05;
+      s.x += (s.vx + flow.x * fs + Math.sin(time * 0.6 + s.phase) * 4) * dt;
+      s.y += (s.vy + flow.y * fs) * dt;
+      if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
+      if (s.y < -12) { s.y = H + 8; s.x = Math.random() * W; }
+      if (s.x < -10) s.x = W + 10;
+      if (s.x > W + 10) s.x = -10;
+      const tw = 0.65 + 0.35 * Math.sin(time * s.twinkle + s.phase);
+      drawBlendedSprite(ctx, 'snow', s.x - s.size, s.y - s.size, s.size * 2, s.size * 2, s.alpha * tw);
+    }
+
+    // ---- Glowing Plankton Food ----
+    for (let i = plankton.length - 1; i >= 0; i--) {
+      const p = plankton[i];
+      p.life -= dt;
+      if (p.life <= 0 || p.y > H * 0.94) {
+        plankton.splice(i, 1);
+        continue;
+      }
+      sampleFluid(p.x, p.y, flow);
+      p.vx = (p.vx + flow.x * 1.4 * dt) * Math.exp(-dt * 1.6);
+      p.vy = (p.vy + flow.y * 1.4 * dt + 4 * dt) * Math.exp(-dt * 0.6);
+      p.vy = Math.min(26, Math.max(-18, p.vy));
+      p.x += (p.vx + Math.sin(time * 2.4 + p.phase) * 8) * dt;
+      p.y += p.vy * dt;
+
+      const fade = Math.min(1, p.life * 0.5);
+      const pulse = 0.75 + 0.25 * Math.sin(time * 5.2 + p.phase);
+      const sz = p.size * (0.9 + 0.2 * pulse);
+      ctx.globalAlpha = 0.92 * fade * pulse;
+      ctx.drawImage(PLANKTON_SPRITE, p.x - sz, p.y - sz, sz * 2, sz * 2);
+    }
+
+    // ---- Bioluminescent Startle Spores ----
+    for (let i = spores.length - 1; i >= 0; i--) {
+      const sp = spores[i];
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        spores.splice(i, 1);
+        continue;
+      }
+      sampleFluid(sp.x, sp.y, flow);
+      sp.vx = (sp.vx + flow.x * 1.5 * dt) * Math.exp(-dt * 1.4);
+      sp.vy = (sp.vy + flow.y * 1.5 * dt - 6 * dt) * Math.exp(-dt * 1.2);
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+
+      const alpha = Math.min(1, sp.life / 1.4) * (0.72 + 0.28 * Math.sin(time * 6 + sp.phase));
+      drawBlendedSprite(ctx, 'spore', sp.x - sp.size, sp.y - sp.size, sp.size * 2, sp.size * 2, alpha);
+    }
+
+    // ---- Visible Swirling Streamlines (Drag Water Flow) ----
+    ctx.lineCap = 'round';
+    for (let i = streamlines.length - 1; i >= 0; i--) {
+      const st = streamlines[i];
+      st.life -= dt;
+      if (st.life <= 0) {
+        streamlines.splice(i, 1);
+        continue;
+      }
+      st.vx *= Math.exp(-dt * 2.1);
+      st.vy *= Math.exp(-dt * 2.1);
+      st.x += st.vx * dt;
+      st.y += st.vy * dt;
+      st.pts.push({ x: st.x, y: st.y });
+      if (st.pts.length > 12) st.pts.shift();
+
+      if (st.pts.length > 2) {
+        const a = (st.life / st.maxLife) * 0.34;
+        ctx.beginPath();
+        ctx.moveTo(st.pts[0].x, st.pts[0].y);
+        for (let k = 1; k < st.pts.length; k++) ctx.lineTo(st.pts[k].x, st.pts[k].y);
+        ctx.strokeStyle = rgb(CUR.ripple, a);
+        ctx.lineWidth = st.width;
+        ctx.stroke();
+      }
+    }
+
+    // ---- Clear Double-Ring Tap Ripples ----
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.life -= dt;
+      if (rp.life <= 0) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      const p = 1 - rp.life / rp.maxLife;
+      const ease = 1 - Math.pow(1 - p, 2.4);
+      const r1 = 8 + ease * rp.maxR;
+      const r2 = Math.max(0, r1 - 18 - ease * 14);
+      const alpha = (1 - p) * (1 - p);
+
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, r1, 0, Math.PI * 2);
+      ctx.strokeStyle = rgb(CUR.ripple, alpha * 0.72);
+      ctx.lineWidth = 1.8 * (1 - p * 0.4);
+      ctx.stroke();
+
+      if (r2 > 2) {
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, r2, 0, Math.PI * 2);
+        ctx.strokeStyle = rgb(CUR.caustic, alpha * 0.42);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // ---- Translucent Rising Micro-Bubbles ----
+    ctx.save();
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      sampleFluid(b.x, b.y, flow);
+      b.y += (b.vy + flow.y * 0.45) * dt;
+      b.x += (Math.sin(time * b.wobbleSpeed + b.wobblePhase) * b.wobbleAmp + flow.x * 0.55) * dt;
+      if (b.y < -12) {
+        b.y = H + 8 + Math.random() * 20;
+        b.x = Math.random() * W;
+      }
+      if (b.x < -10) b.x = W + 10;
+      if (b.x > W + 10) b.x = -10;
+
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(215,242,255,${b.alpha})`;
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+
+      // Tiny specular highlight dot on upper-left of bubble
+      ctx.beginPath();
+      ctx.arc(b.x - b.r * 0.34, b.y - b.r * 0.34, Math.max(0.55, b.r * 0.25), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${b.alpha * 1.4})`;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 9. MAIN ANIMATION LOOP
+  // =========================================================================
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    const time = ts * 0.001;
+
+    updateThemeColors(dt);
+
+    // Decay fluid impulses
+    for (let i = fluidImpulses.length - 1; i >= 0; i--) {
+      fluidImpulses[i].life -= dt;
+      if (fluidImpulses[i].life <= 0) fluidImpulses.splice(i, 1);
+    }
+
+    // 1. Deep-sea water backdrop & dynamic god rays
+    drawBackdrop(time);
+
+    // 2. Restrained dark volcanic seabed & faint caustics
+    drawSeabed(time);
+
+    // 3. Far marine snow
+    updateAndDrawParticles(dt, time, 'back');
+
+    // 4. 7 Soft-body bioluminescent jellyfish (back-to-front by depth)
+    for (let i = 0; i < jellies.length; i++) {
+      jellies[i].update(dt, time);
+      jellies[i].draw(ctx, time);
+    }
+
+    // 5. Mid/near marine snow, plankton, spores, streamlines, ripples, bubbles
+    updateAndDrawParticles(dt, time, 'front');
+
+    requestAnimationFrame(frame);
+  }
+
+  // Expose minimal verification hook for automated tests (no external side effects)
+  window.__ABYSS_TANK__ = {
+    getTheme: () => THEMES[themeIndex].id,
+    getJellyCount: () => jellies.length,
+    getPlanktonCount: () => plankton.length,
+    setTheme
+  };
+
+  window.addEventListener('resize', resize);
+  resize();
+  initEnvironment();
+  initJellyfish();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

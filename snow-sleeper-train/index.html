@@ -1,0 +1,2196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>雪夜卧铺车厢 · Snow Sleeper Train</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #080d18;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: crosshair;
+  }
+  #title-toast {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top, 18px));
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 20;
+    padding: 8px 16px;
+    background: rgba(11, 18, 34, 0.78);
+    border: 2px solid rgba(235, 198, 128, 0.55);
+    box-shadow: 0 0 0 2px rgba(8, 13, 24, 0.85), 0 6px 20px rgba(0, 0, 0, 0.45);
+    color: #f6e4c1;
+    text-align: center;
+    letter-spacing: 0.16em;
+    opacity: 1;
+    transition: opacity 0.75s ease;
+    white-space: nowrap;
+  }
+  #title-toast.hidden { opacity: 0; }
+  #title-toast .zh {
+    font-size: 14px;
+    font-weight: 700;
+    display: block;
+  }
+  #title-toast .en {
+    font-size: 9px;
+    letter-spacing: 0.24em;
+    color: #a9c4dc;
+    display: block;
+    margin-top: 2px;
+  }
+  #status-toast {
+    position: fixed;
+    bottom: calc(max(14px, env(safe-area-inset-bottom, 14px)) + 48px);
+    right: max(14px, env(safe-area-inset-right, 14px));
+    pointer-events: none;
+    z-index: 20;
+    padding: 5px 10px;
+    background: rgba(11, 18, 34, 0.82);
+    border: 1.5px solid rgba(190, 212, 232, 0.4);
+    color: #e8dcc4;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    white-space: nowrap;
+  }
+  #status-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #controls {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right, 12px));
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    z-index: 25;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .px-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 10px;
+    background: rgba(14, 22, 38, 0.72);
+    color: #eadcc0;
+    border: 2px solid rgba(224, 192, 134, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 3px 10px rgba(0, 0, 0, 0.45);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: transform 0.08s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+  .px-btn:active {
+    transform: translateY(1px) scale(0.97);
+  }
+  .px-btn:hover {
+    background: rgba(24, 36, 58, 0.86);
+    border-color: rgba(245, 210, 145, 0.75);
+  }
+  .px-btn.active {
+    border-color: rgba(255, 198, 102, 0.78);
+    color: #ffe6b3;
+  }
+  .px-btn.dim {
+    border-color: rgba(130, 165, 205, 0.36);
+    color: #9bb8d6;
+  }
+  .px-btn svg {
+    width: 14px;
+    height: 14px;
+    shape-rendering: crispEdges;
+    flex-shrink: 0;
+  }
+  .px-badge {
+    display: inline-block;
+    min-width: 14px;
+    padding: 1px 3px;
+    font-size: 10px;
+    line-height: 1.1;
+    text-align: center;
+    background: rgba(255, 198, 102, 0.18);
+    border: 1px solid rgba(255, 198, 102, 0.4);
+    color: #ffd98a;
+  }
+  .px-btn.dim .px-badge {
+    background: rgba(120, 155, 195, 0.14);
+    border-color: rgba(120, 155, 195, 0.32);
+    color: #8ca8c7;
+  }
+  @media (max-width: 480px) {
+    .px-btn {
+      height: 32px;
+      padding: 0 8px;
+      font-size: 10px;
+      gap: 4px;
+    }
+    #controls { gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="title-toast">
+  <span class="zh">雪夜卧铺车厢</span>
+  <span class="en">SNOW SLEEPER TRAIN</span>
+</div>
+
+<div id="status-toast"></div>
+
+<div id="controls" role="toolbar" aria-label="车厢控制">
+  <button id="btn-lamp" class="px-btn active" type="button" title="切换壁灯">
+    <svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+      <rect x="5" y="1" width="4" height="2"/>
+      <rect x="3" y="3" width="8" height="5"/>
+      <rect x="4" y="8" width="6" height="2"/>
+      <rect x="5" y="11" width="4" height="2"/>
+    </svg>
+    <span>壁灯</span>
+  </button>
+  <button id="btn-radio" class="px-btn active" type="button" title="切换收音机频道">
+    <svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+      <rect x="2" y="1" width="1" height="4"/>
+      <rect x="3" y="2" width="3" height="1"/>
+      <rect x="1" y="5" width="12" height="8"/>
+      <rect x="3" y="7" width="4" height="4" fill="#0e1626"/>
+      <rect x="9" y="7" width="2" height="2" fill="#0e1626"/>
+      <rect x="9" y="10" width="2" height="1" fill="#0e1626"/>
+    </svg>
+    <span>电台</span>
+    <span id="radio-badge" class="px-badge">1</span>
+  </button>
+  <button id="btn-frost" class="px-btn" type="button" title="重置窗霜">
+    <svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+      <rect x="6" y="1" width="2" height="12"/>
+      <rect x="1" y="6" width="12" height="2"/>
+      <rect x="3" y="3" width="2" height="2"/>
+      <rect x="9" y="3" width="2" height="2"/>
+      <rect x="3" y="9" width="2" height="2"/>
+      <rect x="9" y="9" width="2" height="2"/>
+    </svg>
+    <span>窗霜</span>
+  </button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS, BAYER MATRIX & DETERMINISTIC NOISE
+  // =========================================================================
+  const BAYER4 = [
+     0,  8,  2, 10,
+    12,  4, 14,  6,
+     3, 11,  1,  9,
+    15,  7, 13,  5
+  ];
+  function bayer(x, y) {
+    return (BAYER4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+  }
+
+  function hash2(x, y) {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    n = (n ^ (n >>> 13)) * 1274126177;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function valueNoise2D(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const a = hash2(xi, yi);
+    const b = hash2(xi + 1, yi);
+    const c = hash2(xi, yi + 1);
+    const d = hash2(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+
+  function fbm2(x, y) {
+    return valueNoise2D(x, y) * 0.55 + valueNoise2D(x * 2.1, y * 2.1) * 0.3 + valueNoise2D(x * 4.3, y * 4.3) * 0.15;
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  function hexToRgb(hex) {
+    const v = parseInt(hex.slice(1), 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+
+  // =========================================================================
+  // 2. CANVAS & DUAL-LAYOUT GEOMETRY
+  // =========================================================================
+  const stage = document.getElementById('stage');
+  const stageCtx = stage.getContext('2d', { alpha: false });
+
+  // Logical pixel buffer canvas
+  const buf = document.createElement('canvas');
+  const ctx = buf.getContext('2d', { alpha: false });
+
+  // Pre-baked static interior layers (lamp ON & lamp OFF)
+  const interiorOn = document.createElement('canvas');
+  const onCtx = interiorOn.getContext('2d');
+  const interiorOff = document.createElement('canvas');
+  const offCtx = interiorOff.getContext('2d');
+
+  // Pre-baked window sky & distant static backdrop
+  const skyBuf = document.createElement('canvas');
+  const skyCtx = skyBuf.getContext('2d', { alpha: false });
+
+  // Interactive window frost canvas
+  const frostCanvas = document.createElement('canvas');
+  const frostCtx = frostCanvas.getContext('2d');
+  let frostImgData = null;
+  let frostGrid = null;
+  let frostTarget = null;
+  let frostDirty = true;
+  let frostRegrowAcc = 0;
+
+  let LW = 320, LH = 180;
+  let isPortrait = false;
+  let L = null; // current layout metrics
+
+  function computeLayout(vw, vh) {
+    isPortrait = vh > vw;
+    if (!isPortrait) {
+      LH = 180;
+      LW = clamp(Math.round(180 * (vw / Math.max(vh, 1))), 280, 360);
+      const cx = Math.floor(LW * 0.45);
+      const winW = clamp(Math.floor(LW * 0.54), 156, 192);
+      const winH = 92;
+      const winX = clamp(cx - Math.floor(winW * 0.5), 48, LW - winW - 76);
+      const winY = 18;
+      const tableY = winY + winH + 7;
+      const tableX = winX - 6;
+      const tableW = winW - 22;
+      const berthX = tableX + tableW + 4;
+      const berthY = tableY + 4;
+      return {
+        portrait: false,
+        w: LW, h: LH,
+        win: { x: winX, y: winY, w: winW, h: winH },
+        lamp: { x: Math.max(16, winX - 24), y: winY + 34 },
+        scarf: { x: Math.max(8, winX - 38), y: winY + 6 },
+        table: { x: tableX, y: tableY, w: tableW, h: 16 },
+        mug: { x: tableX + 20, y: tableY - 15 },
+        ticket: { x: tableX + 58, y: tableY + 2 },
+        radio: { x: tableX + tableW - 48, y: tableY - 17 },
+        berth: { x: berthX, y: berthY, w: LW - berthX, h: LH - berthY },
+        upperBerth: { x: berthX + 8, y: 0, w: LW - (berthX + 8), h: 36 },
+        cat: { x: berthX + Math.floor((LW - berthX) * 0.42), y: berthY + 12, r: 22 },
+        leftBerth: { x: 0, y: tableY + 10, w: tableX - 2, h: LH - (tableY + 10) }
+      };
+    } else {
+      LW = 164;
+      LH = clamp(Math.round(164 * (vh / Math.max(vw, 1))), 270, 380);
+      const winW = 114;
+      const winH = clamp(Math.floor(LH * 0.34), 104, 128);
+      const winX = Math.floor((LW - winW) / 2);
+      const winY = 58;
+      const tableY = winY + winH + 10;
+      const tableX = 14;
+      const tableW = LW - 28;
+      const berthY = tableY + 30;
+      return {
+        portrait: true,
+        w: LW, h: LH,
+        win: { x: winX, y: winY, w: winW, h: winH },
+        lamp: { x: LW - 15, y: 40 },
+        scarf: { x: 10, y: 42 },
+        table: { x: tableX, y: tableY, w: tableW, h: 16 },
+        mug: { x: tableX + 14, y: tableY - 15 },
+        ticket: { x: tableX + 49, y: tableY + 2 },
+        radio: { x: tableX + tableW - 44, y: tableY - 17 },
+        berth: { x: 0, y: berthY, w: LW, h: LH - berthY },
+        upperBerth: { x: 0, y: 0, w: LW, h: 30 },
+        cat: { x: 64, y: berthY + 26, r: 24 },
+        leftBerth: null
+      };
+    }
+  }
+
+  // =========================================================================
+  // 3. STATE & SCENE ENTITIES
+  // =========================================================================
+  const state = {
+    lampOn: true,
+    lampGlow: 1.0,
+    radioChannel: 1, // 1: Lo-fi EP, 2: Music Box, 3: Snow/Rail only, 0: Mute
+    time: 0,
+    trainSpeed: 1.0,
+    railPhase: 0,
+    railJolt: 0,
+    scarfAngle: 0,
+    scarfVel: 0,
+    cat: {
+      mood: 'sleep', // 'sleep' | 'happy'
+      happyTimer: 0,
+      blinkTimer: 0,
+      tailPhase: 0,
+      stretch: 0
+    },
+    particles: [], // hearts, notes, steam
+    snow: [],
+    mountains: [],
+    farTrees: [],
+    midTrees: [],
+    nearTrees: [],
+    poles: [],
+    signals: [],
+    villages: [],
+    activeSweep: null, // { color, progress, side }
+    audioUnlocked: false,
+    pointerDown: false,
+    lastWinPt: null,
+    wipeEnergy: 0
+  };
+
+  function initWorldProps() {
+    // Snowflakes (3 parallax layers)
+    state.snow = [];
+    const counts = [42, 34, 24];
+    for (let layer = 0; layer < 3; layer++) {
+      for (let i = 0; i < counts[layer]; i++) {
+        state.snow.push({
+          layer,
+          x: Math.random() * 220,
+          y: Math.random() * 140,
+          vx: -(28 + layer * 44 + Math.random() * 18),
+          vy: 14 + layer * 18 + Math.random() * 10,
+          size: layer === 2 ? 2 : 1,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // Parallax pine trees (wrap width 360)
+    state.farTrees = [];
+    for (let x = 0; x < 360; x += 7 + Math.floor(Math.random() * 6)) {
+      state.farTrees.push({ x, h: 12 + Math.floor(Math.random() * 11), w: 6 + Math.floor(Math.random() * 4) });
+    }
+    state.midTrees = [];
+    for (let x = 0; x < 380; x += 11 + Math.floor(Math.random() * 12)) {
+      state.midTrees.push({ x, h: 20 + Math.floor(Math.random() * 18), w: 10 + Math.floor(Math.random() * 6) });
+    }
+    state.nearTrees = [];
+    for (let x = 0; x < 480; x += 26 + Math.floor(Math.random() * 34)) {
+      state.nearTrees.push({ x, h: 38 + Math.floor(Math.random() * 24), w: 16 + Math.floor(Math.random() * 10) });
+    }
+
+    // Telegraph poles
+    state.poles = [
+      { x: 90 },
+      { x: 250 },
+      { x: 410 }
+    ];
+
+    // Railway signal posts (red / green glow)
+    state.signals = [
+      { x: 320, color: 'green', triggered: false },
+      { x: 760, color: 'red', triggered: false }
+    ];
+
+    // Distant village warm lights
+    state.villages = [
+      { x: 48, yOff: 0, houses: [[0,0],[5,1],[11,-1],[16,1],[23,0]] },
+      { x: 210, yOff: 2, houses: [[0,1],[6,0],[13,1],[19,-1]] }
+    ];
+  }
+
+  // =========================================================================
+  // 4. INTERACTIVE FROST & CONDENSATION BUFFER
+  // =========================================================================
+  function initFrostBuffer() {
+    const { w, h } = L.win;
+    frostCanvas.width = w;
+    frostCanvas.height = h;
+    frostImgData = frostCtx.createImageData(w, h);
+    const n = w * h;
+    frostGrid = new Float32Array(n);
+    frostTarget = new Float32Array(n);
+
+    for (let y = 0; y < h; y++) {
+      const ny = Math.min(y, h - 1 - y) / (h * 0.5); // 0 at edge, 1 at center
+      for (let x = 0; x < w; x++) {
+        const nx = Math.min(x, w - 1 - x) / (w * 0.5);
+        const edgeDist = Math.min(nx, ny);
+        const cornerDist = Math.hypot(
+          Math.min(x, w - 1 - x) / (w * 0.45),
+          Math.min(y, h - 1 - y) / (h * 0.45)
+        );
+        const f1 = fbm2(x * 0.085, y * 0.085);
+        const f2 = valueNoise2D(x * 0.28 + 13.7, y * 0.28 + 4.1);
+        const edgeFrost = clamp(1.0 - edgeDist * 1.32, 0, 1);
+        const cornerBoost = clamp(1.0 - cornerDist * 1.05, 0, 1) * 0.52;
+        const crystalTendril = (edgeFrost + cornerBoost) * (0.72 + 0.58 * f1);
+        const centerMist = 0.34 + 0.19 * f1 + 0.08 * f2;
+        const val = clamp(Math.max(crystalTendril, centerMist), 0, 0.98);
+        const idx = y * w + x;
+        frostTarget[idx] = val;
+        frostGrid[idx] = val;
+      }
+    }
+    frostDirty = true;
+    rasterizeFrost();
+  }
+
+  function resetFrost() {
+    if (!frostGrid || !frostTarget) return;
+    frostGrid.set(frostTarget);
+    frostDirty = true;
+    rasterizeFrost();
+  }
+
+  function wipeFrostLine(x0, y0, x1, y1) {
+    const { w, h } = L.win;
+    const dx = x1 - x0, dy = y1 - y0;
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.ceil(dist / 2));
+    const radius = isPortrait ? 8 : 9;
+    const r2 = radius * radius;
+    let wipedAny = false;
+
+    for (let s = 0; s <= steps; s++) {
+      const cx = x0 + (dx * s) / steps;
+      const cy = y0 + (dy * s) / steps;
+      const minX = Math.max(0, Math.floor(cx - radius));
+      const maxX = Math.min(w - 1, Math.ceil(cx + radius));
+      const minY = Math.max(0, Math.floor(cy - radius));
+      const maxY = Math.min(h - 1, Math.ceil(cy + radius));
+      for (let py = minY; py <= maxY; py++) {
+        const ddy = py - cy;
+        const row = py * w;
+        for (let px = minX; px <= maxX; px++) {
+          const ddx = px - cx;
+          const d2 = ddx * ddx + ddy * ddy;
+          if (d2 <= r2) {
+            const falloff = 1.0 - Math.sqrt(d2) / radius;
+            const idx = row + px;
+            const prev = frostGrid[idx];
+            const next = Math.max(0, prev - falloff * 0.92);
+            if (next < prev) {
+              frostGrid[idx] = next;
+              wipedAny = true;
+            }
+          }
+        }
+      }
+    }
+    if (wipedAny) {
+      frostDirty = true;
+      state.wipeEnergy = Math.min(1, state.wipeEnergy + 0.35 + dist * 0.03);
+    }
+  }
+
+  function rasterizeFrost() {
+    if (!frostImgData || !frostGrid) return;
+    const { w, h } = L.win;
+    const data = frostImgData.data;
+    const warm = state.lampOn;
+    // Frost colors: warm-tinted icy pale blue when lamp is on, crisp moonlight cyan when lamp is off
+    const r1 = warm ? 196 : 148, g1 = warm ? 216 : 186, b1 = warm ? 236 : 226;
+    const r2 = warm ? 236 : 196, g2 = warm ? 242 : 224, b2 = warm ? 250 : 246;
+
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const idx = row + x;
+        const v = frostGrid[idx];
+        const p = idx << 2;
+        if (v < 0.06) {
+          data[p + 3] = 0;
+          continue;
+        }
+        const b = bayer(x, y);
+        if (v > 0.66) {
+          // Dense crystalline frost rim
+          const bright = v > 0.80 && b < (v - 0.65) * 2.4;
+          data[p]     = bright ? r2 : r1;
+          data[p + 1] = bright ? g2 : g1;
+          data[p + 2] = bright ? b2 : b1;
+          data[p + 3] = v > 0.78 ? 225 : (b < 0.75 ? 195 : 140);
+        } else if (v > 0.24) {
+          // Ordered-dithered mist / frost lace
+          const hit = b < (v - 0.14) * 1.35;
+          data[p]     = r1;
+          data[p + 1] = g1;
+          data[p + 2] = b1;
+          data[p + 3] = hit ? 132 : 42;
+        } else {
+          // Faint condensation dots
+          const hit = b < v * 1.4;
+          data[p]     = r1;
+          data[p + 1] = g1;
+          data[p + 2] = b1;
+          data[p + 3] = hit ? 64 : 0;
+        }
+      }
+    }
+    frostCtx.putImageData(frostImgData, 0, 0);
+    frostDirty = false;
+  }
+
+  // =========================================================================
+  // 5. PRE-BAKED PIXEL ART: SKY & COMPARTMENT (LAMP ON / LAMP OFF)
+  // =========================================================================
+  function fillDitherRect(c, x, y, w, h, colA, colB, tFunc) {
+    const a = hexToRgb(colA), b = hexToRgb(colB);
+    const img = c.createImageData(w, h);
+    const d = img.data;
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++) {
+        const t = clamp(tFunc(px, py, w, h), 0, 1);
+        const useB = t > bayer(x + px, y + py);
+        const col = useB ? b : a;
+        const p = (py * w + px) << 2;
+        d[p] = col[0]; d[p + 1] = col[1]; d[p + 2] = col[2]; d[p + 3] = 255;
+      }
+    }
+    c.putImageData(img, x, y);
+  }
+
+  function bakeSky() {
+    const { w, h } = L.win;
+    skyBuf.width = w;
+    skyBuf.height = h;
+    // 3-band ordered dithered deep snowy night sky
+    const cTop = '#091124', cMid = '#132342', cBot = '#213a61';
+    const midY = Math.floor(h * 0.56);
+    fillDitherRect(skyCtx, 0, 0, w, midY, cTop, cMid, (px, py, rw, rh) => py / rh);
+    fillDitherRect(skyCtx, 0, midY, w, h - midY, cMid, cBot, (px, py, rw, rh) => py / rh);
+
+    // Subtle snow-cloud moonlit glow high in sky
+    const mx = Math.floor(w * 0.74), my = Math.floor(h * 0.24);
+    for (let dy = -16; dy <= 16; dy++) {
+      for (let dx = -24; dx <= 24; dx++) {
+        const d = Math.hypot(dx / 24, dy / 16);
+        if (d < 1 && (1 - d) * 0.42 > bayer(mx + dx, my + dy)) {
+          skyCtx.fillStyle = '#2d4b75';
+          skyCtx.fillRect(mx + dx, my + dy, 1, 1);
+        }
+      }
+    }
+    // Faint winter stars
+    for (let i = 0; i < 18; i++) {
+      const sx = Math.floor(hash2(i, 7) * w);
+      const sy = Math.floor(hash2(i, 19) * (h * 0.42));
+      skyCtx.fillStyle = i % 3 === 0 ? '#9cc0e6' : '#5678a3';
+      skyCtx.fillRect(sx, sy, 1, 1);
+    }
+  }
+
+  function drawWoodPaneling(c, x, y, w, h, pal) {
+    c.fillStyle = pal.woodBase;
+    c.fillRect(x, y, w, h);
+    for (let px = x; px < x + w; px += 8) {
+      c.fillStyle = pal.woodDark;
+      c.fillRect(px, y, 1, h);
+      c.fillStyle = pal.woodLight;
+      if (px + 1 < x + w) c.fillRect(px + 1, y, 1, h);
+    }
+    // Subtle wood grain speckles
+    for (let py = y + 2; py < y + h - 2; py += 5) {
+      for (let px = x + 2; px < x + w - 2; px += 11) {
+        if (hash2(px, py) > 0.58) {
+          c.fillStyle = pal.woodDark;
+          c.fillRect(px, py, 2, 1);
+        }
+      }
+    }
+  }
+
+  function drawPlaidBlanket(c, x, y, w, h, pal) {
+    c.fillStyle = pal.blanketBase;
+    c.fillRect(x, y, w, h);
+    for (let py = y; py < y + h; py++) {
+      if ((py - y) % 6 === 2) {
+        c.fillStyle = pal.blanketStripe;
+        c.fillRect(x, py, w, 1);
+      }
+    }
+    for (let px = x; px < x + w; px++) {
+      if ((px - x) % 8 === 3) {
+        c.fillStyle = pal.blanketStripe;
+        c.fillRect(px, y, 1, h);
+      }
+    }
+    // Knit highlight & shadow edge
+    c.fillStyle = pal.blanketHi;
+    c.fillRect(x, y, w, 2);
+    c.fillStyle = pal.blanketShade;
+    c.fillRect(x, y + h - 2, w, 2);
+  }
+
+  function bakeInterior(targetCanvas, c, isWarm) {
+    targetCanvas.width = LW;
+    targetCanvas.height = LH;
+    c.clearRect(0, 0, LW, LH);
+
+    const pal = isWarm ? {
+      wallTop: '#243c32',
+      wallBot: '#182b24',
+      wallTrim: '#4f301e',
+      woodBase: '#5d3722',
+      woodLight: '#7b4c2e',
+      woodDark: '#3b2114',
+      woodHi: '#a66b41',
+      metalFrame: '#8f99a3',
+      metalHi: '#cdd6de',
+      metalDark: '#475059',
+      brassDark: '#7a521d',
+      brassMid: '#c99238',
+      brassHi: '#ffe082',
+      berthBase: '#203f33',
+      berthLight: '#2e5747',
+      berthDark: '#13261f',
+      pillowBase: '#e8d6b7',
+      pillowShade: '#bfa682',
+      pillowHi: '#fff2d9',
+      blanketBase: '#9c4527',
+      blanketStripe: '#c97b38',
+      blanketHi: '#e09d55',
+      blanketShade: '#5e2414',
+      upperBlanket: '#d8c29d',
+      upperStripe: '#a86939',
+      upperShade: '#9c8360',
+      mugBody: '#d9d0be',
+      mugShade: '#9e927e',
+      mugRim: '#8c2f2b',
+      tea: '#8a351c',
+      ticket: '#e8d7b0',
+      ticketRed: '#b83b32',
+      radioBody: '#382a24',
+      radioFront: '#543e33',
+      radioGrill: '#241b17',
+      radioTrim: '#c99742',
+      lampShade: '#f5b853',
+      lampGlow: '#fff4c2'
+    } : {
+      wallTop: '#101b2e',
+      wallBot: '#09101f',
+      wallTrim: '#141e30',
+      woodBase: '#182336',
+      woodLight: '#22334d',
+      woodDark: '#0d1421',
+      woodHi: '#39557a',
+      metalFrame: '#3f5a78',
+      metalHi: '#6b91b8',
+      metalDark: '#1c2b3d',
+      brassDark: '#202d42',
+      brassMid: '#374c6b',
+      brassHi: '#59769e',
+      berthBase: '#102033',
+      berthLight: '#19304a',
+      berthDark: '#09121f',
+      pillowBase: '#486585',
+      pillowShade: '#2d445e',
+      pillowHi: '#6d91b5',
+      blanketBase: '#1f2b42',
+      blanketStripe: '#2e4163',
+      blanketHi: '#48668f',
+      blanketShade: '#121929',
+      upperBlanket: '#2b3e59',
+      upperStripe: '#1c2b42',
+      upperShade: '#162133',
+      mugBody: '#4d6b8c',
+      mugShade: '#2c425c',
+      mugRim: '#2e3752',
+      tea: '#1a2336',
+      ticket: '#526f8f',
+      ticketRed: '#3b4a69',
+      radioBody: '#121a29',
+      radioFront: '#1b273b',
+      radioGrill: '#0b101a',
+      radioTrim: '#3e597a',
+      lampShade: '#263752',
+      lampGlow: '#395275'
+    };
+
+    // 1. Compartment back wall (upper painted sleeper green + lower wainscoting)
+    const wainscotY = L.table.y - 6;
+    c.fillStyle = pal.wallTop;
+    c.fillRect(0, 0, LW, wainscotY);
+    c.fillStyle = pal.wallBot;
+    c.fillRect(0, wainscotY, LW, LH - wainscotY);
+
+    // Subtle vertical compartment seams
+    for (let x = 12; x < LW; x += 24) {
+      c.fillStyle = pal.wallBot;
+      c.fillRect(x, 0, 1, wainscotY);
+    }
+
+    // Lower wooden wainscoting paneling
+    drawWoodPaneling(c, 0, wainscotY, LW, LH - wainscotY, pal);
+    c.fillStyle = pal.woodHi;
+    c.fillRect(0, wainscotY, LW, 1);
+    c.fillStyle = pal.woodDark;
+    c.fillRect(0, wainscotY + 1, LW, 2);
+
+    // Ceiling trim molding
+    c.fillStyle = pal.woodDark;
+    c.fillRect(0, 0, LW, 6);
+    c.fillStyle = pal.woodBase;
+    c.fillRect(0, 6, LW, 3);
+    c.fillStyle = pal.woodHi;
+    c.fillRect(0, 9, LW, 1);
+
+    // 2. Upper berth overhang + draped knitted blanket
+    const ub = L.upperBerth;
+    c.fillStyle = pal.woodDark;
+    c.fillRect(ub.x, ub.y, ub.w, ub.h);
+    c.fillStyle = pal.woodBase;
+    c.fillRect(ub.x + 2, ub.y + 4, ub.w - 4, ub.h - 10);
+    c.fillStyle = pal.woodHi;
+    c.fillRect(ub.x, ub.y + ub.h - 4, ub.w, 2);
+    c.fillStyle = pal.woodDark;
+    c.fillRect(ub.x, ub.y + ub.h - 2, ub.w, 2);
+
+    // Draped knit blanket corner hanging from upper berth
+    const bx = isPortrait ? 18 : ub.x + 8;
+    const bw = isPortrait ? 54 : Math.min(48, ub.w - 14);
+    const by = ub.y + ub.h - 6;
+    const bh = isPortrait ? 14 : 20;
+    c.fillStyle = pal.upperBlanket;
+    c.fillRect(bx, by, bw, bh);
+    for (let px = bx; px < bx + bw; px += 4) {
+      c.fillStyle = pal.upperStripe;
+      c.fillRect(px, by + 4, 2, bh - 6);
+      // Fringe tassels at bottom
+      c.fillStyle = pal.upperShade;
+      c.fillRect(px, by + bh, 1, 3);
+      if (px + 2 < bx + bw) c.fillRect(px + 2, by + bh, 1, 2);
+    }
+    c.fillStyle = pal.upperShade;
+    c.fillRect(bx, by + bh - 2, bw, 2);
+
+    // Vintage brass berth number plate "04"
+    const pxPlate = isPortrait ? LW - 34 : ub.x + 6;
+    const pyPlate = isPortrait ? 12 : ub.h + 10;
+    c.fillStyle = pal.brassDark;
+    c.fillRect(pxPlate, pyPlate, 18, 10);
+    c.fillStyle = pal.brassMid;
+    c.fillRect(pxPlate + 1, pyPlate + 1, 16, 8);
+    c.fillStyle = pal.woodDark;
+    // Tiny pixel "04"
+    c.fillRect(pxPlate + 3, pyPlate + 2, 4, 6);
+    c.fillStyle = pal.brassMid;
+    c.fillRect(pxPlate + 4, pyPlate + 3, 2, 4);
+    c.fillStyle = pal.woodDark;
+    c.fillRect(pxPlate + 10, pyPlate + 2, 1, 4);
+    c.fillRect(pxPlate + 10, pyPlate + 5, 4, 1);
+    c.fillRect(pxPlate + 13, pyPlate + 2, 1, 6);
+
+    // 3. Vintage rounded aluminum train window frame (cut out interior transparent!)
+    const w = L.win;
+    // Outer wood window surround
+    c.fillStyle = pal.woodDark;
+    c.fillRect(w.x - 5, w.y - 5, w.w + 10, w.h + 10);
+    c.fillStyle = pal.woodLight;
+    c.fillRect(w.x - 4, w.y - 4, w.w + 8, w.h + 8);
+    // Rounded aluminum frame
+    c.fillStyle = pal.metalDark;
+    c.fillRect(w.x - 3, w.y - 3, w.w + 6, w.h + 6);
+    c.fillStyle = pal.metalFrame;
+    c.fillRect(w.x - 2, w.y - 2, w.w + 4, w.h + 4);
+    c.fillStyle = pal.metalHi;
+    c.fillRect(w.x - 1, w.y - 2, w.w + 2, 1);
+    c.fillRect(w.x - 2, w.y - 1, 1, w.h + 2);
+    // Window sill
+    c.fillStyle = pal.woodHi;
+    c.fillRect(w.x - 6, w.y + w.h + 3, w.w + 12, 2);
+    c.fillStyle = pal.woodBase;
+    c.fillRect(w.x - 6, w.y + w.h + 5, w.w + 12, 3);
+    c.fillStyle = pal.woodDark;
+    c.fillRect(w.x - 6, w.y + w.h + 8, w.w + 12, 2);
+
+    // Brass curtain rod above window
+    c.fillStyle = pal.brassDark;
+    c.fillRect(w.x - 7, w.y - 6, w.w + 14, 2);
+    c.fillStyle = pal.brassHi;
+    c.fillRect(w.x - 7, w.y - 6, w.w + 14, 1);
+
+    // Clear transparent window aperture with rounded pixel corners
+    c.clearRect(w.x, w.y, w.w, w.h);
+    // Restore 4 rounded aluminum corner pixels
+    c.fillStyle = pal.metalFrame;
+    const corners = [
+      [w.x, w.y], [w.x + 1, w.y], [w.x, w.y + 1],
+      [w.x + w.w - 1, w.y], [w.x + w.w - 2, w.y], [w.x + w.w - 1, w.y + 1],
+      [w.x, w.y + w.h - 1], [w.x + 1, w.y + w.h - 1], [w.x, w.y + w.h - 2],
+      [w.x + w.w - 1, w.y + w.h - 1], [w.x + w.w - 2, w.y + w.h - 1], [w.x + w.w - 1, w.y + w.h - 2]
+    ];
+    for (const [cx, cy] of corners) c.fillRect(cx, cy, 1, 1);
+
+    // 4. Vintage brass wall sconce lamp
+    const lp = L.lamp;
+    // Wall bracket
+    c.fillStyle = pal.brassDark;
+    c.fillRect(lp.x - 3, lp.y + 4, 6, 10);
+    c.fillStyle = pal.brassMid;
+    c.fillRect(lp.x - 2, lp.y + 5, 4, 8);
+    c.fillStyle = pal.brassHi;
+    c.fillRect(lp.x - 1, lp.y + 6, 2, 5);
+    // Curved arm + shade
+    c.fillStyle = pal.brassMid;
+    c.fillRect(lp.x - 1, lp.y + 1, 2, 4);
+    c.fillStyle = pal.lampShade;
+    c.fillRect(lp.x - 5, lp.y - 6, 10, 7);
+    c.fillRect(lp.x - 6, lp.y - 1, 12, 2);
+    c.fillStyle = pal.lampGlow;
+    c.fillRect(lp.x - 4, lp.y - 5, 8, 4);
+    if (isWarm) {
+      c.fillStyle = '#ffffff';
+      c.fillRect(lp.x - 2, lp.y - 3, 4, 2);
+    }
+
+    // 5. Left lower berth edge (landscape only)
+    if (L.leftBerth) {
+      const lb = L.leftBerth;
+      c.fillStyle = pal.berthDark;
+      c.fillRect(lb.x, lb.y, lb.w, lb.h);
+      c.fillStyle = pal.berthBase;
+      c.fillRect(lb.x, lb.y + 2, lb.w - 2, lb.h - 2);
+      c.fillStyle = pal.berthLight;
+      c.fillRect(lb.x, lb.y + 2, lb.w - 3, 4);
+      // Wood edge trim
+      c.fillStyle = pal.woodDark;
+      c.fillRect(lb.x + lb.w - 3, lb.y, 3, lb.h);
+      c.fillStyle = pal.woodHi;
+      c.fillRect(lb.x + lb.w - 2, lb.y, 1, lb.h);
+    }
+
+    // 6. Main lower berth (velvet mattress + pillow + folded blanket)
+    const b = L.berth;
+    // Shadow under table / berth base
+    c.fillStyle = pal.berthDark;
+    c.fillRect(b.x, b.y, b.w, b.h);
+    c.fillStyle = pal.berthBase;
+    c.fillRect(b.x + 2, b.y + 2, b.w - 2, b.h - 2);
+    c.fillStyle = pal.berthLight;
+    c.fillRect(b.x + 2, b.y + 2, b.w - 2, 5);
+    // Subtle quilted velvet tufts
+    for (let ty = b.y + 12; ty < b.y + b.h - 8; ty += 14) {
+      for (let tx = b.x + 12; tx < b.x + b.w - 8; tx += 18) {
+        c.fillStyle = pal.berthDark;
+        c.fillRect(tx, ty, 2, 2);
+        c.fillStyle = pal.berthLight;
+        c.fillRect(tx + 2, ty + 1, 1, 1);
+      }
+    }
+    // Wood berth rail along left edge (landscape) or top lip (portrait)
+    if (!isPortrait) {
+      c.fillStyle = pal.woodDark;
+      c.fillRect(b.x, b.y, 3, b.h);
+      c.fillStyle = pal.woodHi;
+      c.fillRect(b.x + 1, b.y, 1, b.h);
+    } else {
+      c.fillStyle = pal.woodDark;
+      c.fillRect(b.x, b.y - 3, b.w, 4);
+      c.fillStyle = pal.woodHi;
+      c.fillRect(b.x, b.y - 2, b.w, 1);
+    }
+
+    // Cozy cream pillow on right side of berth
+    const pilX = isPortrait ? LW - 50 : LW - 38;
+    const pilY = isPortrait ? b.y + 4 : b.y - 4;
+    const pilW = isPortrait ? 42 : 32;
+    const pilH = isPortrait ? 20 : 16;
+    c.fillStyle = pal.pillowShade;
+    c.fillRect(pilX, pilY + 2, pilW, pilH - 2);
+    c.fillStyle = pal.pillowBase;
+    c.fillRect(pilX + 2, pilY, pilW - 4, pilH - 3);
+    c.fillStyle = pal.pillowHi;
+    c.fillRect(pilX + 4, pilY + 1, pilW - 8, 3);
+
+    // Folded plaid blanket under cat
+    const blX = isPortrait ? 14 : b.x + 6;
+    const blY = isPortrait ? b.y + 16 : b.y + 8;
+    const blW = isPortrait ? 104 : Math.max(58, b.w - 30);
+    const blH = isPortrait ? Math.min(72, b.h - 24) : Math.min(44, b.h - 10);
+    drawPlaidBlanket(c, blX, blY, blW, blH, pal);
+
+    // Portrait bottom depth: wooden berth edge rail + resting hardcover novel (clear of bottom-right UI)
+    if (isPortrait) {
+      const footY = LH - 26;
+      c.fillStyle = pal.woodDark;
+      c.fillRect(0, footY, LW, 26);
+      c.fillStyle = pal.woodBase;
+      c.fillRect(0, footY + 2, LW, 24);
+      c.fillStyle = pal.woodHi;
+      c.fillRect(0, footY + 1, LW, 1);
+      // Small vintage hardcover book resting on left side of berth
+      const bkX = 16, bkY = footY - 12;
+      c.fillStyle = pal.woodDark;
+      c.fillRect(bkX + 1, bkY + 10, 26, 2);
+      c.fillStyle = isWarm ? '#7d2f2d' : '#21314d';
+      c.fillRect(bkX, bkY, 26, 10);
+      c.fillStyle = isWarm ? '#e8d9bc' : '#5f7da1';
+      c.fillRect(bkX + 2, bkY + 8, 22, 2);
+      c.fillStyle = pal.brassMid;
+      c.fillRect(bkX + 4, bkY + 3, 14, 2);
+    }
+
+    // 7. Window-side wooden table
+    const tb = L.table;
+    // Shadow beneath table
+    c.fillStyle = pal.woodDark;
+    c.fillRect(tb.x + 4, tb.y + tb.h, tb.w - 8, isPortrait ? 10 : 16);
+    // Table leg / bracket
+    c.fillStyle = pal.metalDark;
+    c.fillRect(tb.x + Math.floor(tb.w * 0.5) - 3, tb.y + tb.h, 6, 18);
+    // Table top perspective surface
+    c.fillStyle = pal.woodHi;
+    c.fillRect(tb.x, tb.y, tb.w, 2);
+    c.fillStyle = pal.woodLight;
+    c.fillRect(tb.x, tb.y + 2, tb.w, 9);
+    // Wood grain lines on tabletop
+    c.fillStyle = pal.woodBase;
+    c.fillRect(tb.x + 4, tb.y + 5, tb.w - 8, 1);
+    c.fillRect(tb.x + 12, tb.y + 8, tb.w - 24, 1);
+    // Front lip of table
+    c.fillStyle = pal.woodBase;
+    c.fillRect(tb.x, tb.y + 11, tb.w, 3);
+    c.fillStyle = pal.woodDark;
+    c.fillRect(tb.x, tb.y + 14, tb.w, 2);
+
+    // 8. Tabletop props: Enamel Mug, Vintage Ticket, Retro Radio
+    // Enamel mug
+    const mg = L.mug;
+    c.fillStyle = pal.woodDark;
+    c.fillRect(mg.x + 1, mg.y + 16, 14, 2); // mug shadow
+    c.fillStyle = pal.mugBody;
+    c.fillRect(mg.x, mg.y + 2, 13, 14);
+    c.fillStyle = pal.mugShade;
+    c.fillRect(mg.x + 9, mg.y + 3, 4, 13);
+    c.fillRect(mg.x, mg.y + 14, 13, 2);
+    // Handle
+    c.fillStyle = pal.mugBody;
+    c.fillRect(mg.x + 13, mg.y + 5, 3, 2);
+    c.fillRect(mg.x + 15, mg.y + 6, 2, 5);
+    c.fillRect(mg.x + 13, mg.y + 10, 3, 2);
+    // Enamel burgundy rim & hot tea
+    c.fillStyle = pal.mugRim;
+    c.fillRect(mg.x - 1, mg.y + 1, 15, 2);
+    c.fillStyle = pal.tea;
+    c.fillRect(mg.x + 1, mg.y + 2, 11, 2);
+    if (isWarm) {
+      c.fillStyle = '#ffe8b8';
+      c.fillRect(mg.x + 2, mg.y + 5, 2, 6); // warm ceramic highlight
+    } else {
+      c.fillStyle = '#89b4de';
+      c.fillRect(mg.x + 1, mg.y + 4, 1, 8); // moonlight rim
+    }
+
+    // Vintage cardboard train ticket
+    const tk = L.ticket;
+    c.fillStyle = pal.woodDark;
+    c.fillRect(tk.x + 1, tk.y + 7, 19, 1);
+    c.fillStyle = pal.ticket;
+    c.fillRect(tk.x, tk.y, 19, 7);
+    c.fillStyle = pal.ticketRed;
+    c.fillRect(tk.x, tk.y + 2, 19, 2);
+    c.fillStyle = pal.woodDark;
+    c.fillRect(tk.x + 15, tk.y + 1, 2, 5); // punch notch
+
+    // Retro portable sleeper-car radio
+    const rd = L.radio;
+    // Telescopic antenna
+    c.fillStyle = pal.metalHi;
+    for (let i = 0; i < 16; i++) {
+      c.fillRect(rd.x + 4 + Math.floor(i * 0.45), rd.y - i, 1, 1);
+    }
+    c.fillStyle = pal.woodDark;
+    c.fillRect(rd.x + 1, rd.y + 18, 34, 2); // shadow
+    c.fillStyle = pal.radioBody;
+    c.fillRect(rd.x, rd.y, 34, 18);
+    c.fillStyle = pal.radioFront;
+    c.fillRect(rd.x + 1, rd.y + 1, 32, 16);
+    c.fillStyle = pal.radioTrim;
+    c.fillRect(rd.x + 1, rd.y + 1, 32, 1);
+    c.fillRect(rd.x + 1, rd.y + 16, 32, 1);
+    // Speaker grille (left)
+    c.fillStyle = pal.radioGrill;
+    for (let gy = rd.y + 4; gy <= rd.y + 13; gy += 2) {
+      c.fillRect(rd.x + 3, gy, 13, 1);
+    }
+    // Dial window (right)
+    c.fillStyle = '#0c141c';
+    c.fillRect(rd.x + 18, rd.y + 4, 13, 6);
+    // Knobs
+    c.fillStyle = pal.radioTrim;
+    c.fillRect(rd.x + 19, rd.y + 12, 3, 3);
+    c.fillRect(rd.x + 27, rd.y + 12, 3, 3);
+
+    // 9. Pre-baked Bayer-dithered directional lighting (Warm lamp spill OR Cool window snowlight)
+    if (isWarm) {
+      const lcx = lp.x, lcy = lp.y;
+      const rad = isPortrait ? 98 : 126;
+      const img = c.getImageData(0, 0, LW, LH);
+      const d = img.data;
+      for (let py = 0; py < LH; py++) {
+        for (let px = 0; px < LW; px++) {
+          if (px >= w.x && px < w.x + w.w && py >= w.y && py < w.y + w.h) continue;
+          const dist = Math.hypot(px - lcx, (py - lcy) * 0.9);
+          if (dist < rad) {
+            const p = (py * LW + px) << 2;
+            if (d[p + 3] === 0) continue;
+            const fall = 1 - dist / rad;
+            const strength = fall * fall * 0.58;
+            if (strength > bayer(px, py) * 0.44) {
+              d[p]     = Math.min(255, d[p]     + Math.round(strength * 118));
+              d[p + 1] = Math.min(255, d[p + 1] + Math.round(strength * 70));
+              d[p + 2] = Math.min(255, d[p + 2] + Math.round(strength * 18));
+            }
+          }
+        }
+      }
+      c.putImageData(img, 0, 0);
+    } else {
+      // Cool blue-white snowlight spilling softly from the window onto tabletop & berth
+      const scx = w.x + w.w * 0.5;
+      const scy = w.y + w.h + 10;
+      const rx = w.w * 0.85, ry = isPortrait ? 92 : 76;
+      const img = c.getImageData(0, 0, LW, LH);
+      const d = img.data;
+      for (let py = w.y; py < LH; py++) {
+        for (let px = 0; px < LW; px++) {
+          if (px >= w.x && px < w.x + w.w && py >= w.y && py < w.y + w.h) continue;
+          const dist = Math.hypot((px - scx) / rx, (py - scy) / ry);
+          if (dist < 1.0) {
+            const p = (py * LW + px) << 2;
+            if (d[p + 3] === 0) continue;
+            const fall = 1 - dist;
+            const strength = fall * fall * 0.48;
+            if (strength > bayer(px, py) * 0.46) {
+              d[p]     = Math.min(255, d[p]     + Math.round(strength * 34));
+              d[p + 1] = Math.min(255, d[p + 1] + Math.round(strength * 58));
+              d[p + 2] = Math.min(255, d[p + 2] + Math.round(strength * 92));
+            }
+          }
+        }
+      }
+      c.putImageData(img, 0, 0);
+    }
+  }
+
+  // =========================================================================
+  // 6. DYNAMIC RENDERING: WINDOW LANDSCAPE, CURTAINS, CAT, STEAM, SWEEP
+  // =========================================================================
+  function renderWindowExterior(t) {
+    const { x: wx, y: wy, w: ww, h: wh } = L.win;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(wx, wy, ww, wh);
+    ctx.clip();
+
+    // 1. Pre-baked dithered night sky
+    ctx.drawImage(skyBuf, wx, wy);
+
+    // 2. Distant snowy mountain range (slow parallax)
+    const mShift = (t * 6) % 160;
+    const baseY = wy + Math.floor(wh * 0.62);
+    ctx.fillStyle = '#182b4a';
+    for (let px = 0; px < ww; px++) {
+      const sx = px + mShift;
+      const mh = Math.floor(
+        Math.sin(sx * 0.042) * 8 +
+        Math.sin(sx * 0.095 + 1.4) * 5 +
+        Math.cos(sx * 0.021) * 6 + 14
+      );
+      ctx.fillRect(wx + px, baseY - mh, 1, wh - (baseY - mh) + wy);
+      // Snow cap ridge
+      ctx.fillStyle = '#3b5d85';
+      ctx.fillRect(wx + px, baseY - mh, 1, 2);
+      ctx.fillStyle = '#182b4a';
+    }
+
+    // 3. Distant snow-covered plain & warm village lights
+    const snowFieldY = wy + Math.floor(wh * 0.72);
+    ctx.fillStyle = '#253f63';
+    ctx.fillRect(wx, snowFieldY, ww, wy + wh - snowFieldY);
+    ctx.fillStyle = '#3a5d87';
+    ctx.fillRect(wx, snowFieldY, ww, 2);
+
+    // Village lights drifting slowly
+    for (const v of state.villages) {
+      const vx = wx + (((v.x - t * 11) % 340) + 340) % 340 - 40;
+      const vy = snowFieldY - 1 + v.yOff;
+      for (const [hx, hy] of v.houses) {
+        const px = Math.floor(vx + hx);
+        const py = Math.floor(vy + hy);
+        if (px >= wx - 2 && px < wx + ww + 2) {
+          // Tiny warm halo
+          ctx.fillStyle = 'rgba(255, 190, 92, 0.32)';
+          ctx.fillRect(px - 1, py - 1, 3, 3);
+          ctx.fillStyle = '#ffd27a';
+          ctx.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+
+    // 4. Far pine forest silhouette (snow-dusted)
+    const farBase = wy + Math.floor(wh * 0.77);
+    for (const tr of state.farTrees) {
+      const tx = Math.floor(wx + (((tr.x - t * 24) % 360) + 360) % 360 - 20);
+      if (tx < wx - 16 || tx > wx + ww + 16) continue;
+      drawPine(tx, farBase, tr.w, tr.h, '#11203b', '#567aa3');
+    }
+
+    // 5. Midground pine forest
+    const midBase = wy + Math.floor(wh * 0.87);
+    ctx.fillStyle = '#192d4a';
+    ctx.fillRect(wx, midBase - 3, ww, wy + wh - (midBase - 3));
+    for (const tr of state.midTrees) {
+      const tx = Math.floor(wx + (((tr.x - t * 58) % 380) + 380) % 380 - 24);
+      if (tx < wx - 20 || tx > wx + ww + 20) continue;
+      drawPine(tx, midBase, tr.w, tr.h, '#0d1930', '#7ca4cc');
+    }
+
+    // 6. Passing telegraph poles & sagging wires
+    const poleSpan = 160;
+    const poleOffset = (t * 145) % poleSpan;
+    const wireY = wy + Math.floor(wh * 0.38);
+    // Draw sagging catenary wire across window
+    ctx.fillStyle = '#0e1729';
+    for (let px = 0; px < ww; px++) {
+      const phase = ((px + poleOffset) % poleSpan) / poleSpan;
+      const sag = Math.sin(phase * Math.PI) * 7;
+      ctx.fillRect(wx + px, Math.floor(wireY + sag), 1, 1);
+      ctx.fillRect(wx + px, Math.floor(wireY + 5 + sag * 0.9), 1, 1);
+    }
+    // Vertical poles
+    for (let k = -1; k <= 2; k++) {
+      const px = Math.floor(wx + k * poleSpan - poleOffset);
+      if (px >= wx - 8 && px <= wx + ww + 8) {
+        ctx.fillStyle = '#09101d';
+        ctx.fillRect(px, wy + 12, 2, wh);
+        ctx.fillRect(px - 4, wireY - 1, 10, 2);
+        ctx.fillRect(px - 3, wireY + 4, 8, 1);
+      }
+    }
+
+    // 7. Passing railway signal lights (red/green with halo)
+    for (const sig of state.signals) {
+      const sx = Math.floor(wx + sig.x);
+      if (sx >= wx - 16 && sx <= wx + ww + 16) {
+        const sy = wy + Math.floor(wh * 0.52);
+        ctx.fillStyle = '#080e1a';
+        ctx.fillRect(sx, sy, 2, wh - (sy - wy));
+        ctx.fillRect(sx - 2, sy - 4, 6, 9);
+        const core = sig.color === 'red' ? '#ff4a5a' : '#3dff9e';
+        const halo = sig.color === 'red' ? 'rgba(255, 65, 85, 0.35)' : 'rgba(60, 255, 158, 0.32)';
+        ctx.fillStyle = halo;
+        ctx.fillRect(sx - 5, sy - 6, 12, 12);
+        ctx.fillRect(sx - 3, sy - 8, 8, 16);
+        ctx.fillStyle = core;
+        ctx.fillRect(sx - 1, sy - 2, 4, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, sy - 1, 2, 2);
+      }
+    }
+
+    // 8. Foreground fast-rushing snow pines & trackside snow bank
+    const nearBase = wy + wh;
+    ctx.fillStyle = '#8db4d9';
+    ctx.fillRect(wx, nearBase - 5, ww, 5);
+    ctx.fillStyle = '#bfdcf5';
+    ctx.fillRect(wx, nearBase - 5, ww, 2);
+    for (const tr of state.nearTrees) {
+      const tx = Math.floor(wx + (((tr.x - t * 135) % 480) + 480) % 480 - 30);
+      if (tx < wx - 28 || tx > wx + ww + 28) continue;
+      drawPine(tx, nearBase - 2, tr.w, tr.h, '#070e1c', '#9cc2e3');
+    }
+
+    // 9. Multi-layer slanted pixel blizzard snow
+    for (const fl of state.snow) {
+      const sx = Math.floor(wx + ((fl.x % ww) + ww) % ww);
+      const sy = Math.floor(wy + ((fl.y % wh) + wh) % wh);
+      if (fl.layer === 0) {
+        ctx.fillStyle = '#7ea1c4';
+        ctx.fillRect(sx, sy, 1, 1);
+      } else if (fl.layer === 1) {
+        ctx.fillStyle = '#c4dff5';
+        ctx.fillRect(sx, sy, 2, 1);
+      } else {
+        ctx.fillStyle = '#eef7ff';
+        ctx.fillRect(sx, sy, 2, 1);
+        ctx.fillRect(sx - 1, sy + 1, 2, 1);
+      }
+    }
+
+    // 10. Interactive frost & condensation layer
+    if (frostDirty) rasterizeFrost();
+    ctx.drawImage(frostCanvas, wx, wy);
+
+    // Subtle cold interior glass reflection streak
+    ctx.fillStyle = state.lampOn ? 'rgba(255, 224, 165, 0.06)' : 'rgba(170, 215, 255, 0.06)';
+    for (let i = 0; i < 16; i++) {
+      ctx.fillRect(wx + 12 + i, wy + 4 + i * 2, 3, 2);
+    }
+
+    ctx.restore();
+  }
+
+  function drawPine(cx, baseY, w, h, darkCol, snowCol) {
+    const tiers = 3;
+    for (let i = 0; i < tiers; i++) {
+      const topY = baseY - h + Math.floor((i * h) / (tiers + 0.4));
+      const tierH = Math.floor(h * 0.48);
+      const tierW = Math.floor(w * (0.55 + i * 0.28));
+      for (let row = 0; row < tierH; row += 2) {
+        const half = Math.max(1, Math.floor((row / tierH) * (tierW * 0.5)));
+        ctx.fillStyle = darkCol;
+        ctx.fillRect(cx - half, topY + row, half * 2, 2);
+        if (row <= 3) {
+          ctx.fillStyle = snowCol;
+          ctx.fillRect(cx - Math.max(1, half - 1), topY + row, Math.max(2, half * 2 - 1), 1);
+        }
+      }
+    }
+  }
+
+  function renderCurtains(t, joltY) {
+    const w = L.win;
+    const warm = state.lampOn;
+    const base = warm ? '#73292d' : '#1b263d';
+    const shade = warm ? '#4a181c' : '#101829';
+    const hi = warm ? '#a34444' : '#2d4163';
+    const tie = warm ? '#d9a44a' : '#4a688f';
+
+    const sway = Math.round(Math.sin(t * 2.1) * 1.2 + state.scarfAngle * 2);
+    const cw = isPortrait ? 13 : 16;
+
+    // Left curtain
+    for (let py = 0; py < w.h + 4; py++) {
+      const frac = py / (w.h + 4);
+      const pinch = Math.exp(-Math.pow((frac - 0.62) / 0.16, 2)) * 5;
+      const curW = Math.max(5, Math.round(cw - pinch + (frac > 0.62 ? sway * (frac - 0.62) * 1.5 : 0)));
+      const x = w.x - 3;
+      const y = w.y - 2 + py + joltY;
+      ctx.fillStyle = base;
+      ctx.fillRect(x, y, curW, 1);
+      ctx.fillStyle = shade;
+      ctx.fillRect(x + curW - 2, y, 2, 1);
+      if (py % 5 === 0) {
+        ctx.fillStyle = hi;
+        ctx.fillRect(x + 2, y, Math.max(1, curW - 5), 1);
+      }
+    }
+    // Left curtain tieback
+    ctx.fillStyle = tie;
+    ctx.fillRect(w.x - 3, w.y + Math.floor(w.h * 0.62) + joltY, cw - 3, 2);
+
+    // Right curtain
+    for (let py = 0; py < w.h + 4; py++) {
+      const frac = py / (w.h + 4);
+      const pinch = Math.exp(-Math.pow((frac - 0.62) / 0.16, 2)) * 5;
+      const curW = Math.max(5, Math.round(cw - pinch - (frac > 0.62 ? sway * (frac - 0.62) * 1.5 : 0)));
+      const x = w.x + w.w + 3 - curW;
+      const y = w.y - 2 + py + joltY;
+      ctx.fillStyle = base;
+      ctx.fillRect(x, y, curW, 1);
+      ctx.fillStyle = shade;
+      ctx.fillRect(x, y, 2, 1);
+      if (py % 5 === 0) {
+        ctx.fillStyle = hi;
+        ctx.fillRect(x + 3, y, Math.max(1, curW - 5), 1);
+      }
+    }
+    // Right curtain tieback
+    ctx.fillStyle = tie;
+    ctx.fillRect(w.x + w.w + 3 - (cw - 3), w.y + Math.floor(w.h * 0.62) + joltY, cw - 3, 2);
+  }
+
+  function renderScarf(joltY) {
+    const sc = L.scarf;
+    const warm = state.lampOn;
+    const colA = warm ? '#b83c35' : '#243554';
+    const colB = warm ? '#e8d4ad' : '#4a688f';
+    const hook = warm ? '#d9a44a' : '#4f6d94';
+
+    // Brass coat hook
+    ctx.fillStyle = hook;
+    ctx.fillRect(sc.x, sc.y + joltY, 3, 3);
+    ctx.fillRect(sc.x + 1, sc.y + 3 + joltY, 1, 2);
+
+    // Swaying knitted scarf hanging down
+    const len = isPortrait ? 30 : 34;
+    for (let i = 0; i < len; i++) {
+      const dx = Math.round(Math.sin(state.scarfAngle) * (i * 0.16));
+      const sx = sc.x - 1 + dx;
+      const sy = sc.y + 4 + i + joltY;
+      ctx.fillStyle = (Math.floor(i / 4) % 2 === 0) ? colA : colB;
+      ctx.fillRect(sx, sy, 5, 1);
+      // Second tail slightly shorter
+      if (i < len - 6) {
+        ctx.fillStyle = (Math.floor((i + 2) / 4) % 2 === 0) ? colA : colB;
+        ctx.fillRect(sx + 4, sy + 2, 3, 1);
+      }
+    }
+  }
+
+  function renderRadioLEDs(t, joltY) {
+    const rd = L.radio;
+    const ch = state.radioChannel;
+    if (ch === 0) {
+      // Muted: faint standby red dot
+      ctx.fillStyle = '#4a2024';
+      ctx.fillRect(rd.x + 28, rd.y + 6 + joltY, 2, 2);
+      return;
+    }
+    // Warm amber or emerald backlit tuning dial
+    const dialCol = ch === 1 ? '#ffb84d' : (ch === 2 ? '#59e8a8' : '#7ac2f5');
+    const glowCol = ch === 1 ? 'rgba(255, 184, 77, 0.22)' : (ch === 2 ? 'rgba(89, 232, 168, 0.22)' : 'rgba(122, 194, 245, 0.2)');
+    if (!state.lampOn) {
+      ctx.fillStyle = glowCol;
+      ctx.fillRect(rd.x + 15, rd.y + 1 + joltY, 19, 12);
+    }
+    ctx.fillStyle = dialCol;
+    ctx.fillRect(rd.x + 19, rd.y + 5 + joltY, 11, 4);
+    // Animated VU level meter bars
+    for (let b = 0; b < 4; b++) {
+      const amp = ch === 3
+        ? (0.25 + 0.3 * Math.sin(t * 5 + b * 1.7))
+        : (0.35 + 0.65 * Math.abs(Math.sin(t * (ch === 1 ? 3.8 : 5.2) + b * 1.3)));
+      const bh = clamp(Math.round(amp * 4), 1, 4);
+      ctx.fillStyle = b === 3 ? '#ff595e' : '#1b2b20';
+      ctx.fillRect(rd.x + 20 + b * 2, rd.y + 9 - bh + joltY, 1, bh);
+    }
+  }
+
+  function renderOrangeCat(t, joltY) {
+    const cat = L.cat;
+    const cState = state.cat;
+    const warm = state.lampOn;
+    const happy = cState.mood === 'happy';
+
+    // Palette shifts cleanly between warm lamp & moonlit dark room
+    const body   = warm ? '#e67d30' : '#4e5d7a';
+    const light  = warm ? '#ffad5c' : '#7389b0';
+    const stripe = warm ? '#a84718' : '#2d3952';
+    const belly  = warm ? '#fae6c8' : '#8aa2c4';
+    const earIn  = warm ? '#f29494' : '#6b7899';
+    const eyeCol = warm ? '#1c120d' : '#0b101c';
+    const shade  = warm ? '#732e12' : '#1b2438';
+
+    const breath = Math.sin(t * (happy ? 4.2 : 1.7));
+    const lift = breath > 0.35 ? -1 : 0;
+    const stretchY = happy ? -2 : 0;
+    const cx = Math.floor(cat.x);
+    const cy = Math.floor(cat.y + joltY);
+
+    // Contact shadow on blanket
+    ctx.fillStyle = 'rgba(10, 14, 24, 0.36)';
+    ctx.fillRect(cx - 14, cy + 9, 30, 3);
+
+    // Wagging / curling tail (right side)
+    const tailWag = Math.round(Math.sin(t * (happy ? 7.5 : 1.3)) * (happy ? 3 : 1));
+    ctx.fillStyle = body;
+    ctx.fillRect(cx + 12, cy + 5, 5, 3);
+    ctx.fillRect(cx + 16, cy + 3 + Math.min(0, tailWag), 4, 3);
+    ctx.fillStyle = stripe;
+    ctx.fillRect(cx + 14, cy + 5, 2, 3);
+    ctx.fillStyle = belly;
+    ctx.fillRect(cx + 19, cy + 2 + tailWag, 2, 2); // white tail tip
+
+    // Chubby curled body
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - 12, cy + 1 + lift, 26, 9 - lift);
+    ctx.fillStyle = body;
+    ctx.fillRect(cx - 13, cy - 3 + lift + stretchY, 26, 12 - lift - stretchY);
+    ctx.fillRect(cx - 10, cy - 5 + lift + stretchY, 20, 3);
+    // Warm highlight along back
+    ctx.fillStyle = light;
+    ctx.fillRect(cx - 8, cy - 5 + lift + stretchY, 15, 2);
+    // Tabby stripes on back
+    ctx.fillStyle = stripe;
+    ctx.fillRect(cx - 4, cy - 5 + lift + stretchY, 2, 5);
+    ctx.fillRect(cx + 1, cy - 5 + lift + stretchY, 2, 6);
+    ctx.fillRect(cx + 6, cy - 4 + lift + stretchY, 2, 5);
+    // Cream paws tucked in front
+    ctx.fillStyle = belly;
+    ctx.fillRect(cx - 11, cy + 7, 5, 3);
+    ctx.fillRect(cx - 4, cy + 8, 5, 2);
+
+    // Cat head (left side, lifts up when awake/happy!)
+    const hx = cx - 12;
+    const hy = cy - (happy ? 9 : 4) + (happy ? 0 : lift);
+    // Ears
+    ctx.fillStyle = body;
+    ctx.fillRect(hx + 1, hy - 3, 3, 4);
+    ctx.fillRect(hx + 8, hy - 3, 3, 4);
+    ctx.fillStyle = earIn;
+    ctx.fillRect(hx + 2, hy - 2, 1, 2);
+    ctx.fillRect(hx + 9, hy - 2, 1, 2);
+    // Head oval
+    ctx.fillStyle = body;
+    ctx.fillRect(hx, hy, 12, 9);
+    ctx.fillRect(hx - 1, hy + 2, 14, 6);
+    ctx.fillStyle = light;
+    ctx.fillRect(hx + 2, hy, 8, 2);
+    // Forehead tabby M stripes
+    ctx.fillStyle = stripe;
+    ctx.fillRect(hx + 4, hy, 1, 2);
+    ctx.fillRect(hx + 6, hy, 1, 2);
+    ctx.fillRect(hx + 8, hy, 1, 2);
+    // Cream muzzle
+    ctx.fillStyle = belly;
+    ctx.fillRect(hx + 2, hy + 5, 8, 4);
+    // Pink nose
+    ctx.fillStyle = earIn;
+    ctx.fillRect(hx + 5, hy + 5, 2, 1);
+
+    // Eyes: sleeping closed vs awake sparkling big eyes
+    if (happy) {
+      ctx.fillStyle = eyeCol;
+      ctx.fillRect(hx + 2, hy + 2, 2, 3);
+      ctx.fillRect(hx + 8, hy + 2, 2, 3);
+      // Eye sparkle
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(hx + 2, hy + 2, 1, 1);
+      ctx.fillRect(hx + 8, hy + 2, 1, 1);
+      // Happy tiny smile
+      ctx.fillStyle = shade;
+      ctx.fillRect(hx + 4, hy + 7, 1, 1);
+      ctx.fillRect(hx + 7, hy + 7, 1, 1);
+      ctx.fillRect(hx + 5, hy + 6, 2, 1);
+    } else {
+      ctx.fillStyle = eyeCol;
+      ctx.fillRect(hx + 2, hy + 4, 3, 1);
+      ctx.fillRect(hx + 7, hy + 4, 3, 1);
+    }
+  }
+
+  function renderParticles() {
+    for (const p of state.particles) {
+      const alpha = clamp(p.life / p.maxLife, 0, 1);
+      const px = Math.round(p.x), py = Math.round(p.y);
+      if (p.type === 'steam') {
+        ctx.fillStyle = state.lampOn
+          ? `rgba(255, 236, 205, ${(alpha * 0.55).toFixed(2)})`
+          : `rgba(170, 210, 245, ${(alpha * 0.42).toFixed(2)})`;
+        ctx.fillRect(px, py, p.size, 1);
+      } else if (p.type === 'heart') {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#ff5c8a';
+        ctx.fillRect(px - 2, py - 1, 2, 2);
+        ctx.fillRect(px + 1, py - 1, 2, 2);
+        ctx.fillRect(px - 1, py, 3, 2);
+        ctx.fillRect(px, py + 2, 1, 1);
+        ctx.fillStyle = '#ffb8cc';
+        ctx.fillRect(px - 2, py - 1, 1, 1);
+        ctx.globalAlpha = 1;
+      } else if (p.type === 'note') {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#ffe082';
+        ctx.fillRect(px, py - 3, 1, 4);
+        ctx.fillRect(px + 1, py - 3, 2, 1);
+        ctx.fillRect(px - 1, py, 2, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function renderDarkRoomSignalSweep() {
+    if (state.lampOn || !state.activeSweep) return;
+    const sw = state.activeSweep;
+    const prog = sw.progress; // 0..1 sweeping left-to-right across interior
+    const bandX = Math.floor(-40 + prog * (LW + 80));
+    const bandW = isPortrait ? 38 : 54;
+    const col = sw.color === 'red' ? 'rgba(255, 65, 85, 0.14)' : 'rgba(55, 235, 155, 0.12)';
+    const hi  = sw.color === 'red' ? 'rgba(255, 110, 125, 0.18)' : 'rgba(110, 255, 185, 0.16)';
+    ctx.fillStyle = col;
+    ctx.fillRect(bandX, 0, bandW, LH);
+    ctx.fillStyle = hi;
+    ctx.fillRect(bandX + Math.floor(bandW * 0.35), 0, Math.floor(bandW * 0.3), LH);
+  }
+
+  function renderWarmLampFlicker(t) {
+    if (!state.lampOn) return;
+    const lp = L.lamp;
+    const pulse = 0.04 + 0.02 * Math.sin(t * 3.1);
+    ctx.fillStyle = `rgba(255, 210, 120, ${pulse.toFixed(3)})`;
+    ctx.fillRect(lp.x - 10, lp.y - 10, 20, 20);
+  }
+
+  // =========================================================================
+  // 7. WEB AUDIO PURE SYNTHESIS ENGINE (ZERO EXTERNAL FILES)
+  // =========================================================================
+  const AudioEngine = (() => {
+    let ac = null;
+    let master = null;
+    let musicBus = null;
+    let noiseBuf = null;
+    let windFilter = null;
+    let windGain = null;
+    let railTimer = 0;
+    let noteTimer = 0;
+    let chordIdx = 0;
+    let mbStep = 0;
+
+    // Warm Lo-fi Fmaj7 - Em7 - Dm7 - Cmaj7 chords (Hz)
+    const LOFI_CHORDS = [
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [164.81, 196.00, 246.94, 293.66], // Em7
+      [146.83, 174.61, 220.00, 261.63], // Dm7
+      [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+    ];
+    // Nostalgic music box lullaby notes (C major / pentatonic winter theme)
+    const MBOX_NOTES = [
+      523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+      523.25, 587.33, 659.25, 783.99, 659.25, 523.25, 440.00, 392.00
+    ];
+
+    function unlock() {
+      if (ac) {
+        if (ac.state === 'suspended') ac.resume().catch(() => {});
+        return;
+      }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      try {
+        ac = new Ctx();
+        master = ac.createGain();
+        master.gain.value = state.radioChannel === 0 ? 0.0001 : 0.72;
+        master.connect(ac.destination);
+
+        musicBus = ac.createGain();
+        musicBus.gain.value = (state.radioChannel === 1 || state.radioChannel === 2) ? 0.55 : 0.0001;
+        musicBus.connect(master);
+
+        // Shared 2s white noise buffer
+        const len = ac.sampleRate * 2;
+        noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+        const ch = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+
+        // Continuous muffled blizzard wind outside glass
+        const windSrc = ac.createBufferSource();
+        windSrc.buffer = noiseBuf;
+        windSrc.loop = true;
+        windFilter = ac.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 340;
+        windFilter.Q.value = 1.4;
+        windGain = ac.createGain();
+        windGain.gain.value = 0.055;
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(master);
+        windSrc.start();
+
+        state.audioUnlocked = true;
+      } catch (_) {}
+    }
+
+    function playRailClack(accent = 1.0) {
+      if (!ac || state.radioChannel === 0) return;
+      const now = ac.currentTime;
+      // Low muted bogie thump
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(66, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.09);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11 * accent, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(now);
+      osc.stop(now + 0.13);
+
+      // Filtered rail seam click
+      const ns = ac.createBufferSource();
+      ns.buffer = noiseBuf;
+      const flt = ac.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 380;
+      const ng = ac.createGain();
+      ng.gain.setValueAtTime(0.06 * accent, now);
+      ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+      ns.connect(flt);
+      flt.connect(ng);
+      ng.connect(master);
+      ns.start(now, Math.random() * 1.5, 0.09);
+    }
+
+    function playLofiChord() {
+      if (!ac || state.radioChannel !== 1) return;
+      const now = ac.currentTime;
+      const chord = LOFI_CHORDS[chordIdx % LOFI_CHORDS.length];
+      chordIdx++;
+      chord.forEach((freq, idx) => {
+        const t0 = now + idx * 0.035;
+        const osc = ac.createOscillator();
+        const over = ac.createOscillator();
+        const flt = ac.createBiquadFilter();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        over.type = 'triangle';
+        over.frequency.value = freq * 2;
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(980, t0);
+        flt.frequency.exponentialRampToValueAtTime(380, t0 + 2.4);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.052, t0 + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0006, t0 + 2.7);
+        const og = ac.createGain();
+        og.gain.value = 0.14;
+        osc.connect(flt);
+        over.connect(og);
+        og.connect(flt);
+        flt.connect(g);
+        g.connect(musicBus);
+        osc.start(t0);
+        over.start(t0);
+        osc.stop(t0 + 2.8);
+        over.stop(t0 + 2.8);
+      });
+    }
+
+    function playMusicBoxNote() {
+      if (!ac || state.radioChannel !== 2) return;
+      const now = ac.currentTime;
+      const freq = MBOX_NOTES[mbStep % MBOX_NOTES.length];
+      mbStep++;
+      const osc = ac.createOscillator();
+      const ping = ac.createOscillator();
+      const g = ac.createGain();
+      const pg = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      ping.type = 'sine';
+      ping.frequency.value = freq * 4.02;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.085, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0006, now + 1.45);
+      pg.gain.setValueAtTime(0.025, now);
+      pg.gain.exponentialRampToValueAtTime(0.0004, now + 0.18);
+      osc.connect(g);
+      ping.connect(pg);
+      pg.connect(musicBus);
+      g.connect(musicBus);
+      osc.start(now);
+      ping.start(now);
+      osc.stop(now + 1.5);
+      ping.stop(now + 0.2);
+    }
+
+    function playLampClick() {
+      unlock();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const ns = ac.createBufferSource();
+      ns.buffer = noiseBuf;
+      const flt = ac.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.value = 2100;
+      flt.Q.value = 2.0;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+      ns.connect(flt);
+      flt.connect(g);
+      g.connect(ac.destination);
+      ns.start(now, Math.random(), 0.04);
+    }
+
+    function playCatPurrMeow() {
+      unlock();
+      if (!ac) return;
+      const now = ac.currentTime;
+      // Gentle cute "mrrp" chirp
+      const osc = ac.createOscillator();
+      const flt = ac.createBiquadFilter();
+      const g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(480, now);
+      osc.frequency.exponentialRampToValueAtTime(720, now + 0.11);
+      osc.frequency.exponentialRampToValueAtTime(510, now + 0.28);
+      flt.type = 'lowpass';
+      flt.frequency.value = 1400;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 0.34);
+
+      // Soft warm purr rumble
+      const purr = ac.createOscillator();
+      const lfo = ac.createOscillator();
+      const lfoG = ac.createGain();
+      const pg = ac.createGain();
+      purr.type = 'sine';
+      purr.frequency.value = 54;
+      lfo.frequency.value = 24;
+      lfoG.gain.value = 0.045;
+      pg.gain.setValueAtTime(0.001, now + 0.12);
+      pg.gain.linearRampToValueAtTime(0.06, now + 0.35);
+      pg.gain.exponentialRampToValueAtTime(0.0008, now + 1.45);
+      lfo.connect(lfoG);
+      lfoG.connect(pg.gain);
+      purr.connect(pg);
+      pg.connect(ac.destination);
+      purr.start(now + 0.12);
+      lfo.start(now + 0.12);
+      purr.stop(now + 1.5);
+      lfo.stop(now + 1.5);
+    }
+
+    let lastWipeSfx = 0;
+    function playWipeRustle() {
+      if (!ac) return;
+      const now = ac.currentTime;
+      if (now - lastWipeSfx < 0.075) return;
+      lastWipeSfx = now;
+      const ns = ac.createBufferSource();
+      ns.buffer = noiseBuf;
+      const flt = ac.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.value = 2200 + Math.random() * 600;
+      flt.Q.value = 1.6;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.045, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      ns.connect(flt);
+      flt.connect(g);
+      g.connect(ac.destination);
+      ns.start(now, Math.random(), 0.09);
+    }
+
+    function syncChannel() {
+      if (!ac) return;
+      const now = ac.currentTime;
+      master.gain.setTargetAtTime(state.radioChannel === 0 ? 0.0001 : 0.72, now, 0.08);
+      const wantMusic = state.radioChannel === 1 || state.radioChannel === 2;
+      musicBus.gain.setTargetAtTime(wantMusic ? 0.55 : 0.0001, now, 0.12);
+      noteTimer = 0.05;
+    }
+
+    function update(dt, t) {
+      if (!ac || ac.state !== 'running') return;
+      // Modulate blizzard wind cutoff gently
+      if (windFilter) {
+        windFilter.frequency.value = 310 + Math.sin(t * 0.43) * 110 + Math.sin(t * 1.17) * 45;
+      }
+      // Music scheduler
+      if (state.radioChannel === 1) {
+        noteTimer -= dt;
+        if (noteTimer <= 0) {
+          playLofiChord();
+          noteTimer = 2.65;
+        }
+      } else if (state.radioChannel === 2) {
+        noteTimer -= dt;
+        if (noteTimer <= 0) {
+          playMusicBoxNote();
+          noteTimer = 0.52;
+        }
+      }
+    }
+
+    return { unlock, playRailClack, playLampClick, playCatPurrMeow, playWipeRustle, syncChannel, update };
+  })();
+
+  // =========================================================================
+  // 8. SIMULATION UPDATE LOOP
+  // =========================================================================
+  let lastRailBeat = -1;
+  let steamTimer = 0;
+
+  function update(dt) {
+    state.time += dt;
+    const t = state.time;
+
+    // 1. Rail seam cadence ("da-dum ... da-dum ...") every 1.65s
+    const cycle = 1.65;
+    const phase = (t % cycle) / cycle;
+    const beatIndex = Math.floor(t / cycle) * 2 + (phase > 0.14 ? 1 : 0);
+    if (beatIndex !== lastRailBeat) {
+      lastRailBeat = beatIndex;
+      const isSecond = (beatIndex & 1) === 1;
+      state.railJolt = isSecond ? 1.0 : 0.75;
+      state.scarfVel += isSecond ? 0.9 : -0.7;
+      AudioEngine.playRailClack(isSecond ? 1.0 : 0.78);
+    }
+    state.railJolt *= Math.exp(-dt * 14);
+
+    // Scarf damped pendulum
+    const acc = -14 * state.scarfAngle - 2.6 * state.scarfVel + Math.sin(t * 1.9) * 0.45;
+    state.scarfVel += acc * dt;
+    state.scarfAngle = clamp(state.scarfAngle + state.scarfVel * dt, -0.55, 0.55);
+
+    // 2. Snowflakes
+    const ww = L.win.w, wh = L.win.h;
+    for (const fl of state.snow) {
+      fl.x += fl.vx * dt;
+      fl.y += (fl.vy + Math.sin(t * 2.5 + fl.phase) * 5) * dt;
+      if (fl.x < 0) fl.x += ww;
+      if (fl.y > wh) { fl.y -= wh; fl.x = Math.random() * ww; }
+    }
+
+    // 3. Railway signals & dark-room light sweep
+    for (const sig of state.signals) {
+      sig.x -= 155 * dt;
+      if (!sig.triggered && sig.x < L.win.w * 0.65 && sig.x > 0) {
+        sig.triggered = true;
+        if (!state.lampOn) {
+          state.activeSweep = { color: sig.color, progress: 0 };
+        }
+      }
+      if (sig.x < -80) {
+        sig.x = 680 + Math.random() * 260;
+        sig.triggered = false;
+      }
+    }
+    if (state.activeSweep) {
+      state.activeSweep.progress += dt * 1.45;
+      if (state.activeSweep.progress >= 1.05) state.activeSweep = null;
+    }
+
+    // 4. Cat mood timer
+    if (state.cat.mood === 'happy') {
+      state.cat.happyTimer -= dt;
+      if (state.cat.happyTimer <= 0) {
+        state.cat.mood = 'sleep';
+      }
+    }
+
+    // 5. Mug steam particles
+    steamTimer -= dt;
+    if (steamTimer <= 0) {
+      steamTimer = 0.24;
+      state.particles.push({
+        type: 'steam',
+        x: L.mug.x + 3 + Math.random() * 7,
+        y: L.mug.y,
+        vx: -2.2 + Math.random() * 3.5,
+        vy: -(8 + Math.random() * 5),
+        size: Math.random() > 0.5 ? 2 : 1,
+        life: 1.5,
+        maxLife: 1.5
+      });
+    }
+
+    // Update all particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt + (p.type === 'steam' ? Math.sin(t * 4 + i) * 3 * dt : 0);
+      p.y += p.vy * dt;
+    }
+
+    // 6. Slow frost condensation regrowth (~38 seconds to regrow fully, throttled at 8Hz)
+    frostRegrowAcc += dt;
+    if (frostRegrowAcc >= 0.125) {
+      const stepDt = frostRegrowAcc;
+      frostRegrowAcc = 0;
+      const rate = stepDt / 38.0;
+      let changed = false;
+      const n = frostGrid.length;
+      for (let i = 0; i < n; i++) {
+        const cur = frostGrid[i];
+        const tgt = frostTarget[i];
+        if (cur < tgt) {
+          frostGrid[i] = Math.min(tgt, cur + rate);
+          changed = true;
+        }
+      }
+      if (changed) frostDirty = true;
+    }
+
+    state.wipeEnergy *= Math.exp(-dt * 8);
+    AudioEngine.update(dt, t);
+  }
+
+  // =========================================================================
+  // 9. COMPOSITE FRAME & UPSCALE PIXEL-PERFECT
+  // =========================================================================
+  function render() {
+    const t = state.time;
+    const joltY = state.railJolt > 0.42 ? 1 : 0;
+
+    // 1. Exterior snowy landscape + interactive frost inside window bounds
+    ctx.fillStyle = '#080d18';
+    ctx.fillRect(0, 0, LW, LH);
+    renderWindowExterior(t);
+
+    // 2. Pre-baked compartment foreground (Lamp ON or Lamp OFF)
+    ctx.drawImage(state.lampOn ? interiorOn : interiorOff, 0, joltY);
+
+    // 3. Dynamic interior elements
+    renderCurtains(t, joltY);
+    renderScarf(joltY);
+    renderRadioLEDs(t, joltY);
+    renderOrangeCat(t, joltY);
+    renderParticles();
+    renderWarmLampFlicker(t);
+    renderDarkRoomSignalSweep();
+
+    // 4. Crisp nearest-neighbor upscale to full display canvas
+    stageCtx.imageSmoothingEnabled = false;
+    stageCtx.drawImage(buf, 0, 0, LW, LH, 0, 0, stage.width, stage.height);
+  }
+
+  // =========================================================================
+  // 10. INTERACTION (POINTER WIPE, CAT TAP, UI BUTTONS)
+  // =========================================================================
+  function clientToLogical(clientX, clientY) {
+    const rect = stage.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / Math.max(rect.width, 1)) * LW,
+      y: ((clientY - rect.top) / Math.max(rect.height, 1)) * LH
+    };
+  }
+
+  function inWindow(lx, ly) {
+    const w = L.win;
+    return lx >= w.x && lx <= w.x + w.w && ly >= w.y && ly <= w.y + w.h;
+  }
+
+  function inCat(lx, ly) {
+    const c = L.cat;
+    return Math.hypot(lx - c.x, ly - c.y) <= c.r;
+  }
+
+  function triggerCatLove() {
+    state.cat.mood = 'happy';
+    state.cat.happyTimer = 4.6;
+    AudioEngine.playCatPurrMeow();
+    // Spawn pixel pink hearts + music notes
+    const c = L.cat;
+    for (let i = 0; i < 4; i++) {
+      state.particles.push({
+        type: 'heart',
+        x: c.x - 10 + i * 7 + (Math.random() - 0.5) * 3,
+        y: c.y - 10 - Math.random() * 4,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -(11 + Math.random() * 6),
+        life: 1.7 + i * 0.25,
+        maxLife: 1.7 + i * 0.25
+      });
+    }
+    for (let i = 0; i < 2; i++) {
+      state.particles.push({
+        type: 'note',
+        x: c.x - 4 + i * 11,
+        y: c.y - 14,
+        vx: (i === 0 ? -4 : 5),
+        vy: -(13 + Math.random() * 4),
+        life: 1.9,
+        maxLife: 1.9
+      });
+    }
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    AudioEngine.unlock();
+    const pt = clientToLogical(e.clientX, e.clientY);
+    if (inCat(pt.x, pt.y)) {
+      triggerCatLove();
+      return;
+    }
+    if (inWindow(pt.x, pt.y)) {
+      state.pointerDown = true;
+      const wx = pt.x - L.win.x;
+      const wy = pt.y - L.win.y;
+      state.lastWinPt = { x: wx, y: wy };
+      wipeFrostLine(wx, wy, wx, wy);
+      AudioEngine.playWipeRustle();
+      stage.setPointerCapture && stage.setPointerCapture(e.pointerId);
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!state.pointerDown) return;
+    const pt = clientToLogical(e.clientX, e.clientY);
+    const wx = clamp(pt.x - L.win.x, 0, L.win.w - 1);
+    const wy = clamp(pt.y - L.win.y, 0, L.win.h - 1);
+    if (state.lastWinPt) {
+      wipeFrostLine(state.lastWinPt.x, state.lastWinPt.y, wx, wy);
+      AudioEngine.playWipeRustle();
+    }
+    state.lastWinPt = { x: wx, y: wy };
+  });
+
+  function endPointer() {
+    state.pointerDown = false;
+    state.lastWinPt = null;
+  }
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+
+  // UI buttons
+  const btnLamp = document.getElementById('btn-lamp');
+  const btnRadio = document.getElementById('btn-radio');
+  const radioBadge = document.getElementById('radio-badge');
+  const btnFrost = document.getElementById('btn-frost');
+  const statusToast = document.getElementById('status-toast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    statusToast.textContent = msg;
+    statusToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => statusToast.classList.remove('show'), 1600);
+  }
+
+  function updateLampUI() {
+    btnLamp.classList.toggle('active', state.lampOn);
+    btnLamp.classList.toggle('dim', !state.lampOn);
+  }
+
+  function updateRadioUI() {
+    const ch = state.radioChannel;
+    radioBadge.textContent = ch === 0 ? '×' : String(ch);
+    btnRadio.classList.toggle('active', ch !== 0);
+    btnRadio.classList.toggle('dim', ch === 0);
+  }
+
+  btnLamp.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.lampOn = !state.lampOn;
+    frostDirty = true;
+    AudioEngine.playLampClick();
+    updateLampUI();
+    showToast(state.lampOn ? '暖灯已开启' : '暗室模式');
+  });
+
+  const CHANNEL_LABELS = {
+    1: '电台 1 · 深夜雪原电钢',
+    2: '电台 2 · 怀旧八音盒',
+    3: '电台 3 · 铁道风雪白噪',
+    0: '电台已静音'
+  };
+
+  btnRadio.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AudioEngine.unlock();
+    state.radioChannel = (state.radioChannel + 1) % 4;
+    if (state.radioChannel === 0) {
+      // order: 1 -> 2 -> 3 -> 0 (mute) -> 1
+    }
+    AudioEngine.syncChannel();
+    AudioEngine.playLampClick();
+    updateRadioUI();
+    showToast(CHANNEL_LABELS[state.radioChannel]);
+  });
+
+  btnFrost.addEventListener('click', (e) => {
+    e.stopPropagation();
+    AudioEngine.unlock();
+    resetFrost();
+    AudioEngine.playWipeRustle();
+    showToast('窗霜已重置');
+  });
+
+  // =========================================================================
+  // 11. RESIZE & MAIN LOOP
+  // =========================================================================
+  function resize() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    stage.width = Math.max(1, Math.round(vw * dpr));
+    stage.height = Math.max(1, Math.round(vh * dpr));
+    stage.style.width = vw + 'px';
+    stage.style.height = vh + 'px';
+
+    L = computeLayout(vw, vh);
+    buf.width = LW;
+    buf.height = LH;
+    ctx.imageSmoothingEnabled = false;
+    stageCtx.imageSmoothingEnabled = false;
+
+    bakeSky();
+    bakeInterior(interiorOn, onCtx, true);
+    bakeInterior(interiorOff, offCtx, false);
+    initFrostBuffer();
+  }
+
+  initWorldProps();
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Fade out title toast after ~2.2s
+  setTimeout(() => {
+    const tEl = document.getElementById('title-toast');
+    if (tEl) tEl.classList.add('hidden');
+  }, 2200);
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Read-only diagnostic hook for automated testing
+  window.__SNOW_TRAIN__ = {
+    getInfo() {
+      let cleared = 0;
+      if (frostGrid && frostTarget) {
+        for (let i = 0; i < frostGrid.length; i++) {
+          if (frostTarget[i] - frostGrid[i] > 0.15) cleared++;
+        }
+      }
+      return {
+        logicalW: LW,
+        logicalH: LH,
+        portrait: isPortrait,
+        lampOn: state.lampOn,
+        radioChannel: state.radioChannel,
+        catMood: state.cat.mood,
+        activeHearts: state.particles.filter(p => p.type === 'heart').length,
+        frostClearedPixels: cleared,
+        layout: L
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

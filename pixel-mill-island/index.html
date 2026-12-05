@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>像素浮空水车岛 · Pixel Mill Island</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #101828;
+      font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+    #title-toast {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 16px;
+      background: rgba(16, 22, 36, 0.84);
+      border: 2px solid #d9b676;
+      color: #f8eed8;
+      font-size: 13px;
+      letter-spacing: 0.2em;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.9s ease;
+      white-space: nowrap;
+      z-index: 10;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.45);
+    }
+    #title-toast.hidden { opacity: 0; }
+    .hud {
+      position: fixed;
+      right: max(12px, env(safe-area-inset-right) + 10px);
+      bottom: max(14px, env(safe-area-inset-bottom) + 12px);
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+    .px-btn {
+      appearance: none;
+      background: #1d2638;
+      color: #f4ebd8;
+      border: 2px solid #8ea2be;
+      box-shadow: 0 3px 0 #0c111c;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+    }
+    .px-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0c111c; }
+    .px-btn.on { background: #365772; border-color: #f0c975; color: #fff6dc; }
+  </style>
+</head>
+<body>
+  <div id="title-toast">像素浮空水车岛</div>
+  <canvas id="screen"></canvas>
+  <div class="hud">
+    <button class="px-btn" id="btn-gate" type="button">水闸:开</button>
+    <button class="px-btn" id="btn-rain" type="button">晴空</button>
+    <button class="px-btn" id="btn-time" type="button">晴晨</button>
+    <button class="px-btn" id="btn-audio" type="button">静音</button>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== 1. 16-BIT PALETTES (MORNING / SUNSET / NIGHT) ====================
+    const PALETTES = [
+      {
+        id: 'day', name: '晴晨',
+        skyTop: '#3e78b8', skyMid: '#76b5e2', skyBot: '#c6e5f2',
+        cloudLight: '#ffffff', cloudMid: '#dcebf7', cloudDark: '#a7c3de',
+        grassTop: '#6ec052', grassMid: '#4f9c42', grassDark: '#367234',
+        cliffLight: '#8e7764', cliffMid: '#6b5648', cliffDark: '#47372f', cliffDeep: '#2e221e',
+        waterTop: '#66d2f0', waterMid: '#3aa4d6', waterFoam: '#e6fbff',
+        woodLight: '#c48a4c', woodMid: '#8f5a2c', woodDark: '#593418',
+        stoneLight: '#c4c7cc', stoneMid: '#8e95a0', stoneDark: '#5d6572',
+        roofLight: '#c95642', roofDark: '#8c3328',
+        maple1: '#e65b45', maple2: '#f48b48', pine1: '#357444', pine2: '#235232',
+        winGlow: '#9ec4d8', night: false
+      },
+      {
+        id: 'sunset', name: '落日',
+        skyTop: '#3c2c5c', skyMid: '#a84e62', skyBot: '#f4a862',
+        cloudLight: '#ffe0a8', cloudMid: '#e89678', cloudDark: '#8c4c6a',
+        grassTop: '#8aa244', grassMid: '#5f7836', grassDark: '#3c5228',
+        cliffLight: '#966858', cliffMid: '#6e4942', cliffDark: '#482d2d', cliffDeep: '#2c1b1e',
+        waterTop: '#f2b886', waterMid: '#c4726e', waterFoam: '#fff0d6',
+        woodLight: '#cc7c44', woodMid: '#924c28', woodDark: '#562916',
+        stoneLight: '#c8b2aa', stoneMid: '#8e7878', stoneDark: '#5b4b52',
+        roofLight: '#d65c3e', roofDark: '#8c3024',
+        maple1: '#f06238', maple2: '#ffb048', pine1: '#3a5c3c', pine2: '#233b2a',
+        winGlow: '#ffd468', night: false
+      },
+      {
+        id: 'night', name: '星夜',
+        skyTop: '#0b1224', skyMid: '#162442', skyBot: '#243c60',
+        cloudLight: '#4e688c', cloudMid: '#314768', cloudDark: '#1c2b46',
+        grassTop: '#2e5d4c', grassMid: '#1f443b', grassDark: '#142c29',
+        cliffLight: '#4a4c5e', cliffMid: '#343647', cliffDark: '#222433', cliffDeep: '#141622',
+        waterTop: '#4aa8d8', waterMid: '#246694', waterFoam: '#b6ebff',
+        woodLight: '#6e5242', woodMid: '#4c362c', woodDark: '#2e1f1a',
+        stoneLight: '#768296', stoneMid: '#525c70', stoneDark: '#343c4c',
+        roofLight: '#6c3c44', roofDark: '#45222c',
+        maple1: '#863842', maple2: '#ad564a', pine1: '#1a3d38', pine2: '#102928',
+        winGlow: '#ffcf64', night: true
+      }
+    ];
+
+    // ==================== 2. STATE ====================
+    const state = {
+      timeIdx: 0,      // 0 morning, 1 sunset, 2 night
+      gateMode: 1,     // 0 closed, 1 normal, 2 full
+      raining: false,
+      wheelAngle: 0,
+      wheelBoost: 0,
+      beaconAngle: 0,
+      t: 0
+    };
+
+    // ==================== 3. 16-BIT WEB AUDIO ====================
+    class IslandAudio {
+      constructor() {
+        this.ctx = null;
+        this.on = false;
+        this.master = null;
+        this.waterGain = null;
+        this.rainGain = null;
+        this.nextClack = 0;
+        this.step = 0;
+        this.melody = [523.25, 0, 659.25, 587.33, 440, 0, 392, 440, 523.25, 0, 783.99, 659.25, 587.33, 0, 523.25, 0];
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.0001;
+        this.master.connect(this.ctx.destination);
+
+        // Noise buffer for waterfall & rain
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * 2, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+        const wSrc = this.ctx.createBufferSource();
+        wSrc.buffer = buf; wSrc.loop = true;
+        const wFlt = this.ctx.createBiquadFilter();
+        wFlt.type = 'lowpass'; wFlt.frequency.value = 680;
+        this.waterGain = this.ctx.createGain();
+        this.waterGain.gain.value = 0.12;
+        wSrc.connect(wFlt); wFlt.connect(this.waterGain); this.waterGain.connect(this.master);
+        wSrc.start();
+
+        const rSrc = this.ctx.createBufferSource();
+        rSrc.buffer = buf; rSrc.loop = true;
+        const rFlt = this.ctx.createBiquadFilter();
+        rFlt.type = 'bandpass'; rFlt.frequency.value = 2400; rFlt.Q.value = 0.7;
+        this.rainGain = this.ctx.createGain();
+        this.rainGain.gain.value = 0.0001;
+        rSrc.connect(rFlt); rFlt.connect(this.rainGain); this.rainGain.connect(this.master);
+        rSrc.start();
+
+        setInterval(() => this.musicTick(), 420);
+      }
+
+      toggle() {
+        this.init();
+        this.on = !this.on;
+        if (this.ctx && this.master) {
+          this.master.gain.setTargetAtTime(this.on ? 0.55 : 0.0001, this.ctx.currentTime, 0.1);
+        }
+        this.syncLevels();
+        return this.on;
+      }
+
+      syncLevels() {
+        if (!this.ctx || !this.waterGain) return;
+        const now = this.ctx.currentTime;
+        const flow = state.gateMode === 0 ? 0.025 : (state.gateMode === 1 ? 0.11 : 0.20);
+        this.waterGain.gain.setTargetAtTime(flow, now, 0.12);
+        this.rainGain.gain.setTargetAtTime(state.raining ? 0.09 : 0.0001, now, 0.15);
+      }
+
+      playChirp(freq = 660) {
+        if (!this.on || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(freq, now);
+        o.frequency.setValueAtTime(freq * 1.25, now + 0.045);
+        g.gain.setValueAtTime(0.05, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + 0.12);
+      }
+
+      playWoodClack() {
+        if (!this.on || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(210, now);
+        o.frequency.exponentialRampToValueAtTime(95, now + 0.04);
+        g.gain.setValueAtTime(0.055, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + 0.05);
+      }
+
+      musicTick() {
+        if (!this.on || !this.ctx) return;
+        const f = this.melody[this.step % this.melody.length];
+        this.step++;
+        if (f <= 0) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(state.timeIdx === 2 ? f * 0.5 : f, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.045, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + 0.4);
+      }
+    }
+
+    const audio = new IslandAudio();
+
+    // ==================== 4. PIXEL BUFFER & ISOMETRIC MATH ====================
+    const screen = document.getElementById('screen');
+    const sctx = screen.getContext('2d', { alpha: false });
+
+    const buf = document.createElement('canvas');
+    const ctx = buf.getContext('2d', { alpha: false });
+
+    let LW = 320, LH = 180;
+    let isPortrait = false;
+    let OX = 160, OY = 56; // Isometric island origin in logical pixels
+
+    // Isometric grid projection (2:1 crisp pixel ratio)
+    const TW = 12, TH = 6;
+    function iso(gx, gy, gz = 0) {
+      return {
+        x: Math.round(OX + (gx - gy) * (TW >> 1)),
+        y: Math.round(OY + (gx + gy) * (TH >> 1) - gz * 4)
+      };
+    }
+
+    function px(x, y, w, h, col) {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    // Draw a crisp isometric tile diamond
+    function drawIsoTile(gx, gy, gz, topCol, leftCol, rightCol, depthPx = 6) {
+      const p = iso(gx, gy, gz);
+      const hw = TW >> 1;
+      const hh = TH >> 1;
+      // Top diamond (pixel-stepped for razor-sharp 16-bit edges)
+      ctx.fillStyle = topCol;
+      for (let r = 0; r < hh; r++) {
+        const span = (r + 1) * 2;
+        ctx.fillRect(p.x - span, p.y + r, span * 2, 1);
+        ctx.fillRect(p.x - span, p.y + TH - 1 - r, span * 2, 1);
+      }
+      if (depthPx > 0) {
+        // Left face
+        ctx.fillStyle = leftCol;
+        for (let c = 0; c < hw; c++) {
+          const yOff = Math.floor(c * 0.5);
+          ctx.fillRect(p.x - hw + c, p.y + hh + yOff, 1, depthPx);
+        }
+        // Right face
+        ctx.fillStyle = rightCol;
+        for (let c = 0; c < hw; c++) {
+          const yOff = Math.floor((hw - 1 - c) * 0.5);
+          ctx.fillRect(p.x + c, p.y + hh + yOff, 1, depthPx);
+        }
+      }
+    }
+
+    // ==================== 5. ISLAND MAP & DYNAMIC ENTITIES ====================
+    // 10x10 isometric floating island height & tile type
+    // Types: 0=void, 1=grass, 2=water, 3=stone path, 4=spring basin
+    const GRID = 10;
+    const islandTiles = [];
+    for (let y = 0; y < GRID; y++) {
+      islandTiles[y] = [];
+      for (let x = 0; x < GRID; x++) {
+        const dx = x - 4.4, dy = y - 4.4;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4.65) {
+          islandTiles[y][x] = { type: 0, h: 0, cliff: 0 };
+        } else {
+          let h = 1;
+          let type = 1;
+          // Raised northwest plateau (spring & stone mill)
+          if (x <= 4 && y <= 4) h = 3;
+          else if (x <= 5 && y <= 5) h = 2;
+          // Spring pool at (1,1)-(2,2)
+          if (x >= 1 && x <= 2 && y >= 1 && y <= 2) { type = 4; h = 3; }
+          // Stone aqueduct channel leading to waterwheel at (4,3) -> (5,3) -> waterfall at (9,5)
+          if ((y === 2 && x >= 3 && x <= 4) || (x === 4 && y >= 2 && y <= 4)) { type = 2; h = 3; }
+          if ((x === 5 && y >= 4 && y <= 6) || (y === 6 && x >= 5 && x <= 8)) { type = 2; h = 1; }
+          // Stone steps / path
+          if ((x === 3 && y >= 4 && y <= 7) || (y === 7 && x >= 3 && x <= 5)) { type = 3; }
+          const cliff = Math.max(8, Math.round(28 - dist * 4.5 + ((x * 7 + y * 13) % 6)));
+          islandTiles[y][x] = { type, h, cliff };
+        }
+      }
+    }
+
+    // Dynamic entities
+    const clouds = [];
+    const birds = [];
+    const stars = [];
+    const particles = []; // mist, smoke, leaves, bubbles, fireflies
+    const rainDrops = [];
+    const villagers = [
+      { gx: 3.2, gy: 5.5, path: [[3.2,5.5],[3.2,7.2],[5.0,7.2],[4.2,7.2]], pi: 0, cloak: '#d94c4c', wait: 0, bubble: 0, bType: 'heart' },
+      { gx: 6.5, gy: 3.2, path: [[6.5,3.2],[7.6,4.2],[6.2,4.8],[5.8,3.4]], pi: 0, cloak: '#4898d8', wait: 0, bubble: 0, bType: 'note' },
+      { gx: 2.0, gy: 6.5, path: [[2.0,6.5],[2.8,7.4],[3.6,6.8],[2.4,5.8]], pi: 0, cloak: '#e6b244', wait: 0, bubble: 0, bType: 'star' }
+    ];
+
+    function initWorldEntities() {
+      clouds.length = 0;
+      for (let i = 0; i < 8; i++) {
+        clouds.push({
+          x: Math.random() * LW,
+          y: 12 + (i % 4) * (LH * 0.16) + Math.random() * 14,
+          w: 26 + (i % 3) * 14,
+          speed: 3 + (i % 3) * 1.8,
+          back: i < 5
+        });
+      }
+      stars.length = 0;
+      for (let i = 0; i < 42; i++) {
+        stars.push({ x: (i * 53) % 340, y: (i * 29) % 210, phase: i * 0.7 });
+      }
+      birds.length = 0;
+      for (let i = 0; i < 3; i++) {
+        birds.push({ x: Math.random() * LW, y: 20 + i * 16, speed: 12 + i * 3, flap: i * 1.1 });
+      }
+      rainDrops.length = 0;
+      for (let i = 0; i < 55; i++) {
+        rainDrops.push({ x: Math.random() * 340, y: Math.random() * 380, len: 5 + (i % 4) });
+      }
+    }
+
+    function spawnParticle(x, y, vx, vy, col, life, kind = 'dot') {
+      if (particles.length > 140) particles.shift();
+      particles.push({ x, y, vx, vy, col, life, maxLife: life, kind });
+    }
+
+    // ==================== 6. PIXEL ART STRUCTURES ====================
+    function drawMillHouse(pal, bob) {
+      // Positioned on upper plateau around (1.8, 3.6, h=3)
+      const p = iso(2.0, 3.8, 3);
+      const bx = p.x - 12, by = p.y - 16 + bob;
+
+      // Stone foundation & walls (left sunlit, right shaded)
+      px(bx, by + 7, 13, 12, pal.stoneLight);
+      px(bx + 13, by + 7, 11, 12, pal.stoneMid);
+      px(bx + 13, by + 16, 11, 3, pal.stoneDark);
+      // Timber beams
+      px(bx, by + 7, 13, 2, pal.woodMid);
+      px(bx + 13, by + 7, 11, 2, pal.woodDark);
+      px(bx + 6, by + 7, 2, 12, pal.woodMid);
+
+      // Pitched 16-bit tiled roof
+      for (let r = 0; r < 8; r++) {
+        px(bx - 2 + r, by + 7 - r, 17 - r, 1, pal.roofLight);
+        px(bx + 13, by + 7 - r, 13 - r, 1, pal.roofDark);
+      }
+      // Roof ridge
+      px(bx + 6, by - 1, 12, 2, pal.woodLight);
+
+      // Brick chimney with warm smoke
+      px(bx + 16, by - 5, 4, 8, pal.stoneDark);
+      px(bx + 15, by - 6, 6, 2, pal.stoneMid);
+
+      // Warm glowing windows & wooden door
+      px(bx + 2, by + 11, 3, 4, pal.winGlow);
+      px(bx + 9, by + 11, 3, 4, pal.winGlow);
+      px(bx + 16, by + 12, 4, 7, pal.woodDark);
+      px(bx + 17, by + 13, 2, 2, pal.winGlow);
+
+      // Night warm light halo on ground
+      if (pal.night) {
+        ctx.fillStyle = 'rgba(255, 206, 102, 0.20)';
+        ctx.fillRect(bx - 2, by + 18, 16, 4);
+      }
+    }
+
+    function drawWaterWheel(pal, bob) {
+      // Attached right beside the mill on the cliff drop at (4.5, 4.2, h=2)
+      const p = iso(4.4, 4.3, 2.2);
+      const cx = p.x, cy = p.y - 2 + bob;
+      const R = 9;
+
+      // Dark wooden housing / trough support
+      px(cx - 3, cy - 11, 6, 3, pal.woodDark);
+
+      // Rotating 8-spoke wooden waterwheel
+      ctx.fillStyle = pal.woodDark;
+      for (let i = 0; i < 8; i++) {
+        const a = state.wheelAngle + (i / 8) * Math.PI * 2;
+        const x1 = Math.round(cx + Math.cos(a) * R);
+        const y1 = Math.round(cy + Math.sin(a) * R);
+        const xm = Math.round(cx + Math.cos(a) * (R * 0.5));
+        const ym = Math.round(cy + Math.sin(a) * (R * 0.5));
+        px(xm, ym, 2, 2, pal.woodMid);
+        // Paddle bucket
+        px(x1 - 1, y1 - 1, 3, 2, (i % 2 === 0) ? pal.woodLight : pal.woodMid);
+        // Water splash droplet on downward side when gate open
+        if (state.gateMode > 0 && Math.sin(a) > 0.2 && Math.cos(a) > 0) {
+          px(x1 + 1, y1 + 1, 2, 1, pal.waterFoam);
+        }
+      }
+
+      // Wheel rim & iron axle
+      for (let d = 0; d < 16; d++) {
+        const a = (d / 16) * Math.PI * 2;
+        px(cx + Math.cos(a) * (R - 2), cy + Math.sin(a) * (R - 2), 1, 1, pal.woodLight);
+      }
+      px(cx - 1, cy - 1, 3, 3, '#d6dce4');
+
+      // Falling water stream from sluice hitting wheel
+      if (state.gateMode > 0) {
+        const sw = state.gateMode === 2 ? 4 : 2;
+        px(cx - 1, cy - 13, sw, 14, pal.waterTop);
+        if (Math.floor(state.t * 10) % 2 === 0) {
+          px(cx, cy - 10, 1, 8, pal.waterFoam);
+        }
+      }
+    }
+
+    function drawSluiceGate(pal, bob) {
+      // Interactive wooden sluice gate on upper aqueduct at (3.6, 2.0, h=3)
+      const p = iso(3.5, 2.0, 3);
+      const gx = p.x - 4, gy = p.y - 6 + bob;
+      // Stone pillars
+      px(gx - 1, gy, 2, 8, pal.stoneMid);
+      px(gx + 7, gy, 2, 8, pal.stoneMid);
+      // Top crossbar
+      px(gx - 2, gy - 1, 12, 2, pal.woodLight);
+      // Sliding gate plank (height depends on gateMode: 0=down/closed, 1=half, 2=up/open)
+      const lift = state.gateMode === 0 ? 4 : (state.gateMode === 1 ? 2 : 0);
+      px(gx + 1, gy + 1 + lift, 6, 4, state.gateMode === 0 ? '#c95642' : pal.woodMid);
+      // Small status pixel flag
+      px(gx + 8, gy - 4, 1, 4, pal.woodLight);
+      px(gx + 9, gy - 4, 3, 2, state.gateMode === 0 ? '#e05246' : (state.gateMode === 2 ? '#64e6a2' : '#f2c85b'));
+    }
+
+    function drawLighthouse(pal, bob) {
+      // Cliffside pixel lighthouse at (7.8, 2.4, h=1)
+      const p = iso(7.8, 2.4, 1);
+      const lx = p.x - 4, ly = p.y - 22 + bob;
+
+      // Rotating beacon beam at night/sunset
+      if (pal.night || state.timeIdx === 1) {
+        const bx = lx + 4, by = ly + 4;
+        const a = state.beaconAngle;
+        ctx.save();
+        ctx.fillStyle = pal.night ? 'rgba(255, 224, 128, 0.20)' : 'rgba(255, 214, 122, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(a - 0.18) * 70, by + Math.sin(a - 0.18) * 34);
+        ctx.lineTo(bx + Math.cos(a + 0.18) * 70, by + Math.sin(a + 0.18) * 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Tapered red & white striped pixel tower
+      px(lx, ly + 15, 8, 7, pal.stoneLight);
+      px(lx + 1, ly + 10, 6, 5, pal.roofLight);
+      px(lx + 1, ly + 6, 6, 4, pal.stoneLight);
+      // Lantern gallery
+      px(lx, ly + 5, 8, 1, pal.stoneDark);
+      px(lx + 2, ly + 2, 4, 3, (pal.night || state.timeIdx === 1) ? '#ffe478' : '#b8e0f0');
+      // Dome cap
+      px(lx + 1, ly + 1, 6, 1, pal.roofDark);
+      px(lx + 2, ly, 4, 1, pal.roofLight);
+    }
+
+    function drawTree(gx, gy, gz, type, pal, bob) {
+      const p = iso(gx, gy, gz);
+      const sway = Math.round(Math.sin(state.t * 1.8 + gx * 1.3 + gy) * 0.8);
+      const tx = p.x, ty = p.y + bob;
+      // Trunk
+      px(tx - 1, ty - 5, 2, 6, pal.woodDark);
+      if (type === 'pine') {
+        px(tx - 4 + sway, ty - 8, 8, 3, pal.pine2);
+        px(tx - 3 + sway, ty - 11, 6, 3, pal.pine1);
+        px(tx - 2 + sway, ty - 14, 4, 3, pal.pine1);
+        px(tx - 1 + sway, ty - 16, 2, 2, pal.grassTop);
+      } else {
+        // Red maple
+        px(tx - 5 + sway, ty - 11, 10, 5, pal.maple1);
+        px(tx - 4 + sway, ty - 14, 8, 4, pal.maple2);
+        px(tx - 2 + sway, ty - 15, 4, 2, pal.maple2);
+      }
+    }
+
+    function drawWaterfall(pal, bob) {
+      const p = iso(8.5, 6.2, 1);
+      const wx = p.x - 2, wy = p.y + 1 + bob;
+      const flowW = state.gateMode === 0 ? 2 : (state.gateMode === 1 ? 5 : 8);
+      const fallH = LH - wy + 6;
+
+      // Main falling column
+      px(wx, wy, flowW, fallH, pal.waterMid);
+      px(wx + 1, wy, Math.max(1, flowW - 2), fallH, pal.waterTop);
+
+      // Animated pixel foam streaks falling down
+      const shift = Math.floor(state.t * (state.gateMode === 2 ? 42 : 24)) % 12;
+      for (let fy = wy + shift; fy < LH; fy += 12) {
+        px(wx + 1, fy, Math.max(1, flowW - 3), 4, pal.waterFoam);
+      }
+
+      // Splash mist at bottom of waterfall
+      const mistY = Math.min(LH - 14, wy + 52);
+      for (let m = 0; m < 4; m++) {
+        const mx = wx - 4 + ((m * 5 + Math.floor(state.t * 8)) % (flowW + 8));
+        const my = mistY + Math.sin(state.t * 4 + m) * 2;
+        px(mx, my, 3, 2, pal.waterFoam);
+      }
+    }
+
+    function drawVillagers(pal, bob) {
+      villagers.forEach(v => {
+        const tileX = Math.max(0, Math.min(GRID - 1, Math.round(v.gx)));
+        const tileY = Math.max(0, Math.min(GRID - 1, Math.round(v.gy)));
+        const gz = islandTiles[tileY][tileX].h || 1;
+        const p = iso(v.gx, v.gy, gz);
+        const stepBob = v.wait > 0 ? 0 : (Math.floor(state.t * 6) % 2);
+        const vx = p.x, vy = p.y - 4 + bob - stepBob;
+
+        // Shadow
+        px(vx - 1, p.y + bob, 3, 1, 'rgba(0,0,0,0.35)');
+        // Cloak body & tiny head
+        px(vx - 1, vy + 2, 3, 3, v.cloak);
+        px(vx - 1, vy, 3, 2, '#f5d2b0');
+
+        // Cute tiny pixel umbrella during rain
+        if (state.raining) {
+          px(vx, vy - 3, 1, 3, '#d8c29d');
+          px(vx - 3, vy - 4, 7, 2, v.cloak);
+          px(vx - 2, vy - 5, 5, 1, '#ffffff');
+        }
+
+        // Emote bubble when tapped
+        if (v.bubble > 0) {
+          px(vx - 3, vy - 11, 7, 6, '#ffffff');
+          px(vx, vy - 5, 1, 1, '#ffffff');
+          px(vx - 1, vy - 9, 3, 2, v.bType === 'heart' ? '#e84a5f' : (v.bType === 'note' ? '#3a86ff' : '#f4b400'));
+        }
+      });
+    }
+
+    // ==================== 7. RENDERING ====================
+    function render() {
+      const pal = PALETTES[state.timeIdx];
+      const bob = Math.round(Math.sin(state.t * 1.35) * 1.8);
+
+      // 1. Sky banded 16-bit gradient
+      const band1 = Math.floor(LH * 0.36);
+      const band2 = Math.floor(LH * 0.68);
+      px(0, 0, LW, band1, pal.skyTop);
+      px(0, band1, LW, band2 - band1, pal.skyMid);
+      px(0, band2, LW, LH - band2, pal.skyBot);
+      // Bayer-like dither seam lines between sky bands
+      for (let x = 0; x < LW; x += 2) {
+        px(x, band1 - 1, 1, 1, pal.skyMid);
+        px(x + 1, band1, 1, 1, pal.skyTop);
+        px(x, band2 - 1, 1, 1, pal.skyBot);
+        px(x + 1, band2, 1, 1, pal.skyMid);
+      }
+
+      // 2. Stars & crescent moon at night, warm sun disk at sunset/day
+      if (pal.night) {
+        stars.forEach((st, i) => {
+          const sx = st.x % LW;
+          const sy = st.y % Math.floor(LH * 0.65);
+          const tw = Math.sin(state.t * 2.5 + st.phase) > 0.2;
+          px(sx, sy, 1, 1, tw ? '#ffffff' : '#7b96be');
+        });
+        // Pixel crescent moon
+        const mx = Math.round(LW * 0.80), my = Math.round(LH * 0.14);
+        px(mx, my, 8, 8, '#fff4cc');
+        px(mx + 2, my - 1, 4, 1, '#fff4cc');
+        px(mx + 2, my + 8, 4, 1, '#fff4cc');
+        px(mx + 3, my + 1, 6, 6, pal.skyTop);
+      } else {
+        const sx = Math.round(LW * 0.80);
+        const sy = Math.round(LH * (state.timeIdx === 1 ? 0.28 : 0.14));
+        px(sx - 5, sy - 5, 10, 10, state.timeIdx === 1 ? '#ffd078' : '#fff7d4');
+        px(sx - 3, sy - 7, 6, 14, state.timeIdx === 1 ? '#ffd078' : '#fff7d4');
+        px(sx - 7, sy - 3, 14, 6, state.timeIdx === 1 ? '#ffd078' : '#fff7d4');
+      }
+
+      // 3. Back drifting pixel clouds
+      clouds.forEach(cl => {
+        if (!cl.back) return;
+        const cx = Math.round(cl.x), cy = Math.round(cl.y);
+        px(cx, cy, cl.w, 5, state.raining ? pal.cloudDark : pal.cloudMid);
+        px(cx + 4, cy - 3, cl.w - 8, 4, state.raining ? pal.cloudMid : pal.cloudLight);
+        px(cx + 2, cy + 4, cl.w - 4, 2, pal.cloudDark);
+      });
+
+      // 4. Distant flying pixel birds (day/sunset)
+      if (!pal.night && !state.raining) {
+        birds.forEach(b => {
+          const bx = Math.round(b.x), by = Math.round(b.y);
+          const up = Math.sin(state.t * 6 + b.flap) > 0;
+          px(bx, by, 1, 1, '#eef5fc');
+          px(bx - 1, up ? by - 1 : by + 1, 1, 1, '#eef5fc');
+          px(bx + 1, up ? by - 1 : by + 1, 1, 1, '#eef5fc');
+        });
+      }
+
+      // 5. Isometric Floating Island (back-to-front painter's order)
+      // Underside tapered floating rock tip
+      const centerP = iso(4.5, 4.5, 0);
+      px(centerP.x - 16, centerP.y + 18 + bob, 32, 10, pal.cliffDark);
+      px(centerP.x - 10, centerP.y + 28 + bob, 20, 8, pal.cliffDeep);
+      px(centerP.x - 4, centerP.y + 36 + bob, 8, 7, pal.cliffDeep);
+      // Hanging pixel vines
+      px(centerP.x - 24, centerP.y + 16 + bob, 1, 11, pal.grassDark);
+      px(centerP.x + 20, centerP.y + 14 + bob, 1, 13, pal.grassDark);
+
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const cell = islandTiles[y][x];
+          if (cell.type === 0) continue;
+          const isWater = cell.type === 2 || cell.type === 4;
+          const shimmer = isWater && ((x + y + Math.floor(state.t * 4)) % 3 === 0);
+          let topCol = ((x + y) % 2 === 0) ? pal.grassTop : pal.grassMid;
+          if (cell.type === 3) topCol = ((x + y) % 2 === 0) ? pal.stoneLight : pal.stoneMid;
+          if (isWater) topCol = (state.gateMode === 0 && cell.type === 2) ? pal.stoneDark : (shimmer ? pal.waterFoam : pal.waterTop);
+
+          const p = iso(x, y, cell.h);
+          const savedOY = OY;
+          OY += bob;
+          drawIsoTile(x, y, cell.h, topCol, pal.cliffLight, pal.cliffMid, cell.cliff);
+          OY = savedOY;
+        }
+      }
+
+      // 6. Waterfall plunging off southeast edge
+      drawWaterfall(pal, bob);
+
+      // 7. Sluice gate, Mill house, Waterwheel, Lighthouse, Trees & Villagers
+      drawSluiceGate(pal, bob);
+      drawTree(0.8, 2.5, 3, 'pine', pal, bob);
+      drawTree(2.8, 0.8, 3, 'maple', pal, bob);
+      drawMillHouse(pal, bob);
+      drawWaterWheel(pal, bob);
+      drawLighthouse(pal, bob);
+      drawTree(6.8, 1.8, 1, 'pine', pal, bob);
+      drawTree(1.8, 7.2, 1, 'maple', pal, bob);
+      drawTree(7.4, 7.6, 1, 'pine', pal, bob);
+      drawVillagers(pal, bob);
+
+      // 8. Particles (chimney smoke, falling maple leaves, waterfall mist, night fireflies)
+      particles.forEach(pt => {
+        px(pt.x, pt.y, pt.kind === 'smoke' ? 2 : 1, pt.kind === 'smoke' ? 2 : 1, pt.col);
+      });
+
+      // 9. Pixel rain streaks
+      if (state.raining) {
+        ctx.fillStyle = pal.night ? 'rgba(155, 205, 255, 0.55)' : 'rgba(220, 240, 255, 0.65)';
+        rainDrops.forEach(rd => {
+          const rx = Math.round(rd.x % LW);
+          const ry = Math.round(rd.y % LH);
+          ctx.fillRect(rx, ry, 1, rd.len);
+        });
+      }
+
+      // 10. Foreground low cloud wisp
+      clouds.forEach(cl => {
+        if (cl.back) return;
+        const cx = Math.round(cl.x), cy = Math.round(LH - 18 + (cl.y % 12));
+        px(cx, cy, cl.w, 4, pal.cloudMid);
+        px(cx + 3, cy - 2, cl.w - 6, 3, pal.cloudLight);
+      });
+
+      // Blit pixel buffer to full-screen display with crisp nearest-neighbor scaling
+      sctx.imageSmoothingEnabled = false;
+      sctx.drawImage(buf, 0, 0, LW, LH, 0, 0, screen.width, screen.height);
+    }
+
+    // ==================== 8. SIMULATION UPDATE ====================
+    let smokeTimer = 0, leafTimer = 0, fireflyTimer = 0, clackAccum = 0;
+
+    function update(dt) {
+      state.t += dt;
+      state.wheelBoost = Math.max(0, state.wheelBoost - dt * 1.4);
+
+      const baseSpeed = state.gateMode === 0 ? 0 : (state.gateMode === 1 ? 1.8 : 3.6);
+      const speed = baseSpeed + state.wheelBoost * 3.5;
+      state.wheelAngle += dt * speed;
+      state.beaconAngle += dt * 0.9;
+
+      // Sync wooden wheel clack audio
+      clackAccum += dt * speed;
+      if (clackAccum > 1.35) {
+        clackAccum = 0;
+        audio.playWoodClack();
+      }
+
+      // Clouds & birds
+      clouds.forEach(cl => {
+        cl.x += cl.speed * dt;
+        if (cl.x > LW + 10) cl.x = -cl.w - 8;
+      });
+      birds.forEach(b => {
+        b.x += b.speed * dt;
+        if (b.x > LW + 12) b.x = -12;
+      });
+
+      // Rain
+      if (state.raining) {
+        rainDrops.forEach(rd => {
+          rd.x -= 28 * dt;
+          rd.y += 145 * dt;
+          if (rd.y > LH) { rd.y = -6; rd.x = Math.random() * (LW + 40); }
+          if (rd.x < 0) rd.x += LW;
+        });
+      }
+
+      // Villagers autonomous stroll
+      villagers.forEach(v => {
+        v.bubble = Math.max(0, v.bubble - dt);
+        if (v.wait > 0) { v.wait -= dt; return; }
+        const target = v.path[v.pi];
+        const dx = target[0] - v.gx, dy = target[1] - v.gy;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.08) {
+          v.pi = (v.pi + 1) % v.path.length;
+          v.wait = 1.2 + Math.random() * 2.2;
+        } else {
+          const sp = state.raining ? 0.9 : 0.55;
+          v.gx += (dx / d) * sp * dt;
+          v.gy += (dy / d) * sp * dt;
+        }
+      });
+
+      // Chimney smoke
+      smokeTimer -= dt;
+      if (smokeTimer <= 0) {
+        smokeTimer = 0.28;
+        const mp = iso(2.0, 3.8, 3);
+        spawnParticle(mp.x + 6, mp.y - 22, 2 + Math.random() * 2, -9 - Math.random() * 4,
+          PALETTES[state.timeIdx].night ? '#6e7e98' : '#edf2f7', 2.2, 'smoke');
+      }
+
+      // Drifting maple leaves
+      leafTimer -= dt;
+      if (leafTimer <= 0) {
+        leafTimer = 0.85;
+        const tp = iso(2.8, 0.8, 3);
+        spawnParticle(tp.x + (Math.random() - 0.5) * 8, tp.y - 12, 6 + Math.random() * 4, 8 + Math.random() * 4,
+          PALETTES[state.timeIdx].maple2, 2.8, 'leaf');
+      }
+
+      // Night fireflies
+      if (PALETTES[state.timeIdx].night) {
+        fireflyTimer -= dt;
+        if (fireflyTimer <= 0) {
+          fireflyTimer = 0.25;
+          const fp = iso(2 + Math.random() * 5, 2 + Math.random() * 5, 2);
+          spawnParticle(fp.x, fp.y - 6, (Math.random() - 0.5) * 8, -4 + (Math.random() - 0.5) * 6, '#ffe875', 2.4, 'firefly');
+        }
+      }
+
+      // Update particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        if (pt.kind === 'leaf') pt.x += Math.sin(state.t * 4 + i) * 6 * dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    // ==================== 9. INTERACTION & CONTROLS ====================
+    function screenToLogical(clientX, clientY) {
+      const r = screen.getBoundingClientRect();
+      return {
+        x: ((clientX - r.left) / r.width) * LW,
+        y: ((clientY - r.top) / r.height) * LH
+      };
+    }
+
+    function cycleGate() {
+      state.gateMode = (state.gateMode + 1) % 3;
+      const names = ['水闸:关', '水闸:开', '水闸:满'];
+      btnGate.textContent = names[state.gateMode];
+      btnGate.classList.toggle('on', state.gateMode === 2);
+      audio.syncLevels();
+      audio.playChirp(state.gateMode === 0 ? 330 : (state.gateMode === 1 ? 520 : 720));
+    }
+
+    function toggleRain() {
+      state.raining = !state.raining;
+      btnRain.textContent = state.raining ? '阵雨' : '晴空';
+      btnRain.classList.toggle('on', state.raining);
+      if (state.raining && state.gateMode === 0) cycleGate();
+      audio.syncLevels();
+      audio.playChirp(480);
+    }
+
+    function cycleTime() {
+      state.timeIdx = (state.timeIdx + 1) % PALETTES.length;
+      btnTime.textContent = PALETTES[state.timeIdx].name;
+      btnTime.classList.toggle('on', state.timeIdx === 2);
+      audio.playChirp(600);
+    }
+
+    screen.addEventListener('pointerdown', e => {
+      const { x, y } = screenToLogical(e.clientX, e.clientY);
+
+      // Hit check: Sluice gate
+      const gp = iso(3.5, 2.0, 3);
+      if (Math.hypot(x - gp.x, y - (gp.y - 3)) < 16) {
+        cycleGate();
+        return;
+      }
+
+      // Hit check: Waterwheel -> manual spin boost
+      const wp = iso(4.4, 4.3, 2.2);
+      if (Math.hypot(x - wp.x, y - wp.y) < 18) {
+        state.wheelBoost = 1.6;
+        audio.playWoodClack();
+        for (let i = 0; i < 6; i++) {
+          spawnParticle(wp.x + (Math.random() - 0.5) * 10, wp.y + 4, (Math.random() - 0.5) * 18, -14 - Math.random() * 10, '#e6fbff', 0.7);
+        }
+        return;
+      }
+
+      // Hit check: Villagers -> emote bubble
+      for (let i = 0; i < villagers.length; i++) {
+        const v = villagers[i];
+        const vp = iso(v.gx, v.gy, 1);
+        if (Math.hypot(x - vp.x, y - (vp.y - 4)) < 16) {
+          v.bubble = 2.4;
+          audio.playChirp(780 + i * 110);
+          return;
+        }
+      }
+
+      // Hit check: Sky clouds -> toggle rain
+      if (y < LH * 0.24) {
+        toggleRain();
+        return;
+      }
+
+      // Otherwise shake maple leaves & pop cheerful sparkle at click
+      const pal = PALETTES[state.timeIdx];
+      for (let i = 0; i < 8; i++) {
+        spawnParticle(x, y, (Math.random() - 0.5) * 26, -12 + (Math.random() - 0.5) * 18,
+          i % 2 === 0 ? pal.maple2 : pal.waterFoam, 1.4, 'leaf');
+      }
+      audio.playChirp(580);
+    });
+
+    const btnGate = document.getElementById('btn-gate');
+    const btnRain = document.getElementById('btn-rain');
+    const btnTime = document.getElementById('btn-time');
+    const btnAudio = document.getElementById('btn-audio');
+
+    btnGate.addEventListener('click', e => { e.stopPropagation(); cycleGate(); });
+    btnRain.addEventListener('click', e => { e.stopPropagation(); toggleRain(); });
+    btnTime.addEventListener('click', e => { e.stopPropagation(); cycleTime(); });
+    btnAudio.addEventListener('click', e => {
+      e.stopPropagation();
+      const on = audio.toggle();
+      btnAudio.textContent = on ? '聆音' : '静音';
+      btnAudio.classList.toggle('on', on);
+      if (on) audio.playChirp(660);
+    });
+
+    // ==================== 10. RESIZE & LOOP ====================
+    function resize() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      isPortrait = vh > vw * 1.05;
+
+      // Native pixel-perfect logical grid: 320x180 desktop / 168x364 portrait
+      if (!isPortrait) {
+        LW = 320;
+        LH = Math.max(160, Math.round(320 * (vh / vw)));
+        OX = Math.round(LW * 0.50);
+        OY = Math.round(LH * 0.34);
+      } else {
+        LW = 168;
+        LH = Math.max(280, Math.round(168 * (vh / vw)));
+        OX = Math.round(LW * 0.50);
+        OY = Math.round(LH * 0.37);
+      }
+
+      buf.width = LW;
+      buf.height = LH;
+      screen.width = Math.round(vw * dpr);
+      screen.height = Math.round(vh * dpr);
+      screen.style.width = vw + 'px';
+      screen.style.height = vh + 'px';
+      initWorldEntities();
+    }
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Verification hook
+    window.__island = {
+      setTime(i) { state.timeIdx = i % PALETTES.length; btnTime.textContent = PALETTES[state.timeIdx].name; },
+      setGate(m) { state.gateMode = m; audio.syncLevels(); },
+      setRain(r) { state.raining = !!r; audio.syncLevels(); },
+      triggerEmote() { villagers.forEach(v => v.bubble = 3.0); }
+    };
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    setTimeout(() => {
+      const el = document.getElementById('title-toast');
+      if (el) el.classList.add('hidden');
+    }, 2200);
+
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

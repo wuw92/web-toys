@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>锦鲤莲池 · Koi &amp; Lotus Pond</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #071917;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Serif SC", serif;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+    #title-toast {
+      position: fixed;
+      top: max(20px, env(safe-area-inset-top) + 14px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 20px;
+      border-radius: 999px;
+      background: rgba(8, 22, 20, 0.62);
+      border: 1px solid rgba(220, 245, 232, 0.2);
+      color: rgba(244, 250, 246, 0.92);
+      font-size: 13px;
+      letter-spacing: 0.28em;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 1;
+      transition: opacity 1s ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    #title-toast.hidden { opacity: 0; }
+    .hud {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right) + 14px);
+      bottom: max(16px, env(safe-area-inset-bottom) + 14px);
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(228, 246, 238, 0.22);
+      background: rgba(8, 24, 22, 0.56);
+      color: rgba(240, 248, 244, 0.9);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      padding: 8px 13px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn:active { transform: scale(0.94); }
+    .btn.active {
+      background: rgba(224, 176, 108, 0.26);
+      border-color: rgba(244, 208, 148, 0.55);
+      color: #fff6e6;
+    }
+  </style>
+</head>
+<body>
+  <div id="title-toast">锦鲤莲池</div>
+  <canvas id="pond"></canvas>
+  <div class="hud">
+    <button class="btn" id="btn-theme" type="button">晴昼</button>
+    <button class="btn" id="btn-feed" type="button">撒饵</button>
+    <button class="btn" id="btn-audio" type="button">静音</button>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== 1. THEMES & COLOR PALETTES ====================
+    const THEMES = [
+      {
+        id: 'day',
+        name: '晴昼',
+        waterTop: [14, 52, 46],
+        waterMid: [9, 38, 35],
+        waterDeep: [5, 22, 22],
+        caustic: [168, 236, 214],
+        causticAlpha: 0.14,
+        sunBeam: [255, 244, 214],
+        sunAlpha: 0.14,
+        rippleLight: 'rgba(220, 250, 240, ',
+        rippleDark: 'rgba(4, 18, 16, ',
+        leafTint: 1.0,
+        fireflies: false
+      },
+      {
+        id: 'dusk',
+        name: '暮荷',
+        waterTop: [46, 34, 30],
+        waterMid: [28, 22, 24],
+        waterDeep: [14, 11, 16],
+        caustic: [255, 186, 118],
+        causticAlpha: 0.15,
+        sunBeam: [255, 168, 96],
+        sunAlpha: 0.20,
+        rippleLight: 'rgba(255, 212, 164, ',
+        rippleDark: 'rgba(18, 8, 12, ',
+        leafTint: 0.86,
+        fireflies: false
+      },
+      {
+        id: 'moon',
+        name: '月夜',
+        waterTop: [10, 22, 38],
+        waterMid: [7, 15, 28],
+        waterDeep: [3, 8, 18],
+        caustic: [138, 188, 248],
+        causticAlpha: 0.12,
+        sunBeam: [176, 212, 255],
+        sunAlpha: 0.12,
+        rippleLight: 'rgba(188, 222, 255, ',
+        rippleDark: 'rgba(2, 6, 14, ',
+        leafTint: 0.68,
+        fireflies: true
+      }
+    ];
+
+    // ==================== 2. WEB AUDIO ENGINE ====================
+    class PondAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.master = null;
+        this.waterGain = null;
+        this.penta = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+        this.lastNote = 0;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.0001;
+        this.master.connect(this.ctx.destination);
+
+        // Gentle pond water bed (filtered pink-ish noise)
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * 3, sr);
+        const d = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < d.length; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          d[i] = (b0 + b1 + b2) * 0.6;
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.value = 460;
+        flt.Q.value = 0.8;
+        this.waterGain = this.ctx.createGain();
+        this.waterGain.gain.value = 0.14;
+        src.connect(flt);
+        flt.connect(this.waterGain);
+        this.waterGain.connect(this.master);
+        src.start();
+      }
+
+      toggle() {
+        this.init();
+        this.enabled = !this.enabled;
+        if (this.ctx && this.master) {
+          this.master.gain.setTargetAtTime(this.enabled ? 0.65 : 0.0001, this.ctx.currentTime, 0.12);
+        }
+        return this.enabled;
+      }
+
+      playDrop(pitchScale = 1, guqin = false) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Water droplet plop (upward pitch sweep)
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        const f0 = (420 + Math.random() * 180) * pitchScale;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 1.95, now + 0.085);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.11, now + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.18);
+
+        // Occasional delicate pentatonic water-harp / guqin harmonic
+        if (guqin && now - this.lastNote > 0.45) {
+          this.lastNote = now;
+          const note = this.penta[Math.floor(Math.random() * this.penta.length)];
+          const o2 = this.ctx.createOscillator();
+          const g2 = this.ctx.createGain();
+          o2.type = 'triangle';
+          o2.frequency.setValueAtTime(note, now + 0.02);
+          g2.gain.setValueAtTime(0.001, now + 0.02);
+          g2.gain.linearRampToValueAtTime(0.065, now + 0.04);
+          g2.gain.exponentialRampToValueAtTime(0.0005, now + 1.9);
+          o2.connect(g2);
+          g2.connect(this.master);
+          o2.start(now + 0.02);
+          o2.stop(now + 2.0);
+        }
+      }
+    }
+
+    const audio = new PondAudio();
+
+    // ==================== 3. CANVAS & PREBAKED ASSETS ====================
+    const canvas = document.getElementById('pond');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let W = 1280, H = 720, DPR = 1;
+    let isPortrait = false;
+
+    let themeIdx = 0;
+    let curTheme = {
+      waterTop: [...THEMES[0].waterTop],
+      waterMid: [...THEMES[0].waterMid],
+      waterDeep: [...THEMES[0].waterDeep],
+      caustic: [...THEMES[0].caustic],
+      causticAlpha: THEMES[0].causticAlpha,
+      sunBeam: [...THEMES[0].sunBeam],
+      sunAlpha: THEMES[0].sunAlpha,
+      leafTint: THEMES[0].leafTint
+    };
+
+    // Offscreen prebaked sprites
+    let pebbleCache = null;
+    let glowWhite = null;
+    let glowGold = null;
+    let causticSprite = null;
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function rgbStr(arr, a = 1) {
+      return `rgba(${Math.round(arr[0])},${Math.round(arr[1])},${Math.round(arr[2])},${a})`;
+    }
+
+    function bakeGlowSprites() {
+      const makeGlow = (r, g, b) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const x = c.getContext('2d');
+        const grd = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+        grd.addColorStop(0, `rgba(${r},${g},${b},0.9)`);
+        grd.addColorStop(0.35, `rgba(${r},${g},${b},0.35)`);
+        grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        x.fillStyle = grd;
+        x.fillRect(0, 0, 128, 128);
+        return c;
+      };
+      glowWhite = makeGlow(255, 255, 255);
+      glowGold = makeGlow(255, 224, 128);
+
+      // Soft organic caustic ribbon tile
+      const cc = document.createElement('canvas');
+      cc.width = cc.height = 256;
+      const cx = cc.getContext('2d');
+      cx.strokeStyle = 'rgba(255,255,255,0.45)';
+      cx.lineCap = 'round';
+      for (let i = 0; i < 14; i++) {
+        cx.lineWidth = 2 + (i % 3) * 1.5;
+        cx.beginPath();
+        const x0 = (i * 37) % 256;
+        const y0 = (i * 61) % 256;
+        cx.moveTo(x0, y0);
+        cx.bezierCurveTo(x0 + 48, y0 - 26, x0 + 92, y0 + 36, x0 + 135, y0 - 12);
+        cx.stroke();
+      }
+      causticSprite = cc;
+    }
+
+    function bakePebbles() {
+      const c = document.createElement('canvas');
+      c.width = Math.round(W * DPR);
+      c.height = Math.round(H * DPR);
+      const g = c.getContext('2d');
+      g.scale(DPR, DPR);
+
+      // Smooth submerged river stones along bottom
+      let seed = 4219;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      const count = Math.min(72, Math.floor((W * H) / 15000));
+      for (let i = 0; i < count; i++) {
+        const px = rand() * W;
+        const py = rand() * H;
+        const rx = 14 + rand() * 36;
+        const ry = rx * (0.58 + rand() * 0.32);
+        const rot = rand() * Math.PI;
+        g.save();
+        g.translate(px, py);
+        g.rotate(rot);
+        // Stone shadow
+        g.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        g.beginPath();
+        g.ellipse(4, 5, rx, ry, 0, 0, Math.PI * 2);
+        g.fill();
+        // Smooth stone body
+        const shade = 22 + Math.floor(rand() * 28);
+        const sg = g.createRadialGradient(-rx * 0.25, -ry * 0.25, 2, 0, 0, rx);
+        sg.addColorStop(0, `rgba(${shade + 22}, ${shade + 32}, ${shade + 28}, 0.28)`);
+        sg.addColorStop(1, `rgba(${shade}, ${shade + 8}, ${shade + 8}, 0.16)`);
+        g.fillStyle = sg;
+        g.beginPath();
+        g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+      pebbleCache = c;
+    }
+
+    // ==================== 4. KOI SOFT-BODY SPINE PHYSICS ====================
+    const KOI_PRESETS = [
+      // Kohaku (Red & White)
+      { base: '#f7f3eb', spots: ['#e64227', '#d8361c'], fin: 'rgba(250, 245, 238, 0.52)', accent: '#ff6644', scale: 1.08 },
+      // Taisho Sanke (White, Vermilion, Ink Black)
+      { base: '#f5f0e6', spots: ['#e34424', '#1d1f24', '#d9381e'], fin: 'rgba(246, 240, 232, 0.48)', accent: '#ff5d3d', scale: 1.0 },
+      // Yamabuki Ogon (Metallic Golden)
+      { base: '#f5bf42', spots: ['#ffda72', '#d99320'], fin: 'rgba(255, 224, 130, 0.56)', accent: '#ffe184', scale: 1.12 },
+      // Showa (Deep Ink, Coral Red, Pearl)
+      { base: '#202429', spots: ['#e84a2c', '#f4efe6', '#d8381c'], fin: 'rgba(235, 235, 240, 0.44)', accent: '#f05a3b', scale: 0.94 },
+      // Tancho (Pure Pearl + Crimson Crown)
+      { base: '#faf7f2', spots: ['#e32d22'], tancho: true, fin: 'rgba(255, 250, 245, 0.55)', accent: '#ff4238', scale: 0.96 },
+      // Soft Apricot Kohaku
+      { base: '#f8efe4', spots: ['#f07838', '#e25624'], fin: 'rgba(255, 238, 222, 0.5)', accent: '#ff8a4c', scale: 0.86 },
+      // Gold-tipped Sanke
+      { base: '#f3ede2', spots: ['#e89c28', '#23262c', '#df5a28'], fin: 'rgba(252, 238, 210, 0.5)', accent: '#f5b041', scale: 0.90 }
+    ];
+
+    class Koi {
+      constructor(preset, idx) {
+        this.preset = preset;
+        const minDim = Math.min(W, H);
+        this.scale = preset.scale * Math.max(0.74, Math.min(1.12, minDim / 680));
+        this.segCount = 14;
+        this.segLen = 7.4 * this.scale;
+        this.x = W * (0.2 + Math.random() * 0.6);
+        this.y = H * (0.2 + Math.random() * 0.6);
+        this.angle = Math.random() * Math.PI * 2;
+        this.speed = 46 + Math.random() * 24;
+        this.targetSpeed = this.speed;
+        this.depth = 0.25 + (idx % 3) * 0.26; // 0 = near surface, 1 = deeper
+        this.targetDepth = this.depth;
+        this.swimPhase = Math.random() * Math.PI * 2;
+        this.turnBias = (Math.random() - 0.5) * 0.5;
+        this.turnTimer = 1.5 + Math.random() * 3;
+        this.excited = 0;
+
+        this.spine = [];
+        for (let i = 0; i < this.segCount; i++) {
+          this.spine.push({
+            x: this.x - Math.cos(this.angle) * i * this.segLen,
+            y: this.y - Math.sin(this.angle) * i * this.segLen,
+            ang: this.angle
+          });
+        }
+
+        // Fixed decorative body markings (relative segment index, offset, radius, color)
+        this.marks = [];
+        if (preset.tancho) {
+          this.marks.push({ seg: 0.7, side: 0, rx: 5.5, ry: 5.5, col: preset.spots[0] });
+        } else {
+          const nSpots = 3 + (idx % 3);
+          for (let s = 0; s < nSpots; s++) {
+            this.marks.push({
+              seg: 1.5 + s * 2.3 + (idx % 2) * 0.4,
+              side: (s % 2 === 0 ? 1 : -1) * (1.2 + (s % 3)),
+              rx: 6.5 + (s % 2) * 3.5,
+              ry: 4.8 + ((s + idx) % 3) * 2.1,
+              col: preset.spots[s % preset.spots.length]
+            });
+          }
+        }
+      }
+
+      update(dt, pellets, vortices) {
+        this.turnTimer -= dt;
+        if (this.turnTimer <= 0) {
+          this.turnBias = (Math.random() - 0.5) * 0.65;
+          this.turnTimer = 1.8 + Math.random() * 3.2;
+        }
+
+        let desiredAngle = this.angle + this.turnBias * dt;
+        let chasingFood = false;
+
+        // 1. Seek nearest food pellet
+        let bestPellet = null;
+        let bestDist = 290;
+        for (let i = 0; i < pellets.length; i++) {
+          const p = pellets[i];
+          if (p.eaten) continue;
+          const d = Math.hypot(p.x - this.x, p.y - this.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestPellet = p;
+          }
+        }
+
+        if (bestPellet) {
+          chasingFood = true;
+          desiredAngle = Math.atan2(bestPellet.y - this.y, bestPellet.x - this.x);
+          this.targetSpeed = 122;
+          this.targetDepth = 0.08; // Rise to surface to eat
+          if (bestDist < 18 * this.scale) {
+            bestPellet.eaten = true;
+            this.excited = 1.0;
+            spawnRipple(bestPellet.x, bestPellet.y, 1.15, true);
+            audio.playDrop(1.25, true);
+          }
+        } else {
+          this.targetSpeed = 48 + this.excited * 55;
+          this.targetDepth = 0.25 + (this.preset.scale > 1 ? 0.12 : 0.35);
+        }
+
+        // 2. React to user swirl vortices
+        for (let i = 0; i < vortices.length; i++) {
+          const v = vortices[i];
+          const dx = this.x - v.x;
+          const dy = this.y - v.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 130 && d > 1) {
+            const push = (1 - d / 130) * 1.8 * v.life;
+            this.x += (v.vx * 0.35 + (dx / d) * 35) * push * dt;
+            this.y += (v.vy * 0.35 + (dy / d) * 35) * push * dt;
+            this.excited = Math.max(this.excited, 0.65);
+          }
+        }
+
+        // 3. Soft boundary steering (keep inside pond with smooth turns)
+        const margin = Math.min(W, H) * 0.14;
+        if (!chasingFood) {
+          if (this.x < margin || this.x > W - margin || this.y < margin || this.y > H - margin) {
+            const toCenter = Math.atan2(H * 0.5 - this.y, W * 0.5 - this.x);
+            let diff = Math.atan2(Math.sin(toCenter - desiredAngle), Math.cos(toCenter - desiredAngle));
+            desiredAngle += diff * 0.9 * dt * 2.4;
+          }
+        }
+
+        // Smooth angular turn
+        const angDiff = Math.atan2(Math.sin(desiredAngle - this.angle), Math.cos(desiredAngle - this.angle));
+        const maxTurn = (chasingFood ? 4.2 : 1.7) * dt;
+        this.angle += Math.max(-maxTurn, Math.min(maxTurn, angDiff));
+
+        this.excited = Math.max(0, this.excited - dt * 0.75);
+        this.speed = lerp(this.speed, this.targetSpeed, Math.min(1, dt * 3.5));
+        this.depth = lerp(this.depth, this.targetDepth, Math.min(1, dt * 2.2));
+        this.swimPhase += dt * (4.8 + this.speed * 0.065);
+
+        // Advance head
+        const sway = Math.sin(this.swimPhase) * 0.12;
+        this.x += Math.cos(this.angle + sway) * this.speed * dt;
+        this.y += Math.sin(this.angle + sway) * this.speed * dt;
+
+        // Wrap safety
+        if (this.x < -120) this.x = W + 110;
+        if (this.x > W + 120) this.x = -110;
+        if (this.y < -120) this.y = H + 110;
+        if (this.y > H + 120) this.y = -110;
+
+        // Solve 14-segment Verlet-like spine chain with organic tail wave
+        this.spine[0].x = this.x;
+        this.spine[0].y = this.y;
+        this.spine[0].ang = this.angle;
+
+        for (let i = 1; i < this.segCount; i++) {
+          const prev = this.spine[i - 1];
+          const cur = this.spine[i];
+          const dx = cur.x - prev.x;
+          const dy = cur.y - prev.y;
+          let a = Math.atan2(dy, dx);
+          // Add subtle sinusoidal tail propulsion wave increasing toward tail
+          const wave = Math.sin(this.swimPhase - i * 0.52) * (i / this.segCount) * 0.11;
+          a += wave * dt * 16;
+          cur.x = prev.x + Math.cos(a) * this.segLen;
+          cur.y = prev.y + Math.sin(a) * this.segLen;
+          cur.ang = a + Math.PI; // forward heading
+        }
+      }
+
+      getWidthAt(i) {
+        // Tapered fusiform koi silhouette
+        const t = i / (this.segCount - 1);
+        let w;
+        if (t < 0.22) w = 0.58 + (t / 0.22) * 0.42;
+        else w = Math.pow(1 - (t - 0.22) / 0.78, 1.25);
+        return Math.max(1.2, w * 13.5 * this.scale);
+      }
+
+      drawShadow(g) {
+        const off = 14 + this.depth * 24;
+        g.save();
+        g.translate(off * 0.75, off);
+        g.fillStyle = `rgba(2, 10, 9, ${0.30 - this.depth * 0.12})`;
+        this.traceBodyPath(g, 0.92);
+        g.fill();
+        g.restore();
+      }
+
+      traceBodyPath(g, widthMult = 1) {
+        const left = [];
+        const right = [];
+        for (let i = 0; i < this.segCount; i++) {
+          const p = this.spine[i];
+          const r = this.getWidthAt(i) * widthMult;
+          const perp = p.ang + Math.PI * 0.5;
+          left.push([p.x + Math.cos(perp) * r, p.y + Math.sin(perp) * r]);
+          right.push([p.x - Math.cos(perp) * r, p.y - Math.sin(perp) * r]);
+        }
+        const head = this.spine[0];
+        const noseR = 7.5 * this.scale * widthMult;
+        g.beginPath();
+        g.moveTo(head.x + Math.cos(head.ang) * noseR, head.y + Math.sin(head.ang) * noseR);
+        for (let i = 0; i < left.length; i++) g.lineTo(left[i][0], left[i][1]);
+        for (let i = right.length - 1; i >= 0; i--) g.lineTo(right[i][0], right[i][1]);
+        g.closePath();
+      }
+
+      draw(g) {
+        const s = this.scale;
+        const p2 = this.spine[2];
+        const p6 = this.spine[6];
+        const tail = this.spine[this.segCount - 1];
+        const tailPrev = this.spine[this.segCount - 2];
+        const tailAng = Math.atan2(tail.y - tailPrev.y, tail.x - tailPrev.x);
+        const finWave = Math.sin(this.swimPhase) * 0.28;
+
+        g.save();
+        g.globalAlpha = 1 - this.depth * 0.16;
+
+        // 1. Translucent silky pectoral & pelvic fins
+        const drawFin = (anchor, side, len, wid, sweep) => {
+          g.save();
+          g.translate(anchor.x, anchor.y);
+          g.rotate(anchor.ang + side * (1.18 + sweep));
+          g.fillStyle = this.preset.fin;
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.bezierCurveTo(len * 0.45, -wid * side, len * 0.95, -wid * 0.5 * side, len, wid * 0.25 * side);
+          g.bezierCurveTo(len * 0.55, wid * 0.55 * side, len * 0.2, wid * 0.35 * side, 0, 0);
+          g.fill();
+          g.restore();
+        };
+
+        drawFin(p2, 1, 24 * s, 10 * s, finWave);
+        drawFin(p2, -1, 24 * s, 10 * s, -finWave);
+        drawFin(p6, 1, 13 * s, 6 * s, finWave * 0.6);
+        drawFin(p6, -1, 13 * s, 6 * s, -finWave * 0.6);
+
+        // 2. Flowing bifurcated translucent tail fin
+        g.save();
+        g.translate(tail.x, tail.y);
+        g.rotate(tailAng);
+        const tWave = Math.sin(this.swimPhase - 2.4) * 5 * s;
+        g.fillStyle = this.preset.fin;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.bezierCurveTo(10 * s, -8 * s + tWave * 0.3, 22 * s, -15 * s + tWave, 27 * s, -11 * s + tWave);
+        g.quadraticCurveTo(16 * s, tWave * 0.5, 13 * s, tWave * 0.4);
+        g.quadraticCurveTo(16 * s, tWave * 0.5, 27 * s, 11 * s + tWave);
+        g.bezierCurveTo(22 * s, 15 * s + tWave, 10 * s, 8 * s + tWave * 0.3, 0, 0);
+        g.fill();
+        g.restore();
+
+        // 3. Koi body base + clipped markings
+        g.save();
+        this.traceBodyPath(g, 1);
+        g.fillStyle = this.preset.base;
+        g.fill();
+        g.clip();
+
+        // Organic koi color patches
+        for (let m = 0; m < this.marks.length; m++) {
+          const mk = this.marks[m];
+          const si = Math.min(this.segCount - 1, Math.floor(mk.seg));
+          const sp = this.spine[si];
+          const perp = sp.ang + Math.PI * 0.5;
+          const mx = sp.x + Math.cos(perp) * mk.side * s;
+          const my = sp.y + Math.sin(perp) * mk.side * s;
+          g.save();
+          g.translate(mx, my);
+          g.rotate(sp.ang);
+          g.fillStyle = mk.col;
+          g.beginPath();
+          g.ellipse(0, 0, mk.rx * s, mk.ry * s, 0, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+
+        // Subtle dorsal sheen highlight along spine
+        g.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        g.lineWidth = 3.2 * s;
+        g.lineCap = 'round';
+        g.beginPath();
+        for (let i = 1; i < this.segCount - 3; i++) {
+          const sp = this.spine[i];
+          if (i === 1) g.moveTo(sp.x, sp.y);
+          else g.lineTo(sp.x, sp.y);
+        }
+        g.stroke();
+        g.restore();
+
+        // 4. Tiny dark eyes near head
+        const h0 = this.spine[0];
+        const perp0 = h0.ang + Math.PI * 0.5;
+        const eyeOff = 5.4 * s;
+        const eyeFwd = 2.0 * s;
+        g.fillStyle = '#121417';
+        [-1, 1].forEach(side => {
+          g.beginPath();
+          g.arc(
+            h0.x + Math.cos(h0.ang) * eyeFwd + Math.cos(perp0) * eyeOff * side,
+            h0.y + Math.sin(h0.ang) * eyeFwd + Math.sin(perp0) * eyeOff * side,
+            1.6 * s, 0, Math.PI * 2
+          );
+          g.fill();
+        });
+
+        g.restore();
+      }
+    }
+
+    // ==================== 5. LOTUS LEAVES, FLOWERS, PETALS, RIPPLES & FIREFLIES ====================
+    let kois = [];
+    let leaves = [];
+    let petals = [];
+    let ripples = [];
+    let pellets = [];
+    let vortices = [];
+    let fireflies = [];
+
+    function initPondEntities() {
+      kois = KOI_PRESETS.map((p, i) => new Koi(p, i));
+
+      // Frame edges with graceful lotus pads so center remains spacious for koi viewing
+      const minD = Math.min(W, H);
+      const rBase = Math.max(36, Math.min(72, minD * 0.095));
+      const anchors = isPortrait
+        ? [
+            { x: W * 0.14, y: H * 0.13, r: rBase * 1.12, flower: true },
+            { x: W * 0.88, y: H * 0.19, r: rBase * 0.92, flower: false },
+            { x: W * 0.10, y: H * 0.78, r: rBase * 1.05, flower: true },
+            { x: W * 0.86, y: H * 0.83, r: rBase * 0.96, flower: false },
+            { x: W * 0.25, y: H * 0.88, r: rBase * 0.70, flower: false }
+          ]
+        : [
+            { x: W * 0.11, y: H * 0.18, r: rBase * 1.15, flower: true },
+            { x: W * 0.20, y: H * 0.11, r: rBase * 0.76, flower: false },
+            { x: W * 0.89, y: H * 0.22, r: rBase * 1.05, flower: true },
+            { x: W * 0.12, y: H * 0.84, r: rBase * 0.98, flower: false },
+            { x: W * 0.87, y: H * 0.79, r: rBase * 1.10, flower: true },
+            { x: W * 0.78, y: H * 0.89, r: rBase * 0.72, flower: false }
+          ];
+
+      leaves = anchors.map((a, idx) => ({
+        bx: a.x, by: a.y, x: a.x, y: a.y,
+        vx: 0, vy: 0,
+        r: a.r,
+        notch: Math.random() * Math.PI * 2,
+        phase: idx * 1.3,
+        flower: a.flower,
+        dewX: (Math.random() - 0.5) * a.r * 0.6,
+        dewY: (Math.random() - 0.5) * a.r * 0.6
+      }));
+
+      // Floating lotus/blossom petals
+      petals = [];
+      for (let i = 0; i < 16; i++) {
+        petals.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 6,
+          vy: (Math.random() - 0.5) * 6,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.5,
+          size: 5 + Math.random() * 4.5,
+          tint: i % 3 === 0 ? '#ffd6e0' : '#ffecf0'
+        });
+      }
+
+      // Moonlit fireflies
+      fireflies = [];
+      for (let i = 0; i < 24; i++) {
+        fireflies.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.6 + Math.random() * 0.9,
+          r: 10 + Math.random() * 14
+        });
+      }
+    }
+
+    function spawnRipple(x, y, strength = 1, bright = false) {
+      ripples.push({
+        x, y,
+        r: 4,
+        maxR: (78 + Math.random() * 42) * strength,
+        alpha: 0.62 * Math.min(1.2, strength),
+        speed: 62 + Math.random() * 22,
+        bright
+      });
+      // Nudge nearby leaves and petals
+      for (let i = 0; i < leaves.length; i++) {
+        const lf = leaves[i];
+        const dx = lf.x - x, dy = lf.y - y;
+        const d = Math.hypot(dx, dy);
+        if (d < 190 && d > 1) {
+          const f = (1 - d / 190) * 18 * strength;
+          lf.vx += (dx / d) * f;
+          lf.vy += (dy / d) * f;
+        }
+      }
+      for (let i = 0; i < petals.length; i++) {
+        const pt = petals[i];
+        const dx = pt.x - x, dy = pt.y - y;
+        const d = Math.hypot(dx, dy);
+        if (d < 150 && d > 1) {
+          const f = (1 - d / 150) * 45 * strength;
+          pt.vx += (dx / d) * f;
+          pt.vy += (dy / d) * f;
+        }
+      }
+    }
+
+    function scatterFood(cx, cy) {
+      const count = 5;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const dist = 8 + Math.random() * 38;
+        const px = Math.max(40, Math.min(W - 40, cx + Math.cos(a) * dist));
+        const py = Math.max(40, Math.min(H - 40, cy + Math.sin(a) * dist));
+        pellets.push({ x: px, y: py, r: 3.4, eaten: false, age: 0 });
+        spawnRipple(px, py, 0.55, false);
+      }
+      audio.playDrop(1.1, true);
+    }
+
+    // ==================== 6. DRAWING FUNCTIONS ====================
+    function drawWaterAndCaustics(t) {
+      // Smoothly interpolate theme colors
+      const target = THEMES[themeIdx];
+      for (let k = 0; k < 3; k++) {
+        curTheme.waterTop[k] = lerp(curTheme.waterTop[k], target.waterTop[k], 0.04);
+        curTheme.waterMid[k] = lerp(curTheme.waterMid[k], target.waterMid[k], 0.04);
+        curTheme.waterDeep[k] = lerp(curTheme.waterDeep[k], target.waterDeep[k], 0.04);
+        curTheme.caustic[k] = lerp(curTheme.caustic[k], target.caustic[k], 0.04);
+        curTheme.sunBeam[k] = lerp(curTheme.sunBeam[k], target.sunBeam[k], 0.04);
+      }
+      curTheme.causticAlpha = lerp(curTheme.causticAlpha, target.causticAlpha, 0.04);
+      curTheme.sunAlpha = lerp(curTheme.sunAlpha, target.sunAlpha, 0.04);
+      curTheme.leafTint = lerp(curTheme.leafTint, target.leafTint, 0.04);
+
+      // 1. Deep pond gradient
+      const bg = ctx.createRadialGradient(W * 0.35, H * 0.25, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+      bg.addColorStop(0, rgbStr(curTheme.waterTop, 1));
+      bg.addColorStop(0.55, rgbStr(curTheme.waterMid, 1));
+      bg.addColorStop(1, rgbStr(curTheme.waterDeep, 1));
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Prebaked submerged pebbles
+      if (pebbleCache) {
+        ctx.drawImage(pebbleCache, 0, 0, W, H);
+      }
+
+      // 3. Drifting dual-layer water caustics (zero per-frame gradients!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = curTheme.causticAlpha;
+      const tile = 256;
+      const ox1 = (t * 14) % tile;
+      const oy1 = (t * 9) % tile;
+      for (let y = -tile; y < H + tile; y += tile) {
+        for (let x = -tile; x < W + tile; x += tile) {
+          ctx.drawImage(causticSprite, x + ox1, y + oy1, tile, tile);
+        }
+      }
+      ctx.globalAlpha = curTheme.causticAlpha * 0.65;
+      const ox2 = (-t * 11) % tile;
+      const oy2 = (t * 13) % tile;
+      for (let y = -tile; y < H + tile; y += tile) {
+        for (let x = -tile; x < W + tile; x += tile) {
+          ctx.drawImage(causticSprite, x + ox2, y + oy2, tile * 1.15, tile * 1.15);
+        }
+      }
+
+      // 4. Soft sunlit / moonlit surface shimmer pools using prebaked glow sprites
+      ctx.globalAlpha = curTheme.sunAlpha;
+      const sp = themeIdx === 1 ? glowGold : glowWhite;
+      ctx.drawImage(sp, W * 0.06 + Math.sin(t * 0.4) * 20, H * 0.02, W * 0.55, H * 0.55);
+      ctx.drawImage(sp, W * 0.45 + Math.cos(t * 0.35) * 18, H * 0.25, W * 0.48, H * 0.48);
+      ctx.restore();
+    }
+
+    function drawLotusLeaf(lf, t) {
+      const tint = curTheme.leafTint;
+      const sway = Math.sin(t * 0.9 + lf.phase) * 0.04;
+      ctx.save();
+      ctx.translate(lf.x, lf.y);
+      ctx.rotate(lf.notch + sway);
+
+      // Submerged leaf shadow
+      ctx.fillStyle = 'rgba(2, 10, 9, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(8, 10);
+      ctx.arc(8, 10, lf.r, 0.16, Math.PI * 2 - 0.16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main pad
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, lf.r, 0.16, Math.PI * 2 - 0.16);
+      ctx.closePath();
+      const g1 = Math.round(86 * tint);
+      const g2 = Math.round(52 * tint);
+      const lg = ctx.createRadialGradient(-lf.r * 0.2, -lf.r * 0.2, 4, 0, 0, lf.r);
+      lg.addColorStop(0, `rgb(${Math.round(56 * tint)}, ${Math.round(126 * tint)}, ${Math.round(74 * tint)})`);
+      lg.addColorStop(0.75, `rgb(${Math.round(32 * tint)}, ${g1}, ${Math.round(54 * tint)})`);
+      lg.addColorStop(1, `rgb(${Math.round(18 * tint)}, ${g2}, ${Math.round(36 * tint)})`);
+      ctx.fillStyle = lg;
+      ctx.fill();
+
+      // Delicate radiating leaf veins
+      ctx.strokeStyle = `rgba(176, 224, 170, ${0.22 * tint})`;
+      ctx.lineWidth = 1.1;
+      for (let v = 0; v < 11; v++) {
+        const va = 0.35 + (v / 10) * (Math.PI * 2 - 0.7);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(va) * lf.r * 0.9, Math.sin(va) * lf.r * 0.9);
+        ctx.stroke();
+      }
+
+      // Glistening dewdrop
+      ctx.fillStyle = `rgba(225, 250, 245, ${0.65 * tint})`;
+      ctx.beginPath();
+      ctx.ellipse(lf.dewX, lf.dewY, 3.8, 2.8, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Blooming layered lotus flower
+      if (lf.flower) {
+        const fr = lf.r * 0.46;
+        // Outer & inner petal rings
+        for (let ring = 0; ring < 2; ring++) {
+          const cnt = ring === 0 ? 9 : 7;
+          const pr = ring === 0 ? fr : fr * 0.72;
+          for (let p = 0; p < cnt; p++) {
+            const pa = (p / cnt) * Math.PI * 2 + ring * 0.35;
+            ctx.save();
+            ctx.rotate(pa);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(pr * 0.55, -pr * 0.34, pr, 0);
+            ctx.quadraticCurveTo(pr * 0.55, pr * 0.34, 0, 0);
+            ctx.fillStyle = ring === 0
+              ? `rgba(${Math.round(246 * tint)}, ${Math.round(202 * tint)}, ${Math.round(214 * tint)}, 0.92)`
+              : `rgba(${Math.round(255 * tint)}, ${Math.round(234 * tint)}, ${Math.round(240 * tint)}, 0.96)`;
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        // Golden stamen center
+        ctx.beginPath();
+        ctx.arc(0, 0, fr * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = `rgb(${Math.round(245 * tint)}, ${Math.round(196 * tint)}, ${Math.round(78 * tint)})`;
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawRipples() {
+      const th = THEMES[themeIdx];
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        ctx.save();
+        // Outer specular highlight ring
+        ctx.strokeStyle = `${th.rippleLight}${rp.alpha.toFixed(3)})`;
+        ctx.lineWidth = rp.bright ? 2.2 : 1.5;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner companion refraction ring
+        if (rp.r > 10) {
+          ctx.strokeStyle = `${th.rippleLight}${(rp.alpha * 0.45).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r * 0.74, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawPetalsAndPellets() {
+      // Food pellets
+      for (let i = 0; i < pellets.length; i++) {
+        const p = pellets[i];
+        if (p.eaten) continue;
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.arc(p.x + 2, p.y + 3, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d49a54';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffe5b8';
+        ctx.beginPath();
+        ctx.arc(p.x - 1, p.y - 1, p.r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Drifting blossom petals
+      const tint = curTheme.leafTint;
+      for (let i = 0; i < petals.length; i++) {
+        const pt = petals[i];
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(3, 4, pt.size, pt.size * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.86 * tint + 0.12;
+        ctx.fillStyle = pt.tint;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pt.size, pt.size * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawFireflies(t) {
+      if (!THEMES[themeIdx].fireflies) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < fireflies.length; i++) {
+        const f = fireflies[i];
+        const fx = f.x + Math.sin(t * f.speed + f.phase) * 26;
+        const fy = f.y + Math.cos(t * f.speed * 0.8 + f.phase) * 22;
+        const pulse = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.2 + f.phase * 2), 2);
+        ctx.globalAlpha = pulse * 0.78;
+        ctx.drawImage(glowGold, fx - f.r, fy - f.r, f.r * 2, f.r * 2);
+      }
+      ctx.restore();
+    }
+
+    // ==================== 7. INTERACTION ====================
+    let isPointerDown = false;
+    let lastPx = 0, lastPy = 0;
+    let rippleCooldown = 0;
+
+    function getXY(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      const { x, y } = getXY(e);
+      isPointerDown = true;
+      lastPx = x; lastPy = y;
+      spawnRipple(x, y, 1.1, true);
+      vortices.push({ x, y, vx: 0, vy: 0, life: 1.0 });
+      audio.playDrop(1.0, true);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      const { x, y } = getXY(e);
+      const vx = (x - lastPx) * 8;
+      const vy = (y - lastPy) * 8;
+      const dist = Math.hypot(x - lastPx, y - lastPy);
+      if (dist > 6) {
+        vortices.push({ x, y, vx: Math.max(-180, Math.min(180, vx)), vy: Math.max(-180, Math.min(180, vy)), life: 1.0 });
+        if (rippleCooldown <= 0) {
+          spawnRipple(x, y, 0.68, false);
+          rippleCooldown = 0.085;
+        }
+        lastPx = x; lastPy = y;
+      }
+    });
+
+    window.addEventListener('pointerup', () => { isPointerDown = false; });
+    window.addEventListener('pointercancel', () => { isPointerDown = false; });
+
+    // HUD buttons
+    const btnTheme = document.getElementById('btn-theme');
+    const btnFeed = document.getElementById('btn-feed');
+    const btnAudio = document.getElementById('btn-audio');
+
+    function setTheme(idx) {
+      themeIdx = idx % THEMES.length;
+      btnTheme.textContent = THEMES[themeIdx].name;
+    }
+
+    btnTheme.addEventListener('click', e => {
+      e.stopPropagation();
+      setTheme(themeIdx + 1);
+      audio.playDrop(1.2, true);
+    });
+
+    btnFeed.addEventListener('click', e => {
+      e.stopPropagation();
+      scatterFood(W * (0.35 + Math.random() * 0.3), H * (0.35 + Math.random() * 0.3));
+    });
+
+    btnAudio.addEventListener('click', e => {
+      e.stopPropagation();
+      const on = audio.toggle();
+      btnAudio.textContent = on ? '聆水' : '静音';
+      btnAudio.classList.toggle('active', on);
+      if (on) audio.playDrop(1.0, true);
+    });
+
+    // ==================== 8. MAIN LOOP ====================
+    let time = 0;
+    let lastTs = performance.now();
+
+    function update(dt) {
+      time += dt;
+      rippleCooldown = Math.max(0, rippleCooldown - dt);
+
+      // Update vortices
+      for (let i = vortices.length - 1; i >= 0; i--) {
+        vortices[i].life -= dt * 1.4;
+        if (vortices[i].life <= 0) vortices.splice(i, 1);
+      }
+
+      // Update ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += rp.speed * dt;
+        rp.alpha *= Math.pow(0.22, dt);
+        if (rp.r >= rp.maxR || rp.alpha < 0.015) ripples.splice(i, 1);
+      }
+
+      // Update pellets
+      for (let i = pellets.length - 1; i >= 0; i--) {
+        pellets[i].age += dt;
+        if (pellets[i].eaten || pellets[i].age > 24) pellets.splice(i, 1);
+      }
+
+      // Update koi
+      for (let i = 0; i < kois.length; i++) {
+        kois[i].update(dt, pellets, vortices);
+      }
+
+      // Update lotus leaves (spring back to anchor)
+      for (let i = 0; i < leaves.length; i++) {
+        const lf = leaves[i];
+        lf.vx += (lf.bx - lf.x) * 2.5 * dt;
+        lf.vy += (lf.by - lf.y) * 2.5 * dt;
+        lf.vx *= Math.pow(0.18, dt);
+        lf.vy *= Math.pow(0.18, dt);
+        lf.x += lf.vx * dt;
+        lf.y += lf.vy * dt;
+      }
+
+      // Update drifting petals
+      for (let i = 0; i < petals.length; i++) {
+        const pt = petals[i];
+        for (let j = 0; j < vortices.length; j++) {
+          const v = vortices[j];
+          const d = Math.hypot(pt.x - v.x, pt.y - v.y);
+          if (d < 120) {
+            pt.vx += v.vx * 0.08 * v.life * dt * 10;
+            pt.vy += v.vy * 0.08 * v.life * dt * 10;
+            pt.vrot += 0.4 * dt;
+          }
+        }
+        pt.vx *= Math.pow(0.55, dt);
+        pt.vy *= Math.pow(0.55, dt);
+        pt.x += (pt.vx + Math.sin(time * 0.4 + i) * 3) * dt;
+        pt.y += (pt.vy + Math.cos(time * 0.35 + i) * 2.5) * dt;
+        pt.rot += pt.vrot * dt;
+        if (pt.x < -20) pt.x = W + 20;
+        if (pt.x > W + 20) pt.x = -20;
+        if (pt.y < -20) pt.y = H + 20;
+        if (pt.y > H + 20) pt.y = -20;
+      }
+
+      // Occasional gentle ambient ripple
+      if (Math.random() < dt * 0.45 && ripples.length < 10) {
+        const k = kois[Math.floor(Math.random() * kois.length)];
+        if (k) spawnRipple(k.x, k.y, 0.45, false);
+      }
+    }
+
+    function render() {
+      ctx.save();
+      ctx.scale(DPR, DPR);
+
+      drawWaterAndCaustics(time);
+
+      // Sort koi by depth (deeper first)
+      const sorted = kois.slice().sort((a, b) => b.depth - a.depth);
+      for (let i = 0; i < sorted.length; i++) sorted[i].drawShadow(ctx);
+      for (let i = 0; i < sorted.length; i++) sorted[i].draw(ctx);
+
+      drawRipples();
+      drawPetalsAndPellets();
+      for (let i = 0; i < leaves.length; i++) drawLotusLeaf(leaves[i], time);
+      drawFireflies(time);
+
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 1.4);
+      isPortrait = H > W * 1.05;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      bakePebbles();
+      initPondEntities();
+    }
+
+    // Test hook for automated verification
+    window.__pond = {
+      setTheme,
+      scatterFood,
+      spawnRipple,
+      getKoiCount: () => kois.length
+    };
+
+    bakeGlowSprites();
+    window.addEventListener('resize', resize);
+    resize();
+
+    setTimeout(() => {
+      const el = document.getElementById('title-toast');
+      if (el) el.classList.add('hidden');
+    }, 2200);
+
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

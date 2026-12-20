@@ -197,8 +197,8 @@
 
     <div class="ver-bar">
       <button class="ver-btn active" id="vbtn-v2" onclick="switchVersion('v2')">
-        <div class="vt">🆕 重构版 V2（顶梁压柱 + 背斜撑）</div>
-        <div class="vs">600×520×400 · 门洞净高 395mm · 15根/6.48m</div>
+        <div class="vt">🆕 定稿版 V2（零斜切 · 五孔三角板）</div>
+        <div class="vs">600×500×400 · 门洞净高 395mm · 13根/5.86m</div>
       </button>
       <button class="ver-btn" id="vbtn-v1" onclick="switchVersion('v1')">
         <div class="vt">📌 原双圈版 V1（手绘双层围框）</div>
@@ -209,7 +209,7 @@
     <div class="stage-wrap" id="stageWrap">
       <canvas id="c"></canvas>
       <div class="hint">单指 / 鼠标拖拽 360° 旋转 · 滚轮缩放</div>
-      <div class="dim-badge" id="dimBadge">600W × 520D × 400H mm</div>
+      <div class="dim-badge" id="dimBadge">600W × 500D × 400H mm</div>
     </div>
 
     <div class="controls">
@@ -238,29 +238,32 @@
     const S = 30;
 
     function buildV2() {
-      // 600W x 520D x 400H (Top-resting continuous 600mm beams on 370mm legs + raised mid-back beam + 2 back 45-deg braces)
+      // 600W x 500D x 400H (Zero-miter final: 13 beams / 5.86m + 4 flat 5-hole 304 corner triangle plates)
       const parts = [];
       const add = (group, cx, cy, cz, dx, dy, dz, ex, ey, ez, color, rotZ = 0) =>
         parts.push({ group, cx, cy, cz, dx, dy, dz, ex, ey, ez, color, rotZ });
 
-      const legPos = [[-285,-245,-45,-45], [285,-245,45,-45], [-285,245,-45,45], [285,245,45,45]];
-      // 1. Legs: 370mm (Y: 25..395)
+      const legPos = [[-285,-235,-45,-45], [285,-235,45,-45], [-285,235,-45,45], [285,235,45,45]];
+      // 1. 4 Vertical Legs: 370mm (Y: 25..395)
       legPos.forEach(([x,z,ex,ez]) => add('legs', x, 210, z, S, 370, S, ex, 0, ez, '#cbd5e1'));
-      // 2. Top-resting continuous front & back beams: 600mm (Y: 395..425) + 4 longitudinal beams 460mm
-      add('top', 0, 410,  245, 600, S, S, 0, 75,  45, '#e2e8f0');
-      add('top', 0, 410, -245, 600, S, S, 0, 75, -45, '#e2e8f0');
-      add('top', -285, 410, 0, S, S, 460, -45, 75, 0, '#e2e8f0');
-      add('top',  285, 410, 0, S, S, 460,  45, 75, 0, '#e2e8f0');
-      add('top', -95,  410, 0, S, S, 460, -15, 105, 0, '#93c5fd');
-      add('top',  95,  410, 0, S, S, 460,  15, 105, 0, '#93c5fd');
-      // 3. Bottom left & right tie beams: 460mm (Y: 50..80)
-      add('sideBot', -285, 65, 0, S, S, 460, -55, -35, 0, '#5eead4');
-      add('sideBot',  285, 65, 0, S, S, 460,  55, -35, 0, '#5eead4');
-      // 4. Raised mid-back tie beam (Y: 235..265, clear below for hoses!) + 2 back 45-deg corner braces
-      add('backBrace', 0, 250, -245, 540, S, S, 0, 0, -65, '#7dd3fc');
-      // Diagonal 45-deg braces in XY plane at back Z=-245 (connecting top-back beam & back legs)
-      add('backBrace', -215, 340, -245, 175, 24, 24, -35, 25, -75, '#fbbf24', Math.PI/4);
-      add('backBrace',  215, 340, -245, 175, 24, 24,  35, 25, -75, '#fbbf24', -Math.PI/4);
+      // 2. Top-resting continuous front & back beams: 600mm (Y: 395..425) + 4 longitudinal beams 440mm
+      add('top', 0, 410,  235, 600, S, S, 0, 75,  45, '#e2e8f0');
+      add('top', 0, 410, -235, 600, S, S, 0, 75, -45, '#e2e8f0');
+      add('top', -285, 410, 0, S, S, 440, -45, 75, 0, '#e2e8f0');
+      add('top',  285, 410, 0, S, S, 440,  45, 75, 0, '#e2e8f0');
+      add('top', -95,  410, 0, S, S, 440, -15, 105, 0, '#93c5fd');
+      add('top',  95,  410, 0, S, S, 440,  15, 105, 0, '#93c5fd');
+      // 3. Bottom left & right tie beams: 440mm (Y: 50..80)
+      add('sideBot', -285, 65, 0, S, S, 440, -55, -35, 0, '#5eead4');
+      add('sideBot',  285, 65, 0, S, S, 440,  55, -35, 0, '#5eead4');
+      // 4. Raised mid-back tie beam (540mm at Y=250) + 4 flat 304 5-hole corner triangle plates (zero 45° miter!)
+      add('backBrace', 0, 250, -235, 540, S, S, 0, 0, -65, '#7dd3fc');
+      // 2 Back upper corner 5-hole plates (outer back face Z=-252)
+      add('backBrace', -245, 370, -252, 95, 95, 5, -35, 25, -80, '#fbbf24');
+      add('backBrace',  245, 370, -252, 95, 95, 5,  35, 25, -80, '#fbbf24');
+      // 2 Side upper back corner 5-hole plates (outer left/right faces X=±302)
+      add('backBrace', -302, 370, -195, 5, 95, 95, -80, 25, -25, '#fbbf24');
+      add('backBrace',  302, 370, -195, 5, 95, 95,  80, 25, -25, '#fbbf24');
       // 5. Feet
       legPos.forEach(([x,z,ex,ez]) => {
         add('feet', x, 19,  z, 10, 12, 10, ex, -50, ez, '#94a3b8');
@@ -268,25 +271,25 @@
       });
 
       return {
-        depth: 520,
+        depth: 500,
         clearH: 395,
         legH: 370,
-        sub: '重构版 V2 · 顶梁直压立柱 + 背部 45° 斜撑 + 后梁上移（门洞净高 395mm）',
-        badge: '600W × 520D × 400H mm',
+        sub: '定稿版 V2 · 600×500×400（13 根全部 90° 直切 · 4 片 304 五孔三角板 · 门洞净高 395mm）',
+        badge: '600W × 500D × 400H mm',
         chips: [
-          ['all', '全部 (15根)'],
+          ['all', '全部 (13根+4板)'],
           ['legs', '立柱 370mm×4'],
           ['top', '顶压主梁+纵梁'],
-          ['backBrace', '中段后梁+背斜撑'],
+          ['backBrace', '中段后梁+五孔三角板'],
           ['sideBot', '两侧底拉梁×2'],
           ['feet', 'M8 调节脚杯×4']
         ],
         desc: {
-          all: '<strong>重构版 V2 亮点：</strong>① 顶面 600mm 主梁<strong>整根坐压在 370mm 立柱端面上</strong>（纯轴向受压，永不下沉）；② 砍掉正面二层梁，<strong>门洞净高恢复 395mm</strong>；③ 背部加 45° 斜撑构成几何三角形，后横梁上移至 25cm 高，基站后下方完全腾空走管！',
-          legs: '<strong>四角立柱（370 mm × 4 根）：</strong>比 V1 短 30mm，因为 30mm 高的顶梁直接坐压在立柱正上方，重物垂直传力最稳。底端攻 M8 丝装脚杯。',
-          top: '<strong>顶压主梁 + 纵向承重网（600mm×2 + 460mm×4）：</strong>两根 600mm 主梁压在立柱顶面，中间 2 根 460mm 纵梁直接托住拖把池左右底边。',
-          backBrace: '<strong>中段后梁（540mm×1）+ 背部 45° 斜撑（×2）：</strong>后梁上移到距地 ~25cm 让开扫地机后下方水管电源线；两根 45° 斜撑锁死背部直角，抗左右晃动远胜双层矩形框。',
-          sideBot: '<strong>左右底部拉梁（460mm×2）：</strong>贴地锁死前后立柱防止外撇，正前方与后下方均保持敞口。',
+          all: '<strong>定稿版 V2（零斜切、免开孔）：</strong>欧标 3030 共 13 根（5.86m）全部 90° 直切。① 两根 600mm 顶梁<strong>直接坐压 370mm 立柱顶面</strong>（纯受压）；② <strong>门洞净高 395mm</strong>；③ 4 片成品 304 五孔三角板平贴背部/侧面上角锁死直角（无需 45° 斜切）；④ 后横梁上移至 25cm 高，后下方全空借用阳台后凸起空当走管！',
+          legs: '<strong>四角立柱（370 mm × 4 根）：</strong>30mm 顶梁坐压在立柱顶端，重物纯轴向垂直传力。底端中心孔攻 M8 丝装脚杯。',
+          top: '<strong>顶压主梁 + 纵向承重网（600mm×2 + 440mm×4）：</strong>构成 600×500mm 平整顶框，后续整块防水板直接平铺（免开下水孔）。',
+          backBrace: '<strong>中段后梁（540mm×1）+ 304 五孔三角连接板（4 片）：</strong>后梁上移至距地 ~25cm 让开基站后下方管线；4 片成品三角板直接平贴外侧拧螺丝，零误差、最好装。',
+          sideBot: '<strong>左右底部拉梁（440mm×2）：</strong>贴地锁死前后立柱防止外撇，正前方与后下方均保持敞口。',
           feet: '<strong>304 不锈钢 M8 调节脚杯（4 个）：</strong>抬高 25mm 隔水防潮，独立旋拧找平花砖坡度。'
         },
         parts

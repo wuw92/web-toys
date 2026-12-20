@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Agent Handoff · 嘉立创 FA 3D 型材设计器实操建模与报价</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --brand: #0f766e;
+      --accent: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line);
+      background: #fff; color: var(--ink); font-weight: 700; font-size: 14px;
+      text-decoration: none; cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--brand); border-color: var(--brand); color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 20px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+    pre {
+      margin: 0;
+      padding: 18px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }
+    .note {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+      background: #ecfeff; border: 1px solid #a5f3fc; color: #155e75; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" href="./index.html">← 返回方案清单页</a>
+        <a class="btn" href="./frame-3d.html?v=v2">🧊 参考 3D 示意</a>
+      </div>
+      <button class="btn btn-primary" id="copyBtn" onclick="copyHandoff()">📋 一键复制完整 Handoff 给本地 Agent</button>
+    </div>
+
+    <div class="card">
+      <h1>🤖 Local Agent Handoff：嘉立创 FA 3D 铝型材设计器建模与官方报价</h1>
+      <p class="sub">可直接点击右上角复制全文发给本地带 GPU/WebGL 浏览器的 Agent，或直接把本页链接发给本地 Agent 读取。</p>
+      <pre id="handoffText"># 任务交接（Handoff）：在嘉立创 FA 3D 设计器中搭建阳台拖把池垫高铝型材架并获取官方精确报价
+
+## 1. 任务目标
+在**嘉立创 FA 铝型材在线 3D 自由设计器**（`https://xc.jlcfa.com/free-design`）中，按下方已锁定的工程尺寸与结构完成 3D 建模、配件自动匹配/手动补齐、保存设计稿，并输出：
+1. **嘉立创官方 3D 成品渲染截图**（正面斜视 + 背面斜视，便于用户直观 review）；
+2. **官方 BOM 清单与精确总价**（拆分：铝型材费、切割与攻丝加工费、连接件/五金费、预估运费）；
+3. **可制造性核验结果**（确认嘉立创 3D 设计器中各节点连接件无干涉、立柱与主梁受力方向正确、正面与后下方净空满足扫地机尺寸）。
+
+> **说明**：云端无头浏览器无 GPU/WebGL 支持，无法渲染 `xc.jlcfa.com/free-design` 的 WebGL 3D 画布，因此交由本地带桌面浏览器的 Agent 执行。用户已注册嘉立创账号，如需登录请弹出微信扫码让用户扫码，**不要索要密码或验证码**。
+
+---
+
+## 2. 已锁定的设计前提（不要自行更改）
+- **外框目标尺寸**：`外宽 600 mm × 外深 500 mm × 铝架主体高 400 mm`（底脚另配 304 M8 调节脚杯，抬高 ~25 mm）。
+- **主材型号**：嘉立创 FA **欧标 3030**（槽宽 8 mm / 中心孔支持 M8 攻丝），优先选用：
+  - 首选加强型：**`TXCK-H6-J3030A`**（本色喷砂氧化，官网参考价 ¥26.34/m）；
+  - 若设计器内缺货或需对比，可同时备注标准型 **`TXCK-H6-J3030`**（¥23.75/m）。
+- **硬性约束**：
+  - **全部 90° 直切，零 45° 斜切**（不用斜切铝条，抗晃靠成品三角连接板/加强角码解决）；
+  - **不考虑整体焊接**；
+  - **无需在顶板上开下水孔**（拖把池下水管直接从后方空当绕行；顶面整板由用户后续自选，本次建模聚焦**纯铝型材框架 + 配件**）；
+  - **不讨论水电改造**（分水器、角阀、插座、三通地漏等不在本次范围内）；
+  - **正面全敞口**（不装正面底部横梁、不装正面二层低梁，确保扫地机进出与维护无阻）；
+  - **后下方腾空**（背部横梁上移至距地约 `250 mm` 处，方便扫地机后方水管/电源线利用阳台后方凸起台阶上方空当自然弯曲）。
+
+---
+
+## 3. 精确三维下料与装配规范（共 13 根 / 总长 5.86 米）
+
+### 3.1 型材下料清单（全部 90° 直切）
+| 部件名称 | 长度 | 数量 | 小计 | 空间位置与加工要求 |
+|---|---:|---:|---:|---|
+| 四角立柱 | `370 mm` | 4 根 | `1.48 m` | 位于四角 `(X=±285, Z=±235)`，底端中心孔**攻 M8 丝**装脚杯；立柱占高度 `0 ~ 370 mm`（不含脚杯） |
+| 顶面前后贯通主梁 | `600 mm` | 2 根 | `1.20 m` | **直接坐压在 4 根立柱顶面**（占高度 `370 ~ 400 mm`，纯轴向受压，不要侧面挂接！） |
+| 顶面纵向承重梁 | `440 mm` | 4 根 | `1.76 m` | 夹在前后两根 `600 mm` 主梁之间（`500 - 30×2 = 440`）：左右边各 1 根 + 中间均布 2 根（约 `X=±95 mm`） |
+| 底部左右侧拉梁 | `440 mm` | 2 根 | `0.88 m` | 贴近底部（距立柱底端约 `25 ~ 55 mm`）连接左右两侧的前后立柱，防立柱外撇 |
+| 背部中段横梁 | `540 mm` | 1 根 | `0.54 m` | 夹在后排两根立柱之间（`600 - 30×2 = 540`），**上移至距立柱底端约 `225 mm` 处**（加上 25mm 脚杯后距地 ~250 mm），让开基站后下方管线 |
+
+### 3.2 关键节点连接方式（优先防锈与高刚性）
+1. **顶梁与立柱连接（顶部四角）**：
+   - 方案 A（**推荐在嘉立创优先测试**）：4 根立柱顶端顺手攻 M8 丝 + 两根 `600 mm` 顶梁两端打 **Z8 沉头通孔**，用 M8 内六角螺栓从顶梁正上方沉头直锁立柱端面（若设计器自动推荐更好/更稳的端面连接件也可采用）；
+   - 方案 B（常规）：使用 3030 压铸加强角码组合件（如 `TPEA-308-3030-ZP` 或 `TYZA-H6-G306-3030-ZP-OB`）在槽内锁紧。
+2. **抗晃防侧倾加强（零 45° 斜切）**：
+   - 在**背部左右上角（2 处）** + **左右两侧后上角（2 处）**外侧平贴安装 **3030 五孔三角连接板 / L 型加强连接板 × 4 片**（优先 304 不锈钢，若无则选氧化铝合金/镀镍防锈件）。
+3. **底部调节脚杯**：
+   - 4 根立柱底端 M8 螺纹孔配 **M8 调节脚杯（带防滑橡胶垫）× 4 个**，优先 304 不锈钢材质（阳台潮湿防锈）。
+4. **螺丝与滑块螺母**：
+   - 配齐全部角码与连接板所需的 M6 螺丝 + 欧标 30 系列 M6 T 型螺母/滑块螺母（尽量选防锈材质）。
+
+---
+
+## 4. 净空与现场边界校验标准（建模后请复核）
+- **外廓尺寸**：`600 W × 500 D × 400 H mm`（加脚杯后铝架顶面离地 `~425 mm`）；
+- **正面门洞净空**：净宽 **`540 mm`**（`600 - 30×2`）× 净高 **`395 mm`**（`370 立柱 + 25 脚杯`）；
+- **扫地机基站参考尺寸（仅用于核对净空）**：
+  - 主选：山姆石头 P30 Member 上下水版（对标 P20 Max 上下水版）`381 W × 475 D × 300 H mm`；
+  - 备选：石头 P30 Pro 上下水版 `381 W × 450 D × 249 H mm`；
+  - 核对要点：门洞宽 `540 > 381`（余 159 mm）、门洞高 `395 > 300`（余 95 mm）、后下方 0–250 mm 全敞口无横梁挡管线。
+- **顶部承重参考**：上方放置现有陶瓷拖把池（外廓 `490 × 390 × 410 mm`，空池 ~25 kg，满载动态按 80–100 kg 计）。
+
+---
+
+## 5. 操作步骤建议
+1. 打开 `https://xc.jlcfa.com/free-design`（如未登录，让用户微信扫码登录）；
+2. 新建设计稿，命名为 `阳台拖把池垫高架-600x500x400-3030`；
+3. 按第 3 节坐标/长度搭出全部 13 根 `TXCK-H6-J3030A` 型材，确保 `600 mm` 前后主梁**压在立柱顶面**；
+4. 添加底部 4 个 M8 调节脚杯、4 个底端 M8 攻丝、顶部四角连接（测试沉头直锁或加强角码）、其余角码及 4 片五孔三角连接板；
+5. 保存设计稿，点击**「去下单 / 自动报价」**（不要真付款！只停在报价/BOM 确认页）；
+6. 截取 3D 成品图（正斜视、背斜视）和完整 BOM 报价明细返回给用户。
+
+---
+
+## 6. 参考可视化地址（可打开对照结构）
+- 3D 旋转/爆炸参考图：`https://wuw92.github.io/web-toys/balcony-sink-plan/frame-3d.html?v=v2`
+- 完整清单与阳台原始实测尺寸附录：`https://wuw92.github.io/web-toys/balcony-sink-plan/`
+</pre>
+      <div class="note">
+        提示：本页为临时交接页，直接把本页网址发给本地 Agent，或点击上方按钮一键复制全文粘贴即可。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyHandoff() {
+      const txt = document.getElementById('handoffText').innerText;
+      navigator.clipboard.writeText(txt).then(() => {
+        const b = document.getElementById('copyBtn');
+        b.textContent = '✅ 已复制完整 Handoff！';
+        setTimeout(() => b.textContent = '📋 一键复制完整 Handoff 给本地 Agent', 2200);
+      });
+    }
+  </script>
+</body>
+</html>

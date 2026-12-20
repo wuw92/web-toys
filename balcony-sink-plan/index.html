@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>阳台拖把池铝型材垫高 + 扫地机上下水改造方案</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --ink: #17202a;
+      --muted: #5b6777;
+      --line: #e2e7ef;
+      --accent: #145da0;
+      --accent-soft: #eaf3fc;
+      --teal: #0e7c7b;
+      --teal-soft: #e6f6f5;
+      --amber: #b45309;
+      --amber-soft: #fef5e7;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 14px 56px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #102a43 0%, #145da0 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 24px 20px 22px;
+      box-shadow: 0 8px 24px rgba(16, 42, 67, 0.16);
+      margin-bottom: 18px;
+    }
+    .hero-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.16);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.4px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 14px;
+      color: rgba(255,255,255,0.88);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--teal);
+      margin-top: 2px;
+    }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    @media (min-width: 680px) {
+      section.card { padding: 22px 24px; }
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    h3 {
+      margin: 14px 0 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    p { margin: 0 0 10px; font-size: 14px; }
+
+    /* Scheme Switcher */
+    .switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .switch-btn {
+      border: 2px solid var(--line);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 12px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .switch-btn:hover { border-color: #93c5fd; }
+    .switch-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 4px 12px rgba(20, 93, 160, 0.12);
+    }
+    .switch-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag-rec {
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .switch-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      margin: 12px 0;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+      color: #78350f;
+    }
+    .callout.good {
+      border-left-color: var(--teal);
+      background: var(--teal-soft);
+      color: #115e59;
+    }
+    .callout strong { font-weight: 700; }
+
+    /* SVG Blueprint Box */
+    .svg-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin: 14px 0;
+    }
+    @media (min-width: 720px) {
+      .svg-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .svg-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfcfe;
+      padding: 12px;
+    }
+    .svg-caption {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 10px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 480px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f3f6fa;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    tr.total-row td {
+      font-weight: 700;
+      background: #f8fafc;
+      border-top: 2px solid var(--line);
+      color: var(--accent);
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Copy block */
+    .copy-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .copy-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .copy-btn:active { transform: scale(0.98); }
+    pre.order-text {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 13px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Two-col info cards */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 680px) {
+      .info-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .sub-card {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 14px;
+      background: #fafbfd;
+    }
+    .sub-card h3 {
+      margin-top: 0;
+      font-size: 14.5px;
+      color: var(--accent);
+    }
+    ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+    }
+    li { margin-bottom: 6px; }
+
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+    }
+    .checklist li {
+      position: relative;
+      padding: 10px 12px 10px 38px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fff;
+      font-size: 13.5px;
+    }
+    .checklist li::before {
+      content: "📷";
+      position: absolute;
+      left: 12px;
+      top: 10px;
+      font-size: 15px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-badge">阳台洗衣角改造 · 欧标 3030 铝型材工程方案</div>
+      <h1>拖把池垫高 + 石头扫地机上下水改造蓝图</h1>
+      <p>结合实测拖把池（49×39×41 cm）、现场墙柱与水阀位置、石头上下水基站实测参数，提供双方案尺寸图、下料清单、水电分流与淘宝/拼多多参考预算。</p>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">拖把池实测</div>
+        <div class="kpi-val">49 × 39 × 41 cm</div>
+        <div class="kpi-sub">深 49 · 宽 39 · 高 41</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">基站净空预留</div>
+        <div class="kpi-val">高 39.5 cm</div>
+        <div class="kpi-sub">高于基站 ~10–14 cm</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">垫高后池沿高度</div>
+        <div class="kpi-val">约 85 cm</div>
+        <div class="kpi-sub">标准洗手台黄金高度</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">纯铝架参考预算</div>
+        <div class="kpi-val">¥200 – 290</div>
+        <div class="kpi-sub">含切割攻丝与 304 配件</div>
+      </div>
+    </div>
+
+    <!-- Section 1: Robot Vacuum Dimensions Verification -->
+    <section class="card">
+      <h2><span class="num">1</span>石头扫地机上下水基站实测尺寸核对</h2>
+      <p>山姆定制款 <strong>石头 P30 Member</strong> 硬件基本对标线上 <strong>P20 Max</strong>（双圆盘拖布 + 超薄上下水基站）。为了避免买前买后换机型踩坑，本方案直接按主流石头超薄上下水基站的最大包络尺寸留足冗余：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>机型（上下水版）</th>
+              <th>基站实测（宽 × 深 × 高）</th>
+              <th>官方/实测建议内净空</th>
+              <th>特点简评</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>石头 P20 Max / 山姆 P30 Member</strong></td>
+              <td class="mono">381 × 475 × 300 mm</td>
+              <td>宽 ≥ 400 · 深 ≥ 500 · 高 ≥ 330 mm</td>
+              <td>双圆盘拖布、7.98cm 超薄机身，山姆叠国补性价比高</td>
+            </tr>
+            <tr>
+              <td><strong>石头 P30 Pro（对比备选）</strong></td>
+              <td class="mono">381 × 450 × 249 mm</td>
+              <td>宽 ≥ 400 · 深 ≥ 500 · 高 ≥ 260 mm</td>
+              <td>滚筒热活水拖地、基站更矮，重油污场景表现更强</td>
+            </tr>
+            <tr>
+              <td><span style="color:#b91c1c;">老款 P20 上下水（注意区分）</span></td>
+              <td class="mono" style="color:#b91c1c;">350 × 487 × 405 mm</td>
+              <td>高 ≥ 430 mm</td>
+              <td>非超薄基站，购买时确认不是高 40.5cm 的旧款基站</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout good">
+        <strong>为什么把下方内净高定在 395 mm（立柱 400 mm）？</strong><br>
+        ① 面对 300 mm 高的 P30 Member/P20 Max，上方多出 <strong>95 mm</strong> 冗余，顶盖换尘袋/散热完全不卡手；<br>
+        ② 给上方拖把池的<strong>超薄 90° 侧排下水器（占 5–6 cm）</strong>留出绝对安全距离，不会顶到基站；<br>
+        ③ 算上顶板（15 mm）和拖把池高（410 mm），最终池沿总高 = <code>400 + 25(脚杯) + 15(板) + 410 = 850 mm（85 cm）</code>，正好齐平厨房/浴室洗手台，洗拖把完全不弯腰！
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Dual-Scheme Blueprint -->
+    <section class="card">
+      <h2><span class="num">2</span>铝型材布局双方案对比与图纸（点击切换）</h2>
+      <p>结合你提到的「想拉宽利用阳台宽度、但墙面/窗边可能不平整要留冗余」，提供 <strong>宽台面齐平版（方案 B）</strong> 与 <strong>紧凑后凹槽版（方案 A）</strong> 两种思路：</p>
+
+      <div class="switcher">
+        <button class="switch-btn active" id="btn-B" onclick="selectScheme('B')">
+          <div class="switch-title">方案 B：宽台面齐平版 <span class="tag-rec">推荐</span></div>
+          <div class="switch-desc">外框 740×520 mm，放在墙柱前方与洗衣机齐平。留 7cm 墙面冗余，多出 33cm 副台面直接取代小推车！</div>
+        </button>
+        <button class="switch-btn" id="btn-A" onclick="selectScheme('A')">
+          <div class="switch-title">方案 A：紧凑后凹槽版</div>
+          <div class="switch-desc">外框 520×520 mm，塞进 54cm 后凹槽，后留 12cm 检修缝。最省空间和预算，保留前方最大活动区。</div>
+        </button>
+      </div>
+
+      <div id="scheme-summary" class="callout"></div>
+
+      <div class="svg-grid">
+        <div class="svg-box">
+          <div class="svg-caption">
+            <span>俯视平面布局图（Plan View）</span>
+            <span id="plan-dim-badge" class="mono">740 × 520 mm</span>
+          </div>
+          <div id="svg-plan"></div>
+        </div>
+        <div class="svg-box">
+          <div class="svg-caption">
+            <span>正面立面结构图（Front Elevation）</span>
+            <span class="mono">内净高 395 mm · 池沿 850 mm</span>
+          </div>
+          <div id="svg-front"></div>
+        </div>
+      </div>
+
+      <h3>铝型材切割下料单（欧标 3030 · 壁厚 2.0 mm · 银白/深灰）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>部件名称</th>
+              <th>单根长度</th>
+              <th>数量</th>
+              <th>小计长度</th>
+              <th>加工与安装说明</th>
+            </tr>
+          </thead>
+          <tbody id="cut-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="copy-bar">
+        <span style="font-size:13px;font-weight:700;color:var(--muted);">发给淘宝 / 拼多多铝型材商家的直接下单清单：</span>
+        <button class="copy-btn" onclick="copyOrder()">一键复制清单</button>
+      </div>
+      <pre class="order-text" id="order-text"></pre>
+    </section>
+
+    <!-- Section 3: Plumbing, Electrical, Wall -->
+    <section class="card">
+      <h2><span class="num">3</span>上下水、接电与墙面处理方案</h2>
+      <div class="info-grid">
+        <div class="sub-card">
+          <h3>💧 上水：1 个角阀分 3 路</h3>
+          <ul>
+            <li>不用拆墙改管，直接在墙柱原 4 分角阀上拧一个 <strong>「4 分一进三出全铜/304 分水器（带 3 个独立开关）」</strong>。</li>
+            <li><strong>口 1 → 拖把池龙头</strong>：垫高后原软管不够长，换 <strong>80–100 cm 304 不锈钢编织软管</strong>。</li>
+            <li><strong>口 2 → 洗衣机上水</strong>：接原洗衣机进水管（确认 4 分/6 分口）。</li>
+            <li><strong>口 3 → 扫地机上水</strong>：直接拧石头标配的 <strong>4 分转 2 分 PE 管接头</strong>。</li>
+            <li>独立开关让任意一台设备维修时都能单独断水。</li>
+          </ul>
+        </div>
+
+        <div class="sub-card">
+          <h3>🚿 下水：3 路合并 + 防顶基站</h3>
+          <ul>
+            <li><strong>关键防坑</strong>：拖把池改用 <strong>「超薄 90° 侧排下水器」</strong>（垂直仅占 5–6 cm），直接向后平走绕到基站背后，绝不顶到扫地机。</li>
+            <li>地漏插入 <strong>「防臭防反水三通/多通地漏接头（带硅胶密封圈 + 止逆阀）」</strong>：主口接拖把池波纹管（弯出 U 型存水弯），侧口 1 接洗衣机排水管（卡箍锁紧防冲脱），侧口 2 接扫地机 2 分/3 分污水管。</li>
+          </ul>
+        </div>
+
+        <div class="sub-card">
+          <h3>⚡ 接电：高挂防溅，严禁落地</h3>
+          <ul>
+            <li>严禁把插排放在水池正下方地面，防止水管渗水引发漏电。</li>
+            <li>用铝型材 T 型螺母把 <strong>带防溅盒的国标 2500W+ 分控插座</strong> 固定在铝架<strong>右侧高处</strong>（距地 45–60 cm，远离下方水路）。</li>
+            <li>扫地机烘干/热水洗峰值约 1000–1200W，尽量避免与洗衣机高温洗/烘干机同时满载共用一个 10A 回路。</li>
+          </ul>
+        </div>
+
+        <div class="sub-card">
+          <h3>🧱 墙面：撕旧膜，贴防水硬板</h3>
+          <ul>
+            <li>撕掉边缘已起翘的植物塑料膜，擦净墙面残胶。</li>
+            <li>按墙柱宽度（约 34.5 cm）裁切 <strong>3–4 mm 厚白色/浅灰 PVC 发泡板、铝塑板或亚克力板</strong>，背面打<strong>免钉胶</strong>贴墙。</li>
+            <li>板边与水池、窗框交界处打一圈 <strong>防霉中性硅酮玻璃胶</strong>，耐水不发黄、一擦即净。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Budget -->
+    <section class="card">
+      <h2><span class="num">4</span>淘宝 / 拼多多参考预算（随上方方案切换）</h2>
+      <p>参考近期淘宝/拼多多工业铝型材及卫浴五金行情（3030 2.0mm 欧标型材目前约 18–26 元/米，嘉立创/源头厂切割精度高、端面垂直度更稳）：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>采购项</th>
+              <th>推荐规格与避坑要求</th>
+              <th>数量</th>
+              <th>参考价（元）</th>
+            </tr>
+          </thead>
+          <tbody id="budget-tbody"></tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <strong>网购铝型材避坑 2 条：</strong>① 问清卖家「欧标 3030 实际壁厚」是否足 <strong>1.8–2.0 mm</strong>（部分低价店是 1.5 mm 薄壁）；② 阳台潮湿，<strong>T 型螺母、M6 螺丝、M8 调节脚杯务必指定 304 不锈钢</strong>，普通镀镍碳钢半年必生锈。
+      </div>
+    </section>
+
+    <!-- Section 5: Bonus Creative Ideas -->
+    <section class="card">
+      <h2><span class="num">5</span>实用加分创意（铝型材 T 型槽的隐藏红利）</h2>
+      <div class="info-grid">
+        <div class="sub-card">
+          <h3>🧲 1. 磁吸上挡板，秒变“定制柜”</h3>
+          <p>在铝架正面上沿用磁铁或卡槽挂一块高约 <strong>15–18 cm</strong> 的白色亚克力/PVC 挡板，正好遮住水池底部的超薄下水管和后方管线，底部留足 <strong>≥ 20 cm 净空</strong>，完全不挡扫地机激光雷达和进出，颜值瞬间翻倍。</p>
+        </div>
+        <div class="sub-card">
+          <h3>🧺 2. T 槽外挂拖把夹 & 清洁篮</h3>
+          <p>利用 3030 型材自带的 T 型槽，在架子侧面拧两颗 M6 螺丝就能直接挂<strong>拖把夹、抹布杆、洗涤剂挂篮</strong>。原来塞在角落里的平板拖把不用再斜靠玻璃窗了！</p>
+        </div>
+        <div class="sub-card">
+          <h3>🛡️ 3. 硅胶防水盘 + 水浸报警器</h3>
+          <p>在扫地机基站底下垫一张 15 元的硅胶防水垫，后方角阀下放一个 40 元左右的<strong>米家/涂鸦水浸传感器</strong>。万一几年后软管渗水，手机第一时间报警，阳台改造零后顾之忧。</p>
+        </div>
+        <div class="sub-card">
+          <h3>📐 4. 墙面不平整的终极处理</h3>
+          <p>方案 B 刻意把外宽定在 <strong>740 mm</strong>（比 810 mm 少 70 mm），即便墙柱倾斜或地面有坡度也能轻松推进；底部 4 个 <strong>M8 调节脚杯</strong> 独立旋拧即可找平，再用 3030 角码配外贴 L 型连接板锁死，承重 150 kg+ 稳如泰山。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Checklist before ordering -->
+    <section class="card">
+      <h2><span class="num">6</span>下单切割前，请你再核实 / 拍这 3 处</h2>
+      <ul class="checklist">
+        <li><strong>左侧窗边凸起的地砖包边宽度</strong>：你草图标的前端总宽 <code>81 cm</code>，是从「窗玻璃」量到洗衣机，还是从「凸起花砖包边的内侧」量到洗衣机？如果包边占了 8–10 cm，方案 B 外宽就微调为 <code>680–700 mm</code>，刚好避开包边平放地砖上。</li>
+        <li><strong>拖把池底下的地漏位置与口径</strong>：把拖把池稍微移开拍一张地漏照片（确认离墙距离、离洗衣机距离、以及是否为标准 50 mm PVC 下水口），用来确认三通地漏型号与下水管走向。</li>
+        <li><strong>右侧洗衣机旁的插座照片</strong>：确认目前是几个五孔、距地多高、是否带开关，决定买普通防溅延长线还是直接换大功率分控插座。</li>
+      </ul>
+    </section>
+
+    <footer>
+      方案已根据实测拖把池（49×39×41 cm）与石头上下水基站参数定制 · 确认上述 3 项后即可一键下单切割
+    </footer>
+  </div>
+
+  <script>
+    const SCHEMES = {
+      B: {
+        name: "方案 B：宽台面齐平版（740 × 520 mm）",
+        badge: "740 × 520 mm",
+        outerW: 740,
+        outerD: 520,
+        innerW: 680,
+        summary: `<strong>核心亮点：避开墙柱 + 与洗衣机齐平 + 取代小推车！</strong><br>
+          把铝架直接放在 34.5 cm 墙柱的<strong>正前方</strong>（深 52 cm + 墙柱 34.5 cm = 86.5 cm，刚好与右侧 86–90 cm 深的洗衣机前缘齐平）。<br>
+          • <strong>冗余充足</strong>：外宽 740 mm 比 810 mm 少 70 mm，完全不怕墙面不平或左侧花砖包边；<br>
+          • <strong>台面升级</strong>：顶面放 390×490 mm 拖把池后，旁侧还多出 <strong>330×520 mm 实用台面</strong>，彻底取代白色夹缝推车；<br>
+          • <strong>下方宽裕</strong>：内净宽 680 mm，塞入 381 mm 宽的扫地机基站后，旁边还能放 25 cm 宽的清洁收纳箱；<br>
+          • <strong>隐藏水电区</strong>：架子后方 34.5 cm 深的凹槽天然成为水阀、分水器、三通地漏的隐藏检修舱。`,
+        cuts: [
+          { part: "四角立柱（外高 400 mm）", len: 400, qty: 4, note: "底端中心孔攻 M8 丝（装调节脚杯）" },
+          { part: "左右侧面上下梁", len: 460, qty: 4, note: "520 - 30×2 = 460 mm（顶2 + 底2）" },
+          { part: "前后顶梁 + 后底梁", len: 680, qty: 3, note: "740 - 30×2 = 680 mm（前下方不装梁！）" },
+          { part: "顶面纵向承重加强梁", len: 460, qty: 2, note: "装在拖把池左右底边正下方，精准承重且避开下水口" },
+          { part: "底部中间加固支撑（可选）", len: 400, qty: 1, note: "后底梁中点加 1 根辅助小立柱或中间底脚（可选，增强 740 跨度刚性）" }
+        ],
+        totalMeters: 6.4,
+        budget: [
+          { item: "欧标 3030 铝型材（壁厚 2.0mm）", spec: "银白/深灰，约 6.4 米，含精切 + 4 孔攻 M8 丝", qty: "1 批", low: 135, high: 175 },
+          { item: "3030 加强角码 + 304 螺丝/T型螺母", spec: "角码 24 个 + 304 不锈钢 M6×12 螺丝与滑块螺母 60 套", qty: "1 套", low: 55, high: 80 },
+          { item: "304 不锈钢 M8 调节脚杯（带橡胶垫）", spec: "防潮隔水 + 找平阳台坡度", qty: "4 个", low: 18, high: 28 },
+          { item: "顶面防水承重板 + 防滑橡胶垫", spec: "740×520 mm（15mm PVC发泡板/铝蜂窝板/岩板）+ 3mm 橡胶垫", qty: "1 套", low: 65, high: 110 },
+          { item: "水路三件套（上水+下水）", spec: "4分一进三出带开关分水器 + 1m 编织管 + 超薄90°侧排下水器 + 防臭三通地漏", qty: "1 套", low: 95, high: 140 },
+          { item: "墙面防水板 + 防溅插座 + 玻璃胶", spec: "3mm 防水 PVC/亚克力板 + 免钉胶 + 防霉胶 + 防溅盒插座", qty: "1 套", low: 65, high: 95 }
+        ]
+      },
+      A: {
+        name: "方案 A：紧凑后凹槽版（520 × 520 mm）",
+        badge: "520 × 520 mm",
+        outerW: 520,
+        outerD: 520,
+        innerW: 460,
+        summary: `<strong>核心亮点：极简紧凑、最省空间与预算！</strong><br>
+          直接嵌入左侧墙柱与洗衣机之间的 <code>54 cm</code> 凹槽（外宽 520 mm 留 20 mm 推动余量），后方留出 <strong>10–12 cm 水电检修缝</strong>。<br>
+          • <strong>不占阳台过道</strong>：总深 52 + 12 = 64 cm，比洗衣机还缩进去 22–26 cm；<br>
+          • <strong>通用内净宽</strong>：内净宽 460 mm，容纳 381 mm 宽的石头 P30 Member/P20 Max/P30 Pro 游刃有余；<br>
+          • <strong>取舍</strong>：水池放上去后两侧仅余约 6 cm，基本无副台面，原白色小推车需移到别处或改用型材侧挂篮。`,
+        cuts: [
+          { part: "四角立柱（外高 400 mm）", len: 400, qty: 4, note: "底端中心孔攻 M8 丝（装调节脚杯）" },
+          { part: "左右侧面上下梁", len: 460, qty: 4, note: "520 - 30×2 = 460 mm（顶2 + 底2）" },
+          { part: "前后顶梁 + 后底梁", len: 460, qty: 3, note: "520 - 30×2 = 460 mm（前下方不装梁！）" },
+          { part: "顶面中间承重梁", len: 460, qty: 2, note: "滑动调节避开拖把池下水口" }
+        ],
+        totalMeters: 5.74,
+        budget: [
+          { item: "欧标 3030 铝型材（壁厚 2.0mm）", spec: "银白/深灰，约 5.8 米，含精切 + 4 孔攻 M8 丝", qty: "1 批", low: 120, high: 155 },
+          { item: "3030 加强角码 + 304 螺丝/T型螺母", spec: "角码 22 个 + 304 不锈钢 M6×12 螺丝与滑块螺母 55 套", qty: "1 套", low: 50, high: 75 },
+          { item: "304 不锈钢 M8 调节脚杯（带橡胶垫）", spec: "防潮隔水 + 找平阳台坡度", qty: "4 个", low: 18, high: 28 },
+          { item: "顶面防水承重板 + 防滑橡胶垫", spec: "520×520 mm（15mm PVC发泡板/铝蜂窝板）+ 3mm 橡胶垫", qty: "1 套", low: 45, high: 80 },
+          { item: "水路三件套（上水+下水）", spec: "4分一进三出带开关分水器 + 80cm 编织管 + 超薄90°侧排下水器 + 防臭三通地漏", qty: "1 套", low: 95, high: 140 },
+          { item: "墙面防水板 + 防溅插座 + 玻璃胶", spec: "3mm 防水 PVC/亚克力板 + 免钉胶 + 防霉胶 + 防溅盒插座", qty: "1 套", low: 65, high: 95 }
+        ]
+      }
+    };
+
+    function renderPlanSVG(key) {
+      if (key === 'B') {
+        return `
+        <svg viewBox="0 0 380 330" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="2" />
+            </pattern>
+          </defs>
+          <!-- Back Window -->
+          <rect x="20" y="16" width="265" height="10" fill="#bae6fd" stroke="#0284c7" stroke-width="1"/>
+          <text x="152" y="12" font-size="10" fill="#0369a1" text-anchor="middle" font-weight="700">后方落地玻璃窗</text>
+
+          <!-- Left Window & Curb -->
+          <rect x="10" y="26" width="10" height="260" fill="#bae6fd" stroke="#0284c7" stroke-width="1"/>
+          <rect x="20" y="128" width="14" height="158" fill="#fef3c7" stroke="#d97706" stroke-dasharray="3,2"/>
+          <text x="15" y="210" font-size="9" fill="#92400e" transform="rotate(-90 15 210)" text-anchor="middle">窗边地砖包边(待量)</text>
+
+          <!-- Left Wall Pillar (34.5cm deep) -->
+          <rect x="20" y="26" width="82" height="102" fill="url(#hatch)" stroke="#64748b" stroke-width="1.5"/>
+          <text x="61" y="74" font-size="11" fill="#334155" text-anchor="middle" font-weight="700">左侧墙柱</text>
+          <text x="61" y="90" font-size="10" fill="#64748b" text-anchor="middle">深 34.5 cm</text>
+
+          <!-- Water Valve on pillar -->
+          <circle cx="106" cy="64" r="6" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"/>
+          <text x="116" y="68" font-size="10" fill="#0369a1" font-weight="700">水阀 + 一进三出分水器</text>
+
+          <!-- Hidden Utility Cavity behind Frame B -->
+          <rect x="102" y="26" width="183" height="102" fill="#f0f9ff" stroke="#7dd3fc" stroke-dasharray="4,3"/>
+          <text x="193" y="96" font-size="10.5" fill="#0369a1" text-anchor="middle" font-weight="700">隐藏水电检修区</text>
+          <text x="193" y="112" font-size="9.5" fill="#0284c7" text-anchor="middle">（地漏三通 / 进排水管藏此）</text>
+
+          <!-- Right Washer -->
+          <rect x="285" y="26" width="80" height="260" rx="4" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="325" y="148" font-size="12" fill="#fff" text-anchor="middle" font-weight="700">小天鹅</text>
+          <text x="325" y="165" font-size="11" fill="#cbd5e1" text-anchor="middle">洗衣机</text>
+          <text x="325" y="182" font-size="10" fill="#94a3b8" text-anchor="middle">深 86–90cm</text>
+
+          <!-- Aluminum Frame B (740 x 520 mm) placed in front of pillar -->
+          <rect x="44" y="132" width="235" height="154" rx="4" fill="#e0f2fe" fill-opacity="0.55" stroke="#145da0" stroke-width="3"/>
+          <!-- 4 corner 3030 posts -->
+          <rect x="44" y="132" width="10" height="10" fill="#145da0"/>
+          <rect x="269" y="132" width="10" height="10" fill="#145da0"/>
+          <rect x="44" y="276" width="10" height="10" fill="#145da0"/>
+          <rect x="269" y="276" width="10" height="10" fill="#145da0"/>
+
+          <!-- Mop Sink on top-right of Frame B (390 x 490) -->
+          <rect x="148" y="138" width="122" height="142" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+          <text x="209" y="196" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="700">拖把池（上层）</text>
+          <text x="209" y="213" font-size="10" fill="#475569" text-anchor="middle">390 × 490 mm</text>
+          <circle cx="209" cy="162" r="5" fill="#94a3b8"/>
+          <path d="M209 162 L209 118" stroke="#0284c7" stroke-width="2" stroke-dasharray="3,2"/>
+          <text x="209" y="152" font-size="8.5" fill="#0369a1" text-anchor="middle">超薄侧排向后</text>
+
+          <!-- Side Countertop on top-left of Frame B -->
+          <rect x="56" y="140" width="86" height="138" rx="6" fill="#ecfdf5" stroke="#0d9488" stroke-width="1.2" stroke-dasharray="4,2"/>
+          <text x="99" y="200" font-size="11" fill="#0f766e" text-anchor="middle" font-weight="700">副台面</text>
+          <text x="99" y="216" font-size="9.5" fill="#0f766e" text-anchor="middle">宽 ~33 cm</text>
+          <text x="99" y="232" font-size="9" fill="#0f766e" text-anchor="middle">放清洁剂/取代推车</text>
+
+          <!-- Robot Vacuum outline underneath (dashed) -->
+          <rect x="64" y="146" width="118" height="136" rx="6" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="5,3"/>
+          <text x="123" y="268" font-size="10" fill="#b45309" text-anchor="middle" font-weight="700">下方：扫地机基站 (381×475)</text>
+
+          <!-- Flush alignment line -->
+          <line x1="36" y1="286" x2="365" y2="286" stroke="#10b981" stroke-width="1.5" stroke-dasharray="5,3"/>
+          <text x="200" y="302" font-size="10.5" fill="#047857" text-anchor="middle" font-weight="700">前缘与洗衣机基本齐平（约 86.5 cm）· 机器人向前开出 ↓</text>
+
+          <!-- Width dimension -->
+          <line x1="44" y1="318" x2="279" y2="318" stroke="#145da0" stroke-width="1.2"/>
+          <text x="161" y="315" font-size="10" fill="#145da0" text-anchor="middle" font-weight="700">铝架外宽 740 mm（比 810 mm 留 70 mm 冗余）</text>
+        </svg>`;
+      } else {
+        return `
+        <svg viewBox="0 0 380 330" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="hatchA" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="2" />
+            </pattern>
+          </defs>
+          <!-- Back Window -->
+          <rect x="20" y="16" width="265" height="10" fill="#bae6fd" stroke="#0284c7" stroke-width="1"/>
+          <text x="152" y="12" font-size="10" fill="#0369a1" text-anchor="middle" font-weight="700">后方落地玻璃窗</text>
+
+          <!-- Left Window -->
+          <rect x="10" y="26" width="10" height="260" fill="#bae6fd" stroke="#0284c7" stroke-width="1"/>
+
+          <!-- Left Wall Pillar -->
+          <rect x="20" y="26" width="82" height="102" fill="url(#hatchA)" stroke="#64748b" stroke-width="1.5"/>
+          <text x="61" y="74" font-size="11" fill="#334155" text-anchor="middle" font-weight="700">左侧墙柱</text>
+          <text x="61" y="90" font-size="10" fill="#64748b" text-anchor="middle">深 34.5 cm</text>
+
+          <!-- Water Valve in rear gap -->
+          <circle cx="108" cy="46" r="6" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"/>
+          <text x="195" y="49" font-size="10" fill="#0369a1" text-anchor="middle" font-weight="700">后留 12cm 水电缝（水阀/分水器/下水管）</text>
+
+          <!-- Rear Service Gap -->
+          <rect x="102" y="26" width="183" height="36" fill="#f0f9ff" stroke="#7dd3fc" stroke-dasharray="4,3"/>
+
+          <!-- Right Washer -->
+          <rect x="285" y="26" width="80" height="260" rx="4" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="325" y="148" font-size="12" fill="#fff" text-anchor="middle" font-weight="700">小天鹅</text>
+          <text x="325" y="165" font-size="11" fill="#cbd5e1" text-anchor="middle">洗衣机</text>
+          <text x="325" y="182" font-size="10" fill="#94a3b8" text-anchor="middle">深 86–90cm</text>
+
+          <!-- Aluminum Frame A (520 x 520 mm) in 54cm slot -->
+          <rect x="108" y="64" width="170" height="162" rx="4" fill="#e0f2fe" fill-opacity="0.6" stroke="#145da0" stroke-width="3"/>
+          <rect x="108" y="64" width="10" height="10" fill="#145da0"/>
+          <rect x="268" y="64" width="10" height="10" fill="#145da0"/>
+          <rect x="108" y="216" width="10" height="10" fill="#145da0"/>
+          <rect x="268" y="216" width="10" height="10" fill="#145da0"/>
+
+          <!-- Mop Sink (390 x 490) -->
+          <rect x="129" y="70" width="128" height="150" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+          <text x="193" y="138" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="700">拖把池（上层）</text>
+          <text x="193" y="155" font-size="10" fill="#475569" text-anchor="middle">390 × 490 mm</text>
+          <circle cx="193" cy="95" r="5" fill="#94a3b8"/>
+          <path d="M193 95 L193 58" stroke="#0284c7" stroke-width="2" stroke-dasharray="3,2"/>
+
+          <!-- Robot Vacuum outline underneath -->
+          <rect x="131" y="74" width="124" height="146" rx="6" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="5,3"/>
+          <text x="193" y="206" font-size="10" fill="#b45309" text-anchor="middle" font-weight="700">下方：扫地机基站</text>
+
+          <!-- Open floor area -->
+          <rect x="30" y="234" width="248" height="52" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4,3"/>
+          <text x="154" y="264" font-size="11" fill="#475569" text-anchor="middle" font-weight="600">前方完全开阔（机器人进出转身区）↓</text>
+
+          <line x1="108" y1="306" x2="278" y2="306" stroke="#145da0" stroke-width="1.2"/>
+          <text x="193" y="302" font-size="10" fill="#145da0" text-anchor="middle" font-weight="700">外宽 520 mm（内净宽 460 mm）</text>
+        </svg>`;
+      }
+    }
+
+    function renderFrontSVG(key) {
+      const isB = key === 'B';
+      const frameX = isB ? 38 : 78;
+      const frameW = isB ? 264 : 186;
+      const sinkX = isB ? 156 : 102;
+      const sinkW = 138;
+      const botX = isB ? 56 : 106;
+      const botW = 130;
+      const innerText = isB ? "内净宽 680 mm" : "内净宽 460 mm";
+      return `
+      <svg viewBox="0 0 380 330" xmlns="http://www.w3.org/2000/svg">
+        <!-- Floor -->
+        <line x1="16" y1="296" x2="364" y2="296" stroke="#334155" stroke-width="2.5"/>
+        <text x="358" y="312" font-size="10" fill="#64748b" text-anchor="end">阳台花砖地面</text>
+
+        <!-- Faucet -->
+        <path d="M ${sinkX + 26} 70 L ${sinkX + 26} 36 Q ${sinkX + 26} 22 ${sinkX + 44} 22 Q ${sinkX + 60} 22 ${sinkX + 60} 42" fill="none" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+
+        <!-- Mop Sink (410mm tall) -->
+        <rect x="${sinkX}" y="70" width="${sinkW}" height="106" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+        <text x="${sinkX + sinkW/2}" y="120" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="700">陶瓷拖把池</text>
+        <text x="${sinkX + sinkW/2}" y="137" font-size="10" fill="#475569" text-anchor="middle">高 410 mm</text>
+
+        ${isB ? `
+        <!-- Countertop items on left side -->
+        <rect x="64" y="132" width="24" height="44" rx="4" fill="#e2e8f0" stroke="#64748b"/>
+        <rect x="94" y="144" width="20" height="32" rx="4" fill="#bae6fd" stroke="#0284c7"/>
+        <text x="90" y="124" font-size="9.5" fill="#0f766e" text-anchor="middle" font-weight="700">副台面置物</text>
+        ` : ''}
+
+        <!-- Waterproof top board + rubber mat -->
+        <rect x="${frameX}" y="176" width="${frameW}" height="9" fill="#0d9488"/>
+        <text x="${frameX + frameW + 6}" y="184" font-size="9.5" fill="#0f766e" font-weight="700">15mm防水板+胶垫</text>
+
+        <!-- Aluminum Frame (3030) -->
+        <!-- Top Beam -->
+        <rect x="${frameX}" y="185" width="${frameW}" height="11" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>
+        <!-- Left & Right Legs -->
+        <rect x="${frameX}" y="196" width="11" height="90" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+        <rect x="${frameX + frameW - 11}" y="196" width="11" height="90" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+        <!-- Leveling Feet -->
+        <rect x="${frameX + 1}" y="286" width="9" height="10" fill="#475569"/>
+        <rect x="${frameX + frameW - 10}" y="286" width="9" height="10" fill="#475569"/>
+
+        <!-- Low-profile 90 deg drain elbow under sink -->
+        <path d="M ${sinkX + sinkW/2} 185 L ${sinkX + sinkW/2} 204 L ${sinkX + sinkW/2 + 28} 204" fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+        <text x="${sinkX + sinkW/2 + 4}" y="216" font-size="8.5" fill="#0369a1" text-anchor="middle" font-weight="700">超薄侧排弯头</text>
+
+        <!-- Robot Vacuum Base Station (300mm tall) -->
+        <rect x="${botX}" y="220" width="${botW}" height="75" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <rect x="${botX + 14}" y="272" width="${botW - 28}" height="23" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="1.2"/>
+        <text x="${botX + botW/2}" y="246" font-size="11" fill="#92400e" text-anchor="middle" font-weight="700">石头上下水基站</text>
+        <text x="${botX + botW/2}" y="262" font-size="9.5" fill="#b45309" text-anchor="middle">高 249–300 mm</text>
+
+        ${isB ? `
+        <!-- Extra storage bin next to robot -->
+        <rect x="200" y="232" width="84" height="63" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="4,2"/>
+        <text x="242" y="262" font-size="10" fill="#475569" text-anchor="middle" font-weight="700">收纳箱位</text>
+        <text x="242" y="276" font-size="9" fill="#64748b" text-anchor="middle">宽 ~25cm</text>
+        ` : ''}
+
+        <!-- Open bottom callout -->
+        <text x="${frameX + frameW/2}" y="314" font-size="10.5" fill="#b91c1c" text-anchor="middle" font-weight="700">▲ 前下方无横梁（敞口进出）· ${innerText}</text>
+
+        <!-- Total height dimension on left -->
+        <line x1="20" y1="70" x2="20" y2="296" stroke="#145da0" stroke-width="1.2"/>
+        <line x1="15" y1="70" x2="25" y2="70" stroke="#145da0" stroke-width="1.2"/>
+        <line x1="15" y1="296" x2="25" y2="296" stroke="#145da0" stroke-width="1.2"/>
+        <text x="16" y="185" font-size="10" fill="#145da0" transform="rotate(-90 16 185)" text-anchor="middle" font-weight="700">池沿总高 ≈ 85 cm</text>
+
+        <!-- Clear height dimension on right -->
+        <line x1="${frameX + frameW + 22}" y1="196" x2="${frameX + frameW + 22}" y2="296" stroke="#0d9488" stroke-width="1.2"/>
+        <line x1="${frameX + frameW + 17}" y1="196" x2="${frameX + frameW + 27}" y2="196" stroke="#0d9488" stroke-width="1.2"/>
+        <line x1="${frameX + frameW + 17}" y1="296" x2="${frameX + frameW + 27}" y2="296" stroke="#0d9488" stroke-width="1.2"/>
+        <text x="${frameX + frameW + 34}" y="250" font-size="9.5" fill="#0f766e" transform="rotate(-90 ${frameX + frameW + 34} 250)" text-anchor="middle" font-weight="700">净高 395mm</text>
+      </svg>`;
+    }
+
+    function selectScheme(key) {
+      const s = SCHEMES[key];
+      document.getElementById('btn-A').classList.toggle('active', key === 'A');
+      document.getElementById('btn-B').classList.toggle('active', key === 'B');
+      document.getElementById('scheme-summary').innerHTML = s.summary;
+      document.getElementById('plan-dim-badge').textContent = s.badge;
+      document.getElementById('svg-plan').innerHTML = renderPlanSVG(key);
+      document.getElementById('svg-front').innerHTML = renderFrontSVG(key);
+
+      // Cut table
+      let totalMm = 0;
+      const cutRows = s.cuts.map(c => {
+        const sub = c.len * c.qty;
+        totalMm += sub;
+        return `<tr>
+          <td><strong>${c.part}</strong></td>
+          <td class="mono">${c.len} mm</td>
+          <td>${c.qty} 根</td>
+          <td class="mono">${(sub/1000).toFixed(2)} m</td>
+          <td>${c.note}</td>
+        </tr>`;
+      }).join('') + `<tr class="total-row">
+        <td colspan="3">铝型材合计总长（欧标 3030 · 壁厚 2.0mm）</td>
+        <td class="mono">${(totalMm/1000).toFixed(2)} m</td>
+        <td>下单时请让商家按毫米精切 + 4 根立柱单端攻 M8 丝</td>
+      </tr>`;
+      document.getElementById('cut-tbody').innerHTML = cutRows;
+
+      // Budget table
+      let sumLow = 0, sumHigh = 0;
+      const bRows = s.budget.map(b => {
+        sumLow += b.low;
+        sumHigh += b.high;
+        return `<tr>
+          <td><strong>${b.item}</strong></td>
+          <td>${b.spec}</td>
+          <td style="white-space:nowrap;">${b.qty}</td>
+          <td class="mono" style="white-space:nowrap;">¥${b.low} – ${b.high}</td>
+        </tr>`;
+      }).join('') + `<tr class="total-row">
+        <td colspan="3">全套改造预估总价（含铝架 + 防水板 + 水电全套 + 墙面）</td>
+        <td class="mono" style="white-space:nowrap;">¥${sumLow} – ${sumHigh}</td>
+      </tr>`;
+      document.getElementById('budget-tbody').innerHTML = bRows;
+
+      // Copyable order text
+      const cutLines = s.cuts.map(c => `- ${c.len}mm × ${c.qty}根（${c.part}：${c.note}）`).join('\n');
+      document.getElementById('order-text').textContent =
+`【欧标 3030 铝型材定制清单 - ${s.name}】
+规格：欧标 3030，实测壁厚 2.0mm，阳极氧化银白（或深灰）
+切割与加工要求：
+${cutLines}
+
+配套 304 不锈钢配件（防锈必选）：
+- 3030 加强角码 × ${key === 'B' ? 24 : 22} 个
+- 304 不锈钢 M6×12 内六角螺丝 + 欧标 30 系列 M6 T型滑块螺母 × ${key === 'B' ? 60 : 55} 套
+- 304 不锈钢 M8 调节脚杯（带防滑橡胶垫）× 4 个
+- 麻烦报个含切割、4孔攻M8丝及运费的总价，谢谢！`;
+    }
+
+    function copyOrder() {
+      const txt = document.getElementById('order-text').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          const btn = document.querySelector('.copy-btn');
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => btn.textContent = '一键复制清单', 1800);
+        });
+      }
+    }
+
+    selectScheme('B');
+  </script>
+</body>
+</html>

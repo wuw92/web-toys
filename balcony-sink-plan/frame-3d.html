@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>欧标 3030 铝型材框架 · 3D 独立结构展示（600×500×400 mm）</title>
+  <title>欧标 3030 铝型材框架 · 3D 独立结构展示</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -36,13 +36,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 14px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--line);
       gap: 10px;
     }
     header .title-wrap h1 {
       margin: 0;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 700;
       line-height: 1.25;
     }
@@ -62,10 +62,36 @@
       white-space: nowrap;
     }
 
+    .ver-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #162033;
+      border-bottom: 1px solid var(--line);
+    }
+    .ver-btn {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1.5px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .ver-btn.active {
+      border-color: var(--teal);
+      background: rgba(45, 212, 191, 0.14);
+      color: #fff;
+    }
+    .ver-btn .vt { font-size: 13px; font-weight: 700; }
+    .ver-btn .vs { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
     .stage-wrap {
       position: relative;
       flex: 1;
-      min-height: 400px;
+      min-height: 380px;
       background: radial-gradient(circle at 50% 45%, #1e293b 0%, #0b1220 100%);
       touch-action: none;
       cursor: grab;
@@ -76,7 +102,7 @@
       display: block;
       width: 100%;
       height: 100%;
-      min-height: 400px;
+      min-height: 380px;
     }
     .hint {
       position: absolute;
@@ -134,7 +160,6 @@
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
-      transition: all 0.12s ease;
     }
     button.chip:hover { border-color: var(--accent); color: #fff; }
     button.chip.active {
@@ -165,15 +190,26 @@
     <header>
       <div class="title-wrap">
         <h1>欧标 3030 铝型材框架 · 纯结构 3D 展示</h1>
-        <p>外框 600 × 500 × 400 mm（含 25mm 脚杯总高 425 mm · 共 17 根型材）</p>
+        <p id="subTitle">顶梁直压立柱 + 背部斜撑 + 后梁上移（门洞净高 395mm）</p>
       </div>
-      <a class="back-link" href="./index.html">← 返回清单</a>
+      <a class="back-link" id="backLink" href="./index.html">← 返回清单</a>
     </header>
+
+    <div class="ver-bar">
+      <button class="ver-btn active" id="vbtn-v2" onclick="switchVersion('v2')">
+        <div class="vt">🆕 重构版 V2（顶梁压柱 + 背斜撑）</div>
+        <div class="vs">600×520×400 · 门洞净高 395mm · 15根/6.48m</div>
+      </button>
+      <button class="ver-btn" id="vbtn-v1" onclick="switchVersion('v1')">
+        <div class="vt">📌 原双圈版 V1（手绘双层围框）</div>
+        <div class="vs">600×500×400 · 门洞净高 335mm · 17根/7.82m</div>
+      </button>
+    </div>
 
     <div class="stage-wrap" id="stageWrap">
       <canvas id="c"></canvas>
       <div class="hint">单指 / 鼠标拖拽 360° 旋转 · 滚轮缩放</div>
-      <div class="dim-badge">600W × 500D × 400H mm</div>
+      <div class="dim-badge" id="dimBadge">600W × 520D × 400H mm</div>
     </div>
 
     <div class="controls">
@@ -188,19 +224,9 @@
         <button class="chip active" id="dimBtn" onclick="toggleDims()">📏 尺寸标注</button>
       </div>
 
-      <div class="btn-row">
-        <span class="row-label">高亮部件：</span>
-        <button class="chip active" data-part="all" onclick="setHighlight('all', this)">全部 (17根)</button>
-        <button class="chip" data-part="legs" onclick="setHighlight('legs', this)">立柱 400mm×4</button>
-        <button class="chip" data-part="topRing" onclick="setHighlight('topRing', this)">顶框+纵梁</button>
-        <button class="chip" data-part="midRing" onclick="setHighlight('midRing', this)">二层加强圈</button>
-        <button class="chip" data-part="botRing" onclick="setHighlight('botRing', this)">底部三面拉梁</button>
-        <button class="chip" data-part="feet" onclick="setHighlight('feet', this)">M8 调节脚杯×4</button>
-      </div>
+      <div class="btn-row" id="partRow"></div>
 
-      <div class="part-info" id="partInfo">
-        <strong>整架结构说明：</strong>欧标 3030（2.0mm 壁厚）共 17 根（总长 7.82m）。顶部双层刚性围框（两梁间距 30mm）+ 顶面 2 根纵向承重梁 + 底部左/右/后三面拉梁；<strong>正前下方敞口</strong>（门洞净宽 540mm × 净高 335mm）。
-      </div>
+      <div class="part-info" id="partInfo"></div>
     </div>
   </div>
 
@@ -208,117 +234,174 @@
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     const stageWrap = document.getElementById('stageWrap');
-
-    // Frame geometry in millimeters:
-    // X: -300..+300 (Width 600), Z: -250..+250 (Depth 500, +Z is FRONT), Y: 0..425 (Height: 25 feet + 400 legs)
-    // Center Y around 212 for clean rotation
     const CY = 212;
-    const S = 30; // 3030 profile cross section
+    const S = 30;
 
-    const PARTS = [];
-    function addBox(group, label, cx, cy, cz, dx, dy, dz, ex, ey, ez, color) {
-      PARTS.push({ group, label, cx, cy, cz, dx, dy, dz, ex, ey, ez, color });
+    function buildV2() {
+      // 600W x 520D x 400H (Top-resting continuous 600mm beams on 370mm legs + raised mid-back beam + 2 back 45-deg braces)
+      const parts = [];
+      const add = (group, cx, cy, cz, dx, dy, dz, ex, ey, ez, color, rotZ = 0) =>
+        parts.push({ group, cx, cy, cz, dx, dy, dz, ex, ey, ez, color, rotZ });
+
+      const legPos = [[-285,-245,-45,-45], [285,-245,45,-45], [-285,245,-45,45], [285,245,45,45]];
+      // 1. Legs: 370mm (Y: 25..395)
+      legPos.forEach(([x,z,ex,ez]) => add('legs', x, 210, z, S, 370, S, ex, 0, ez, '#cbd5e1'));
+      // 2. Top-resting continuous front & back beams: 600mm (Y: 395..425) + 4 longitudinal beams 460mm
+      add('top', 0, 410,  245, 600, S, S, 0, 75,  45, '#e2e8f0');
+      add('top', 0, 410, -245, 600, S, S, 0, 75, -45, '#e2e8f0');
+      add('top', -285, 410, 0, S, S, 460, -45, 75, 0, '#e2e8f0');
+      add('top',  285, 410, 0, S, S, 460,  45, 75, 0, '#e2e8f0');
+      add('top', -95,  410, 0, S, S, 460, -15, 105, 0, '#93c5fd');
+      add('top',  95,  410, 0, S, S, 460,  15, 105, 0, '#93c5fd');
+      // 3. Bottom left & right tie beams: 460mm (Y: 50..80)
+      add('sideBot', -285, 65, 0, S, S, 460, -55, -35, 0, '#5eead4');
+      add('sideBot',  285, 65, 0, S, S, 460,  55, -35, 0, '#5eead4');
+      // 4. Raised mid-back tie beam (Y: 235..265, clear below for hoses!) + 2 back 45-deg corner braces
+      add('backBrace', 0, 250, -245, 540, S, S, 0, 0, -65, '#7dd3fc');
+      // Diagonal 45-deg braces in XY plane at back Z=-245 (connecting top-back beam & back legs)
+      add('backBrace', -215, 340, -245, 175, 24, 24, -35, 25, -75, '#fbbf24', Math.PI/4);
+      add('backBrace',  215, 340, -245, 175, 24, 24,  35, 25, -75, '#fbbf24', -Math.PI/4);
+      // 5. Feet
+      legPos.forEach(([x,z,ex,ez]) => {
+        add('feet', x, 19,  z, 10, 12, 10, ex, -50, ez, '#94a3b8');
+        add('feet', x, 6.5, z, 36, 13, 36, ex, -60, ez, '#334155');
+      });
+
+      return {
+        depth: 520,
+        clearH: 395,
+        legH: 370,
+        sub: '重构版 V2 · 顶梁直压立柱 + 背部 45° 斜撑 + 后梁上移（门洞净高 395mm）',
+        badge: '600W × 520D × 400H mm',
+        chips: [
+          ['all', '全部 (15根)'],
+          ['legs', '立柱 370mm×4'],
+          ['top', '顶压主梁+纵梁'],
+          ['backBrace', '中段后梁+背斜撑'],
+          ['sideBot', '两侧底拉梁×2'],
+          ['feet', 'M8 调节脚杯×4']
+        ],
+        desc: {
+          all: '<strong>重构版 V2 亮点：</strong>① 顶面 600mm 主梁<strong>整根坐压在 370mm 立柱端面上</strong>（纯轴向受压，永不下沉）；② 砍掉正面二层梁，<strong>门洞净高恢复 395mm</strong>；③ 背部加 45° 斜撑构成几何三角形，后横梁上移至 25cm 高，基站后下方完全腾空走管！',
+          legs: '<strong>四角立柱（370 mm × 4 根）：</strong>比 V1 短 30mm，因为 30mm 高的顶梁直接坐压在立柱正上方，重物垂直传力最稳。底端攻 M8 丝装脚杯。',
+          top: '<strong>顶压主梁 + 纵向承重网（600mm×2 + 460mm×4）：</strong>两根 600mm 主梁压在立柱顶面，中间 2 根 460mm 纵梁直接托住拖把池左右底边。',
+          backBrace: '<strong>中段后梁（540mm×1）+ 背部 45° 斜撑（×2）：</strong>后梁上移到距地 ~25cm 让开扫地机后下方水管电源线；两根 45° 斜撑锁死背部直角，抗左右晃动远胜双层矩形框。',
+          sideBot: '<strong>左右底部拉梁（460mm×2）：</strong>贴地锁死前后立柱防止外撇，正前方与后下方均保持敞口。',
+          feet: '<strong>304 不锈钢 M8 调节脚杯（4 个）：</strong>抬高 25mm 隔水防潮，独立旋拧找平花砖坡度。'
+        },
+        parts
+      };
     }
 
-    // 1. 4 Vertical Legs (400mm tall, Y: 25..425)
-    const legPos = [
-      [-285, -235, -45, -45],
-      [ 285, -235,  45, -45],
-      [-285,  235, -45,  45],
-      [ 285,  235,  45,  45]
-    ];
-    legPos.forEach(([x, z, ex, ez]) => {
-      addBox('legs', '立柱 400mm', x, 225, z, S, 400, S, ex, 0, ez, '#cbd5e1');
-    });
+    function buildV1() {
+      // 600W x 500D x 400H (Original user sketch: double upper ring + bottom 3-side ring)
+      const parts = [];
+      const add = (group, cx, cy, cz, dx, dy, dz, ex, ey, ez, color, rotZ = 0) =>
+        parts.push({ group, cx, cy, cz, dx, dy, dz, ex, ey, ez, color, rotZ });
 
-    // 2. Top Ring (Y: 395..425, cy=410) + 2 Middle Longitudinal Beams
-    addBox('topRing', '顶前梁 540mm', 0, 410,  235, 540, S, S, 0, 65,  45, '#e2e8f0');
-    addBox('topRing', '顶后梁 540mm', 0, 410, -235, 540, S, S, 0, 65, -45, '#e2e8f0');
-    addBox('topRing', '顶左梁 440mm', -285, 410, 0, S, S, 440, -45, 65, 0, '#e2e8f0');
-    addBox('topRing', '顶右梁 440mm',  285, 410, 0, S, S, 440,  45, 65, 0, '#e2e8f0');
-    // 2 Middle Longitudinal Support Beams (440mm)
-    addBox('topRing', '顶纵承重梁 440mm', -95, 410, 0, S, S, 440, -15, 95, 0, '#93c5fd');
-    addBox('topRing', '顶纵承重梁 440mm',  95, 410, 0, S, S, 440,  15, 95, 0, '#93c5fd');
+      const legPos = [[-285,-235,-45,-45], [285,-235,45,-45], [-285,235,-45,45], [285,235,45,45]];
+      legPos.forEach(([x,z,ex,ez]) => add('legs', x, 225, z, S, 400, S, ex, 0, ez, '#cbd5e1'));
+      add('topRing', 0, 410,  235, 540, S, S, 0, 65,  45, '#e2e8f0');
+      add('topRing', 0, 410, -235, 540, S, S, 0, 65, -45, '#e2e8f0');
+      add('topRing', -285, 410, 0, S, S, 440, -45, 65, 0, '#e2e8f0');
+      add('topRing',  285, 410, 0, S, S, 440,  45, 65, 0, '#e2e8f0');
+      add('topRing', -95,  410, 0, S, S, 440, -15, 95, 0, '#93c5fd');
+      add('topRing',  95,  410, 0, S, S, 440,  15, 95, 0, '#93c5fd');
+      add('midRing', 0, 350,  235, 540, S, S, 0, 20,  55, '#7dd3fc');
+      add('midRing', 0, 350, -235, 540, S, S, 0, 20, -55, '#7dd3fc');
+      add('midRing', -285, 350, 0, S, S, 440, -55, 20, 0, '#7dd3fc');
+      add('midRing',  285, 350, 0, S, S, 440,  55, 20, 0, '#7dd3fc');
+      add('botRing', 0, 65, -235, 540, S, S, 0, -35, -55, '#5eead4');
+      add('botRing', -285, 65, 0, S, S, 440, -55, -35, 0, '#5eead4');
+      add('botRing',  285, 65, 0, S, S, 440,  55, -35, 0, '#5eead4');
+      legPos.forEach(([x,z,ex,ez]) => {
+        add('feet', x, 19,  z, 10, 12, 10, ex, -50, ez, '#94a3b8');
+        add('feet', x, 6.5, z, 36, 13, 36, ex, -60, ez, '#334155');
+      });
 
-    // 3. Second Upper Reinforcement Ring (30mm gap below top -> Y: 335..365, cy=350)
-    addBox('midRing', '二层前梁 540mm', 0, 350,  235, 540, S, S, 0, 20,  55, '#7dd3fc');
-    addBox('midRing', '二层后梁 540mm', 0, 350, -235, 540, S, S, 0, 20, -55, '#7dd3fc');
-    addBox('midRing', '二层左梁 440mm', -285, 350, 0, S, S, 440, -55, 20, 0, '#7dd3fc');
-    addBox('midRing', '二层右梁 440mm',  285, 350, 0, S, S, 440,  55, 20, 0, '#7dd3fc');
+      return {
+        depth: 500,
+        clearH: 335,
+        legH: 400,
+        sub: '原双圈版 V1 · 按手绘双层围框 + 底部三面拉梁（门洞净高 335mm）',
+        badge: '600W × 500D × 400H mm',
+        chips: [
+          ['all', '全部 (17根)'],
+          ['legs', '立柱 400mm×4'],
+          ['topRing', '顶框+纵梁'],
+          ['midRing', '二层加强圈'],
+          ['botRing', '底部三面拉梁'],
+          ['feet', 'M8 调节脚杯×4']
+        ],
+        desc: {
+          all: '<strong>原双圈版 V1 说明：</strong>欧标 3030 共 17 根（7.82m）。顶部双层围框（间距 30mm）+ 顶面 2 根纵梁 + 底部左/右/后三面拉梁，正前下方敞口（门洞宽 540 × 高 335mm）。',
+          legs: '<strong>四角立柱（400 mm × 4 根）：</strong>底端中心孔攻 M8 丝拧入调节脚杯。',
+          topRing: '<strong>顶框 + 双纵承重梁（540mm×2 + 440mm×4）：</strong>构成 600×500mm 顶面网格。',
+          midRing: '<strong>第二层加强围框（540mm×2 + 440mm×2）：</strong>距顶梁留 30mm 缝隙，门洞净高 335mm。',
+          botRing: '<strong>底部三面拉梁（540mm×1 + 440mm×2）：</strong>锁死左/右/后三面，正前方敞口。',
+          feet: '<strong>304 不锈钢 M8 调节脚杯（4 个）：</strong>抬高 25mm 隔水找平。'
+        },
+        parts
+      };
+    }
 
-    // 4. Bottom 3-Side Tie Beams (Y: 50..80, cy=65; NO front bottom beam!)
-    addBox('botRing', '后底拉梁 540mm', 0, 65, -235, 540, S, S, 0, -35, -55, '#5eead4');
-    addBox('botRing', '左底拉梁 440mm', -285, 65, 0, S, S, 440, -55, -35, 0, '#5eead4');
-    addBox('botRing', '右底拉梁 440mm',  285, 65, 0, S, S, 440,  55, -35, 0, '#5eead4');
-
-    // 5. 4 M8 Leveling Feet (Y: 0..25)
-    legPos.forEach(([x, z, ex, ez]) => {
-      addBox('feet', 'M8调节脚杯', x, 19, z, 10, 12, 10, ex, -50, ez, '#94a3b8'); // screw stem
-      addBox('feet', '橡胶底垫',   x, 6.5, z, 36, 13, 36, ex, -60, ez, '#334155'); // rubber pad
-    });
-
-    const PART_DESCRIPTIONS = {
-      all: '<strong>整架结构说明：</strong>欧标 3030（2.0mm 壁厚）共 17 根（总长 7.82m）。顶部双层刚性围框（两梁间距 30mm）+ 顶面 2 根纵向承重梁 + 底部左/右/后三面拉梁；<strong>正前下方敞口</strong>（门洞净宽 540mm × 净高 335mm）。',
-      legs: '<strong>四角立柱（400 mm × 4 根）：</strong>竖向承重主力，底端中心孔攻 M8 丝拧入调节脚杯，顶端与顶层围框齐平。',
-      topRing: '<strong>顶框 + 双纵承重梁（540mm×2 + 440mm×4）：</strong>构成 600×500 mm 平整承重网，中间 2 根 440mm 纵梁可沿槽左右微调，直接托住拖把池底边并避开下水孔。',
-      midRing: '<strong>第二层加强围框（540mm×2 + 440mm×2）：</strong>装在顶梁下方留 30mm 缝隙处，与顶框共同形成 90mm 高的刚性箱型裙边，抗晃能力翻倍，同时保留 335mm 扫地机门洞净高。',
-      botRing: '<strong>底部三面拉梁（540mm×1 + 440mm×2）：</strong>锁死左、右、后三面腿脚防止重压外撇；<strong>正前方不装梁</strong>，让扫地机底板和机器人无障碍进出。',
-      feet: '<strong>304 不锈钢 M8 调节脚杯（4 个）：</strong>抬高约 25mm 隔绝阳台地面积水，独立旋拧找平花砖坡度，底部带橡胶垫防滑减震。'
-    };
-
-    let yaw = -0.62;
-    let pitch = 0.42;
-    let targetYaw = yaw;
-    let targetPitch = pitch;
-    let zoom = 1.0;
-    let explode = 0;
-    let targetExplode = 0;
-    let showDims = true;
+    const MODELS = { v2: buildV2(), v1: buildV1() };
+    let curVer = new URLSearchParams(location.search).get('v') === 'v1' ? 'v1' : 'v2';
     let highlight = 'all';
+
+    function switchVersion(ver) {
+      curVer = ver;
+      highlight = 'all';
+      document.getElementById('vbtn-v2').classList.toggle('active', ver === 'v2');
+      document.getElementById('vbtn-v1').classList.toggle('active', ver === 'v1');
+      const m = MODELS[ver];
+      document.getElementById('subTitle').textContent = m.sub;
+      document.getElementById('dimBadge').textContent = m.badge;
+      document.getElementById('backLink').href = './index.html?v=' + ver;
+      const row = document.getElementById('partRow');
+      row.innerHTML = '<span class="row-label">高亮部件：</span>' + m.chips.map(([k, label], idx) =>
+        `<button class="chip ${idx===0?'active':''}" data-part="${k}" onclick="setHighlight('${k}', this)">${label}</button>`
+      ).join('');
+      document.getElementById('partInfo').innerHTML = m.desc.all;
+    }
+
+    let yaw = -0.62, pitch = 0.40, targetYaw = yaw, targetPitch = pitch;
+    let zoom = 1.0, explode = 0, targetExplode = 0, showDims = true;
 
     function setView(v, btn) {
       document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      if (v === 'iso')   { targetYaw = -0.62; targetPitch = 0.42; }
+      if (v === 'iso')   { targetYaw = -0.62; targetPitch = 0.40; }
       if (v === 'front') { targetYaw = 0.0;   targetPitch = 0.02; }
       if (v === 'side')  { targetYaw = -Math.PI/2; targetPitch = 0.02; }
       if (v === 'top')   { targetYaw = 0.0;   targetPitch = 1.48; }
-      if (v === 'back')  { targetYaw = Math.PI; targetPitch = 0.12; }
+      if (v === 'back')  { targetYaw = Math.PI; targetPitch = 0.14; }
     }
-
     function toggleExplode() {
       targetExplode = targetExplode > 0.5 ? 0 : 1;
       document.getElementById('explodeBtn').classList.toggle('warn-active', targetExplode > 0.5);
     }
-
     function toggleDims() {
       showDims = !showDims;
       document.getElementById('dimBtn').classList.toggle('active', showDims);
     }
-
     function setHighlight(part, btn) {
       highlight = part;
       document.querySelectorAll('[data-part]').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      document.getElementById('partInfo').innerHTML = PART_DESCRIPTIONS[part];
+      document.getElementById('partInfo').innerHTML = MODELS[curVer].desc[part];
     }
 
-    // Pointer / Touch Drag Rotation
     let dragging = false, lastX = 0, lastY = 0;
     stageWrap.addEventListener('pointerdown', e => {
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
       stageWrap.setPointerCapture(e.pointerId);
     });
     stageWrap.addEventListener('pointermove', e => {
       if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      targetYaw += dx * 0.0085;
-      targetPitch = Math.max(-1.45, Math.min(1.52, targetPitch + dy * 0.0085));
+      targetYaw += (e.clientX - lastX) * 0.0085;
+      targetPitch = Math.max(-1.45, Math.min(1.52, targetPitch + (e.clientY - lastY) * 0.0085));
+      lastX = e.clientX; lastY = e.clientY;
       document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
     });
     stageWrap.addEventListener('pointerup', () => dragging = false);
@@ -339,24 +422,16 @@
     resize();
 
     function project(x, y, z, W, H, scale) {
-      // Shift Y to center
       const yy = y - CY;
-      // Rotate around Y (yaw)
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       const x1 = x * cosY - z * sinY;
       const z1 = x * sinY + z * cosY;
-      // Rotate around X (pitch)
       const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
       const y2 = yy * cosP - z1 * sinP;
       const z2 = yy * sinP + z1 * cosP;
-      // Gentle perspective
       const dist = 1650;
       const persp = dist / (dist - z2);
-      return {
-        sx: W * 0.5 + x1 * scale * persp,
-        sy: H * 0.52 - y2 * scale * persp,
-        depth: z2
-      };
+      return { sx: W * 0.5 + x1 * scale * persp, sy: H * 0.52 - y2 * scale * persp, depth: z2 };
     }
 
     function shadeHex(hex, factor) {
@@ -368,40 +443,30 @@
     }
 
     const FACES = [
-      { idx: [0,1,2,3], n: [0, 0,  1] }, // front +Z
-      { idx: [5,4,7,6], n: [0, 0, -1] }, // back -Z
-      { idx: [4,0,3,7], n: [-1, 0, 0] }, // left -X
-      { idx: [1,5,6,2], n: [ 1, 0, 0] }, // right +X
-      { idx: [3,2,6,7], n: [0,  1, 0] }, // top +Y
-      { idx: [4,5,1,0], n: [0, -1, 0] }  // bottom -Y
+      { idx: [0,1,2,3], n: [0, 0,  1] },
+      { idx: [5,4,7,6], n: [0, 0, -1] },
+      { idx: [4,0,3,7], n: [-1, 0, 0] },
+      { idx: [1,5,6,2], n: [ 1, 0, 0] },
+      { idx: [3,2,6,7], n: [0,  1, 0] },
+      { idx: [4,5,1,0], n: [0, -1, 0] }
     ];
 
     function drawDimLine(p1, p2, text, color, offset = 0) {
       ctx.save();
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.4;
       ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.moveTo(p1.sx, p1.sy);
-      ctx.lineTo(p2.sx, p2.sy);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
       ctx.setLineDash([]);
-      // end ticks
       ctx.beginPath();
       ctx.arc(p1.sx, p1.sy, 2.5, 0, Math.PI * 2);
       ctx.arc(p2.sx, p2.sy, 2.5, 0, Math.PI * 2);
       ctx.fill();
-
-      const mx = (p1.sx + p2.sx) * 0.5;
-      const my = (p1.sy + p2.sy) * 0.5 + offset;
+      const mx = (p1.sx + p2.sx) * 0.5, my = (p1.sy + p2.sy) * 0.5 + offset;
       ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", monospace';
       const tw = ctx.measureText(text).width;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
       ctx.fillRect(mx - tw/2 - 5, my - 9, tw + 10, 17);
-      ctx.fillStyle = color;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, mx, my);
       ctx.restore();
     }
@@ -411,72 +476,66 @@
       pitch += (targetPitch - pitch) * 0.14;
       explode += (targetExplode - explode) * 0.12;
 
-      const W = stageWrap.clientWidth;
-      const H = stageWrap.clientHeight;
-      const scale = Math.min(W, H) / 860 * zoom;
+      const W = stageWrap.clientWidth, H = stageWrap.clientHeight;
+      const scale = Math.min(W, H) / 880 * zoom;
+      const m = MODELS[curVer];
+      const halfD = m.depth * 0.5;
 
       ctx.clearRect(0, 0, W, H);
 
-      // Subtle floor grid at Y=0
+      // Floor grid
       ctx.save();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)'; ctx.lineWidth = 1;
       for (let gx = -400; gx <= 400; gx += 100) {
-        const a = project(gx, 0, -350, W, H, scale);
-        const b = project(gx, 0,  350, W, H, scale);
+        const a = project(gx, 0, -350, W, H, scale), b = project(gx, 0, 350, W, H, scale);
         ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
       }
       for (let gz = -350; gz <= 350; gz += 100) {
-        const a = project(-400, 0, gz, W, H, scale);
-        const b = project( 400, 0, gz, W, H, scale);
+        const a = project(-400, 0, gz, W, H, scale), b = project(400, 0, gz, W, H, scale);
         ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
       }
-      // Front direction indicator on floor
-      const fLabel = project(0, 0, 320, W, H, scale);
+      const fLabel = project(0, 0, halfD + 75, W, H, scale);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.78)';
       ctx.font = '700 12px -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('▲ 正前方（敞口 · 扫地机进出方向）', fLabel.sx, fLabel.sy);
       ctx.restore();
 
-      // Collect all visible faces from all parts for Painter's Algorithm sorting
       const light = [0.42, 0.76, 0.49];
       const polys = [];
 
-      for (const p of PARTS) {
+      for (const p of m.parts) {
         const cx = p.cx + p.ex * explode;
         const cy = p.cy + p.ey * explode;
         const cz = p.cz + p.ez * explode;
         const hx = p.dx * 0.5, hy = p.dy * 0.5, hz = p.dz * 0.5;
+        const cr = Math.cos(p.rotZ || 0), sr = Math.sin(p.rotZ || 0);
 
-        const verts = [
-          [cx - hx, cy - hy, cz + hz], // 0
-          [cx + hx, cy - hy, cz + hz], // 1
-          [cx + hx, cy + hy, cz + hz], // 2
-          [cx - hx, cy + hy, cz + hz], // 3
-          [cx - hx, cy - hy, cz - hz], // 4
-          [cx + hx, cy - hy, cz - hz], // 5
-          [cx + hx, cy + hy, cz - hz], // 6
-          [cx - hx, cy + hy, cz - hz]  // 7
+        const local = [
+          [-hx,-hy, hz], [ hx,-hy, hz], [ hx, hy, hz], [-hx, hy, hz],
+          [-hx,-hy,-hz], [ hx,-hy,-hz], [ hx, hy,-hz], [-hx, hy,-hz]
         ];
-        const proj = verts.map(v => project(v[0], v[1], v[2], W, H, scale));
+        const proj = local.map(([lx, ly, lz]) => {
+          const rx = lx * cr - ly * sr;
+          const ry = lx * sr + ly * cr;
+          return project(cx + rx, cy + ry, cz + lz, W, H, scale);
+        });
         const active = highlight === 'all' || highlight === p.group;
 
         for (const f of FACES) {
           const pts = f.idx.map(i => proj[i]);
-          // Back-face culling in screen space
           const ax = pts[1].sx - pts[0].sx, ay = pts[1].sy - pts[0].sy;
           const bx = pts[2].sx - pts[0].sx, by = pts[2].sy - pts[0].sy;
-          if (ax * by - ay * bx > 0) continue; // winding check
+          if (ax * by - ay * bx > 0) continue;
 
+          const nx = f.n[0]*cr - f.n[1]*sr, ny = f.n[0]*sr + f.n[1]*cr, nz = f.n[2];
           const avgDepth = (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth) * 0.25;
-          const dot = Math.max(0, f.n[0]*light[0] + f.n[1]*light[1] + f.n[2]*light[2]);
+          const dot = Math.max(0, nx*light[0] + ny*light[1] + nz*light[2]);
           const shade = 0.52 + dot * 0.52;
 
           polys.push({
-            pts,
-            depth: avgDepth,
-            fill: active ? shadeHex(p.color, shade) : 'rgba(51, 65, 85, 0.22)',
+            pts, depth: avgDepth,
+            fill: active ? shadeHex(p.color, shade) : 'rgba(51, 65, 85, 0.20)',
             stroke: active ? 'rgba(15, 23, 42, 0.65)' : 'rgba(148, 163, 184, 0.14)',
             active
           });
@@ -484,7 +543,6 @@
       }
 
       polys.sort((a, b) => a.depth - b.depth);
-
       for (const poly of polys) {
         ctx.beginPath();
         ctx.moveTo(poly.pts[0].sx, poly.pts[0].sy);
@@ -492,49 +550,22 @@
         ctx.lineTo(poly.pts[2].sx, poly.pts[2].sy);
         ctx.lineTo(poly.pts[3].sx, poly.pts[3].sy);
         ctx.closePath();
-        ctx.fillStyle = poly.fill;
-        ctx.fill();
-        ctx.strokeStyle = poly.stroke;
-        ctx.lineWidth = poly.active ? 1.0 : 0.6;
-        ctx.stroke();
+        ctx.fillStyle = poly.fill; ctx.fill();
+        ctx.strokeStyle = poly.stroke; ctx.lineWidth = poly.active ? 1.0 : 0.6; ctx.stroke();
       }
 
-      // Dimension callouts when assembled
       if (showDims && explode < 0.15) {
-        // Outer Width 600mm (top front)
-        drawDimLine(
-          project(-300, 455, 250, W, H, scale),
-          project( 300, 455, 250, W, H, scale),
-          '外宽 600 mm', '#38bdf8', -12
-        );
-        // Outer Depth 500mm (top right)
-        drawDimLine(
-          project(335, 425, -250, W, H, scale),
-          project(335, 425,  250, W, H, scale),
-          '外深 500 mm', '#38bdf8', 0
-        );
-        // Aluminum Leg Height 400mm (left front)
-        drawDimLine(
-          project(-345,  25, 250, W, H, scale),
-          project(-345, 425, 250, W, H, scale),
-          '立柱 400 mm', '#fbbf24', 0
-        );
-        // Front Clear Opening Height 335mm
-        drawDimLine(
-          project(0,   0, 265, W, H, scale),
-          project(0, 335, 265, W, H, scale),
-          '门洞净高 335 mm', '#2dd4bf', 0
-        );
-        // Front Clear Opening Width 540mm
-        drawDimLine(
-          project(-270, 12, 265, W, H, scale),
-          project( 270, 12, 265, W, H, scale),
-          '内净宽 540 mm', '#2dd4bf', 14
-        );
+        drawDimLine(project(-300, 455, halfD, W, H, scale), project(300, 455, halfD, W, H, scale), '外宽 600 mm', '#38bdf8', -12);
+        drawDimLine(project(335, 425, -halfD, W, H, scale), project(335, 425, halfD, W, H, scale), `外深 ${m.depth} mm`, '#38bdf8', 0);
+        drawDimLine(project(-345, 25, halfD, W, H, scale), project(-345, 425, halfD, W, H, scale), `铝架高 400 mm`, '#fbbf24', 0);
+        drawDimLine(project(0, 0, halfD + 18, W, H, scale), project(0, m.clearH, halfD + 18, W, H, scale), `门洞净高 ${m.clearH} mm`, '#2dd4bf', 0);
+        drawDimLine(project(-270, 12, halfD + 18, W, H, scale), project(270, 12, halfD + 18, W, H, scale), '内净宽 540 mm', '#2dd4bf', 14);
       }
 
       requestAnimationFrame(render);
     }
+
+    switchVersion(curVer);
     requestAnimationFrame(render);
   </script>
 </body>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>阳台拖把池铝型材垫高定稿方案（600×500×400 mm）</title>
+  <title>阳台拖把池铝型材垫高方案（V2 重构版 / V1 双圈版）</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -44,7 +44,7 @@
       border-radius: 18px;
       padding: 22px 20px;
       box-shadow: 0 8px 24px rgba(16, 42, 67, 0.16);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .hero-badge {
       display: inline-block;
@@ -80,6 +80,51 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
     .cta-3d:active { transform: scale(0.98); }
+
+    /* Version Switcher */
+    .ver-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .ver-card {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 13px;
+      padding: 12px 13px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: var(--shadow);
+      transition: all 0.14s ease;
+    }
+    .ver-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .ver-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge-new {
+      font-size: 11px;
+      background: var(--teal);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .ver-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
 
     .kpi-grid {
       display: grid;
@@ -140,7 +185,12 @@
       padding: 11px 14px;
       font-size: 13px;
       margin: 10px 0;
-      border-left: 4px solid var(--amber);
+      border-left: 4px solid var(--teal);
+      background: var(--teal-soft);
+      color: #115e59;
+    }
+    .callout.warn {
+      border-left-color: var(--amber);
       background: var(--amber-soft);
       color: #78350f;
     }
@@ -202,16 +252,8 @@
       flex-direction: column;
       gap: 8px;
     }
-    .upgrade-card h3 {
-      margin: 0;
-      font-size: 14.5px;
-      color: var(--accent);
-    }
-    .upgrade-card p {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .upgrade-card h3 { margin: 0; font-size: 14.5px; color: var(--accent); }
+    .upgrade-card p { margin: 0; font-size: 13px; color: var(--muted); }
     .upgrade-card svg {
       width: 100%;
       height: auto;
@@ -232,22 +274,33 @@
 <body>
   <div class="wrap">
     <header class="hero">
-      <div class="hero-badge">最终定稿 · 欧标 3030 双圈加强版</div>
-      <h1>阳台拖把池铝型材垫高方案（600 × 500 × 400 mm）</h1>
-      <p>适配实测净宽 68 cm、拖把池 49×39×41 cm、石头 P30 Member / P20 Max / P30 Pro 超薄上下水基站。</p>
-      <a class="cta-3d" href="./frame-3d.html">🧊 查看纯铝型材 3D 独立结构展示页（可 360° 旋转 / 爆炸拆解）→</a>
+      <div class="hero-badge">欧标 3030 铝型材 · 双版本并行对照</div>
+      <h1>阳台拖把池铝型材垫高方案</h1>
+      <p>保留原双圈版 V1，并新增从结构力学重做的重构版 V2；文末附录完整保留阳台原始实测尺寸，方便随时复核或再设计。</p>
+      <a class="cta-3d" id="cta3d" href="./frame-3d.html?v=v2">🧊 打开纯铝型材 3D 独立结构展示页（支持 V2/V1 切换与爆炸拆解）→</a>
     </header>
+
+    <div class="ver-switch">
+      <button class="ver-card active" id="btn-v2" onclick="setVer('v2')">
+        <div class="ver-title">🆕 重构版 V2（顶梁压柱 + 背斜撑）<span class="badge-new">更稳更省</span></div>
+        <div class="ver-sub">600×520×400 mm · 门洞净高 395mm · 纯受压不靠螺丝挂重 · 后梁上移不卡管 · ¥255–365</div>
+      </button>
+      <button class="ver-card" id="btn-v1" onclick="setVer('v1')">
+        <div class="ver-title">📌 原双圈版 V1（手绘双层围框）</div>
+        <div class="ver-sub">600×500×400 mm · 门洞净高 335mm · 顶部双层围框 + 底部三面拉梁 · ¥295–421</div>
+      </button>
+    </div>
 
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-label">铝架外框尺寸</div>
-        <div class="kpi-val">600 × 500 × 400</div>
+        <div class="kpi-val" id="kpi-dim"></div>
         <div class="kpi-sub">比 680mm 净宽留 80mm 余量</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">扫地机门洞净空</div>
-        <div class="kpi-val">宽 540 × 高 335 mm</div>
-        <div class="kpi-sub">二层围框距顶梁留 30mm</div>
+        <div class="kpi-val" id="kpi-clear"></div>
+        <div class="kpi-sub" id="kpi-clear-sub"></div>
       </div>
       <div class="kpi">
         <div class="kpi-label">垫高后池沿总高</div>
@@ -256,17 +309,15 @@
       </div>
       <div class="kpi">
         <div class="kpi-label">纯铝架+板参考价</div>
-        <div class="kpi-val">¥295 – 421</div>
-        <div class="kpi-sub">共 17 根 / 7.82 米</div>
+        <div class="kpi-val" id="kpi-price"></div>
+        <div class="kpi-sub" id="kpi-meters"></div>
       </div>
     </div>
 
     <!-- Section 1: Cut list & Copyable order -->
     <section class="card">
       <h2><span class="num">1</span>欧标 3030 铝型材精确下料清单</h2>
-      <div class="callout">
-        <strong>组装高度提示：</strong>立柱 <code>400 mm</code> + M8 脚杯 <code>25 mm</code> = 顶面高 425 mm。第二层加强围框锁在<strong>顶梁下方留 30 mm 缝隙</strong>处，即可保证正面门洞净高 <strong>335 mm</strong>（轻松推入 300 mm 高的石头 P30 Member / P20 Max 基站）。
-      </div>
+      <div id="verCallout" class="callout"></div>
 
       <div class="table-wrap">
         <table>
@@ -276,44 +327,10 @@
               <th>单根长度</th>
               <th>数量</th>
               <th>小计</th>
-              <th>安装位置</th>
+              <th>安装位置与加工</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td><strong>四角立柱</strong></td>
-              <td class="mono">400 mm</td>
-              <td>4 根</td>
-              <td class="mono">1.60 m</td>
-              <td>底端中心孔攻 <strong>M8 丝</strong>（拧 304 调节脚杯）</td>
-            </tr>
-            <tr>
-              <td><strong>左右侧面横梁（3 层）</strong></td>
-              <td class="mono">440 mm</td>
-              <td>6 根</td>
-              <td class="mono">2.64 m</td>
-              <td>顶层 2 + 二层加强圈 2 + 底层 2</td>
-            </tr>
-            <tr>
-              <td><strong>前后横梁</strong></td>
-              <td class="mono">540 mm</td>
-              <td>5 根</td>
-              <td class="mono">2.70 m</td>
-              <td>顶层 2 + 二层加强圈 2 + 后底 1（<strong>前底敞口不装</strong>）</td>
-            </tr>
-            <tr>
-              <td><strong>顶面中间纵向承重梁</strong></td>
-              <td class="mono">440 mm</td>
-              <td>2 根</td>
-              <td class="mono">0.88 m</td>
-              <td>夹在顶层前后梁间，滑动避开拖把池下水口</td>
-            </tr>
-            <tr class="total-row">
-              <td colspan="3">欧标 3030 型材合计（实测壁厚 2.0 mm，阳极氧化银白/深灰）</td>
-              <td class="mono">7.82 m</td>
-              <td>共 17 根 · 端面 90° 精切 · 4 根立柱单端攻 M8 丝</td>
-            </tr>
-          </tbody>
+          <tbody id="cutBody"></tbody>
         </table>
       </div>
 
@@ -321,18 +338,7 @@
         <span style="font-size:13px;font-weight:700;color:var(--muted);">一键复制发给淘宝 / 拼多多客服报价：</span>
         <button class="copy-btn" id="copyBtn" onclick="copyOrder()">一键复制清单</button>
       </div>
-      <pre class="order-text" id="orderText">【欧标 3030 铝型材定制清单 - 600×500×400mm 双圈加强版】
-型材规格：欧标 3030，实测壁厚 2.0mm，阳极氧化银白（或深灰）
-切割与加工（共 17 根，总长 7.82 米）：
-- 400mm × 4根（立柱，单端中心孔攻 M8 丝）
-- 440mm × 8根（左右3层侧梁 6 根 + 顶面中间承重梁 2 根）
-- 540mm × 5根（顶层前后 2 根 + 上加强圈前后 2 根 + 后底拉梁 1 根）
-
-配套 304 不锈钢配件（阳台潮湿防锈必选）：
-- 3030 加强角码 × 30 个
-- 304 不锈钢 M6×12 内六角螺丝 + 欧标 30 系列 M6 T型滑块螺母 × 75 套
-- 304 不锈钢 M8 调节脚杯（带防滑橡胶垫）× 4 个
-- 请报含精切、4孔攻M8丝及运费的总价，谢谢！</pre>
+      <pre class="order-text" id="orderText"></pre>
     </section>
 
     <!-- Section 2: Budget -->
@@ -348,36 +354,7 @@
               <th>参考价（元）</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td><strong>欧标 3030 铝型材（2.0mm）</strong></td>
-              <td>共 7.82 米（17 根），含精切 + 4 孔攻 M8 丝</td>
-              <td>1 批</td>
-              <td class="mono">¥155 – 205</td>
-            </tr>
-            <tr>
-              <td><strong>3030 加强角码 + 304 螺丝螺母</strong></td>
-              <td>角码 30 个 + 304 M6×12 螺丝与 T 型滑块螺母 75 套</td>
-              <td>1 套</td>
-              <td class="mono">¥70 – 98</td>
-            </tr>
-            <tr>
-              <td><strong>304 不锈钢 M8 调节脚杯</strong></td>
-              <td>带橡胶防滑垫，隔水 + 找平地砖坡度</td>
-              <td>4 个</td>
-              <td class="mono">¥18 – 28</td>
-            </tr>
-            <tr>
-              <td><strong>顶面防水承重板 + 防滑橡胶垫</strong></td>
-              <td>600×500 mm（15mm PVC发泡板/铝蜂窝板/岩板）+ 3mm 橡胶垫</td>
-              <td>1 套</td>
-              <td class="mono">¥52 – 90</td>
-            </tr>
-            <tr class="total-row">
-              <td colspan="3">总计（含 304 防锈五金与顶面承重板）</td>
-              <td class="mono">¥295 – 421</td>
-            </tr>
-          </tbody>
+          <tbody id="budgetBody"></tbody>
         </table>
       </div>
     </section>
@@ -386,82 +363,62 @@
     <section class="card">
       <h2><span class="num">3</span>实用加分玩法（带示意图）</h2>
       <div class="svg-grid">
-        <!-- Upgrade 1: Magnetic Skirt Panel -->
         <div class="upgrade-card">
           <h3>🧲 1. 正面磁吸遮丑挡板</h3>
           <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
             <line x1="16" y1="168" x2="304" y2="168" stroke="#334155" stroke-width="2"/>
-            <!-- Frame -->
             <rect x="46" y="28" width="228" height="10" fill="#94a3b8" stroke="#334155"/>
-            <rect x="56" y="48" width="208" height="10" fill="#64748b" stroke="#0f172a"/>
             <rect x="46" y="38" width="10" height="122" fill="#cbd5e1" stroke="#334155"/>
             <rect x="264" y="38" width="10" height="122" fill="#cbd5e1" stroke="#334155"/>
             <rect x="47" y="160" width="8" height="8" fill="#475569"/>
             <rect x="265" y="160" width="8" height="8" fill="#475569"/>
-            <!-- Robot inside -->
             <rect x="74" y="92" width="118" height="75" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
             <text x="133" y="135" font-size="10.5" fill="#92400e" text-anchor="middle" font-weight="700">扫地机基站</text>
-            <!-- Magnetic Panel covering top 12-15cm -->
-            <rect x="44" y="24" width="232" height="48" rx="4" fill="#ffffff" fill-opacity="0.93" stroke="#145da0" stroke-width="2" stroke-dasharray="5,3"/>
+            <rect x="44" y="24" width="232" height="44" rx="4" fill="#ffffff" fill-opacity="0.93" stroke="#145da0" stroke-width="2" stroke-dasharray="5,3"/>
             <circle cx="62" cy="34" r="4" fill="#ef4444"/>
             <circle cx="258" cy="34" r="4" fill="#ef4444"/>
-            <circle cx="62" cy="54" r="4" fill="#ef4444"/>
-            <circle cx="258" cy="54" r="4" fill="#ef4444"/>
-            <text x="160" y="46" font-size="11" fill="#145da0" text-anchor="middle" font-weight="700">白色哑光 PVC / 亚克力挡板（高 12–15cm）</text>
-            <text x="160" y="62" font-size="9" fill="#475569" text-anchor="middle">红点：强力磁铁吸在双层围框上，检修一揭即开</text>
-            <!-- Clearance arrow -->
-            <line x1="286" y1="72" x2="286" y2="168" stroke="#0d9488" stroke-width="1.4"/>
-            <text x="296" y="124" font-size="9" fill="#0f766e" transform="rotate(-90 296 124)" text-anchor="middle" font-weight="700">净空 ≥ 25cm</text>
+            <text x="160" y="45" font-size="11" fill="#145da0" text-anchor="middle" font-weight="700">白色哑光 PVC / 亚克力挡板（高 12–15cm）</text>
+            <text x="160" y="60" font-size="9" fill="#475569" text-anchor="middle">强力磁铁吸在顶梁上，检修一揭即开</text>
+            <line x1="286" y1="68" x2="286" y2="168" stroke="#0d9488" stroke-width="1.4"/>
+            <text x="296" y="122" font-size="9" fill="#0f766e" transform="rotate(-90 296 122)" text-anchor="middle" font-weight="700">净空 ≥ 25cm</text>
           </svg>
-          <p>双层围框天然形成 9 cm 高吸附面，背面贴 4 颗强力磁铁挂一块白色亚克力/PVC 挡板，遮住池底管线，视觉立刻像全屋定制柜。</p>
+          <p>背面贴强力磁铁挂一块 12–15 cm 白色哑光板遮住池底管线，视觉立刻像全屋定制柜。</p>
         </div>
 
-        <!-- Upgrade 2: T-Slot Side Hooks & Basket -->
         <div class="upgrade-card">
           <h3>🧺 2. T 槽外挂拖把夹 & 清洁篮</h3>
           <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
             <line x1="16" y1="168" x2="304" y2="168" stroke="#334155" stroke-width="2"/>
-            <!-- Side view of frame -->
             <rect x="40" y="28" width="160" height="10" fill="#94a3b8" stroke="#334155"/>
-            <rect x="50" y="48" width="140" height="10" fill="#64748b" stroke="#0f172a"/>
             <rect x="40" y="38" width="10" height="122" fill="#cbd5e1" stroke="#334155"/>
             <rect x="190" y="38" width="10" height="122" fill="#cbd5e1" stroke="#334155"/>
             <rect x="50" y="146" width="140" height="10" fill="#94a3b8" stroke="#334155"/>
-            <text x="120" y="106" font-size="11" fill="#64748b" text-anchor="middle" font-weight="700">铝架侧面（3030 T型槽）</text>
-            <!-- M6 bolt into T-slot -->
+            <text x="120" y="100" font-size="11" fill="#64748b" text-anchor="middle" font-weight="700">铝架侧面（3030 T型槽）</text>
             <circle cx="200" cy="53" r="4.5" fill="#145da0"/>
             <circle cx="200" cy="108" r="4.5" fill="#145da0"/>
-            <!-- Hanging Basket -->
             <rect x="206" y="46" width="76" height="44" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
             <rect x="218" y="30" width="16" height="22" rx="3" fill="#fff" stroke="#0284c7"/>
             <rect x="242" y="34" width="18" height="18" rx="3" fill="#bae6fd" stroke="#0284c7"/>
             <text x="244" y="72" font-size="9.5" fill="#0369a1" text-anchor="middle" font-weight="700">外挂洗剂篮</text>
-            <!-- Mop Clip -->
             <rect x="206" y="100" width="22" height="16" rx="3" fill="#0d9488"/>
             <line x1="217" y1="68" x2="217" y2="164" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
             <rect x="205" y="156" width="24" height="8" rx="2" fill="#94a3b8"/>
             <text x="264" y="112" font-size="9.5" fill="#0f766e" text-anchor="middle" font-weight="700">← M6直锁拖把夹</text>
           </svg>
-          <p>利用 3030 外侧 T 型槽，直接用 M6 螺丝 + T 型螺母锁上拖把夹、抹布杆或小挂篮，平板拖把不用再斜靠玻璃窗。</p>
+          <p>利用 3030 外侧 T 型槽，直接用 M6 螺丝 + T 型螺母锁上拖把夹、抹布杆或小挂篮。</p>
         </div>
 
-        <!-- Upgrade 3: Wall Waterproof Board -->
         <div class="upgrade-card">
           <h3>🧱 3. 墙面旧膜换防水硬板</h3>
           <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
-            <!-- Wall cross-section -->
             <rect x="34" y="20" width="40" height="148" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
             <text x="54" y="96" font-size="10.5" fill="#334155" transform="rotate(-90 54 96)" text-anchor="middle" font-weight="700">左侧白墙柱</text>
-            <!-- Adhesive dots -->
             <rect x="75" y="34" width="6" height="16" rx="2" fill="#f59e0b"/>
             <rect x="75" y="84" width="6" height="16" rx="2" fill="#f59e0b"/>
             <rect x="75" y="134" width="6" height="16" rx="2" fill="#f59e0b"/>
-            <!-- 3mm PVC/Acrylic waterproof board -->
             <rect x="82" y="20" width="12" height="148" fill="#ffffff" stroke="#145da0" stroke-width="2"/>
-            <!-- Mop sink next to wall -->
             <rect x="102" y="96" width="146" height="72" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.8"/>
             <text x="175" y="136" font-size="11" fill="#0f172a" text-anchor="middle" font-weight="700">拖把池侧壁</text>
-            <!-- Silicone bead -->
             <polygon points="94,96 102,96 94,88" fill="#0d9488"/>
             <line x1="98" y1="88" x2="146" y2="66" stroke="#0d9488" stroke-width="1.2"/>
             <text x="150" y="68" font-size="10" fill="#0f766e" font-weight="700">防霉中性玻璃胶封边</text>
@@ -469,24 +426,19 @@
             <text x="150" y="45" font-size="10" fill="#145da0" font-weight="700">3–4mm 白色 PVC/亚克力板</text>
             <text x="150" y="27" font-size="9.5" fill="#b45309" font-weight="700">黄色点：背面免钉胶贴墙</text>
           </svg>
-          <p>撕掉起翘的旧植物膜，按墙柱宽裁 3–4 mm 白色 PVC 发泡板或亚克力板，免钉胶上墙、交界处打防霉玻璃胶，一擦即净。</p>
+          <p>撕掉起翘的旧植物膜，按墙柱宽裁 3–4 mm 白色 PVC 发泡板或亚克力板，免钉胶上墙、交界处打防霉玻璃胶。</p>
         </div>
 
-        <!-- Upgrade 4: 16cm Slide-out Bin -->
         <div class="upgrade-card">
           <h3>📦 4. 下方 16 cm 窄型滚轮收纳筐</h3>
           <svg viewBox="0 0 320 185" xmlns="http://www.w3.org/2000/svg">
             <line x1="16" y1="168" x2="304" y2="168" stroke="#334155" stroke-width="2"/>
-            <!-- Frame inner width 540 -->
             <rect x="34" y="24" width="12" height="144" fill="#cbd5e1" stroke="#334155"/>
             <rect x="274" y="24" width="12" height="144" fill="#cbd5e1" stroke="#334155"/>
             <rect x="34" y="24" width="252" height="10" fill="#94a3b8" stroke="#334155"/>
-            <rect x="46" y="44" width="228" height="10" fill="#64748b" stroke="#0f172a"/>
-            <!-- Robot 381mm -->
             <rect x="54" y="80" width="142" height="87" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
             <text x="125" y="120" font-size="11" fill="#92400e" text-anchor="middle" font-weight="700">扫地机基站</text>
             <text x="125" y="137" font-size="9.5" fill="#b45309" text-anchor="middle">宽 38.1 cm</text>
-            <!-- Narrow Slide-out Bin ~15cm -->
             <rect x="206" y="88" width="60" height="71" rx="5" fill="#ecfdf5" stroke="#0d9488" stroke-width="1.8"/>
             <rect x="218" y="64" width="14" height="24" rx="2" fill="#fff" stroke="#0d9488"/>
             <rect x="238" y="70" width="16" height="18" rx="2" fill="#bae6fd" stroke="#0284c7"/>
@@ -496,17 +448,181 @@
             <text x="236" y="136" font-size="8.5" fill="#0f766e" text-anchor="middle">宽 ~14cm</text>
             <text x="160" y="180" font-size="9.5" fill="#145da0" text-anchor="middle" font-weight="700">内净宽 54 cm = 38.1 cm 基站 + ~16 cm 收纳位</text>
           </svg>
-          <p>基站右侧余出约 16 cm 宽 × 47 cm 深空位，配一个宽 13–14 cm 的带滑轮窄筐，清洁剂囤货和刷子一拉即取、完全不乱。</p>
+          <p>基站右侧余出约 16 cm 宽 × 47 cm 深空位，配一个宽 13–14 cm 的带滑轮窄筐，清洁剂囤货一拉即取。</p>
         </div>
       </div>
     </section>
 
+    <!-- Appendix: Original Balcony Measurements Archive -->
+    <section class="card">
+      <h2><span class="num">附</span>阳台原始实测尺寸与现场边界档案（供日后复核/再设计）</h2>
+      <p>以下为实测与实拍确认的原始现场数据，后续如需调整尺寸或更换设备可直接据此重新设计：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>测量项</th>
+              <th>原始实测尺寸</th>
+              <th>现场约束与备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>平整地面净宽</strong></td>
+              <td class="mono">约 68 cm（680 mm）</td>
+              <td>左侧白墙柱 / 左窗 12cm 凸起包边内侧 → 右侧小天鹅洗衣机木柜侧面（墙面略有不平整，需留冗余）</td>
+            </tr>
+            <tr>
+              <td><strong>含左窗包边最大总宽</strong></td>
+              <td class="mono">约 81 cm（810 mm）</td>
+              <td>最左侧靠窗 <strong>12 cm</strong> 为凸起花砖包边，底部立柱不可踩上</td>
+            </tr>
+            <tr>
+              <td><strong>左侧白墙柱纵深</strong></td>
+              <td class="mono">34.5 cm</td>
+              <td>原 4 分出水角阀位于墙柱后侧</td>
+            </tr>
+            <tr>
+              <td><strong>后窗凸起花砖台阶</strong></td>
+              <td class="mono">约 16.5 cm 深</td>
+              <td>四脚需落在台阶前方平整花砖上；上方有白色伸缩杆晾拖布滚筒</td>
+            </tr>
+            <tr>
+              <td><strong>右侧小天鹅洗衣机柜深</strong></td>
+              <td class="mono">86 – 90 cm</td>
+              <td>架子总深控制在 75 cm 以内可完全缩在洗衣机内侧</td>
+            </tr>
+            <tr>
+              <td><strong>两处排水口位置</strong></td>
+              <td>左后角 / 右后角</td>
+              <td><strong>左后角靠墙处</strong>为实际下水口；<strong>右后角木柜根部</strong>为排雨水地漏（脚杯均需避开）</td>
+            </tr>
+            <tr>
+              <td><strong>现有陶瓷拖把池</strong></td>
+              <td class="mono">宽 49 × 深 39 × 高 41 cm</td>
+              <td>左右宽 490 mm × 前后深 390 mm × 高 410 mm</td>
+            </tr>
+            <tr>
+              <td><strong>石头上下水基站参数</strong></td>
+              <td class="mono">381 × 475 × 300 mm</td>
+              <td>山姆 P30 Member / P20 Max 上下水版；对比款 P30 Pro 为 <code>381 × 450 × 249 mm</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <footer>
-      600 × 500 × 400 mm 双圈加强定稿方案 · 独立 3D 结构页：<a href="./frame-3d.html" style="color:var(--accent);">frame-3d.html</a>
+      双版本独立 3D 展示页：<a href="./frame-3d.html?v=v2" style="color:var(--accent);">frame-3d.html</a>
     </footer>
   </div>
 
   <script>
+    const VERS = {
+      v2: {
+        dim: '600 × 520 × 400',
+        clear: '宽 540 × 高 395 mm',
+        clearSub: '正面全敞口 · 换尘袋超宽松',
+        price: '¥255 – 365',
+        meters: '共 15 根 / 6.48 米',
+        calloutClass: 'callout',
+        callout: '<strong>重构版 V2 核心改进：</strong>① 两根 <code>600 mm</code> 顶梁直接<strong>坐压在 370 mm 立柱端面上</strong>（纯轴向受压，不靠角码螺丝挂重）；② 去掉正面二层梁，<strong>门洞净高从 335 mm 提升至 395 mm</strong>；③ 后横梁上移至距地 ~25 cm 彻底腾空扫地机后下方水管位，背部加 2 根 45° 斜撑构成几何三角形，抗晃更强且更省钱。',
+        cuts: [
+          ['四角立柱', '370 mm', '4 根', '1.48 m', '底端攻 M8 丝装脚杯；顶端承托 600mm 顶梁'],
+          ['顶面前后贯通主梁', '600 mm', '2 根', '1.20 m', '整根坐压在 4 根立柱顶面（纯受压）'],
+          ['顶面纵向横撑梁', '460 mm', '4 根', '1.84 m', '520-30×2：左右边 2 根 + 中间承重 2 根（避开下水口）'],
+          ['底部左右侧拉梁', '460 mm', '2 根', '0.92 m', '贴地锁死前后立柱，正前与后下方敞口'],
+          ['背部中段横梁', '540 mm', '1 根', '0.54 m', '装在距地 ~25cm 处，让开扫地机后下方水管电源线'],
+          ['背部 45° 斜撑杆', '250 mm', '2 根', '0.50 m', '两端 45° 斜切（或直接买 2 个 3030 成品三角加强撑代替）']
+        ],
+        totalM: '6.48 m',
+        totalNote: '共 15 根 · 端面精切 · 4 根立柱底端攻 M8 丝',
+        order: `【欧标 3030 铝型材定制清单 - V2 重构版 600×520×400mm】
+型材规格：欧标 3030，实测壁厚 2.0mm，阳极氧化银白（或深灰）
+切割与加工（共 15 根，总长 6.48 米）：
+- 370mm × 4根（立柱，底端中心孔攻 M8 丝；顶端建议也攻 M8 丝或配加强角码锁顶梁）
+- 600mm × 2根（顶面前后贯通主梁，坐压立柱顶端）
+- 460mm × 6根（顶面纵向梁 4 根 + 底部左右侧拉梁 2 根）
+- 540mm × 1根（背部中段横梁）
+- 250mm × 2根（背部 45° 斜撑，两端 45° 斜切；若店里不做斜切可改为 2 个 3030 大号成品三角板）
+
+配套 304 不锈钢配件（防锈必选）：
+- 3030 加强角码 × 24 个
+- 304 不锈钢 M6×12 内六角螺丝 + 欧标 30 系列 M6 T型滑块螺母 × 60 套
+- 304 不锈钢 M8 调节脚杯（带防滑橡胶垫）× 4 个
+- 请报含精切、攻丝及运费的总价，谢谢！`,
+        budget: [
+          ['欧标 3030 铝型材（2.0mm）', '共 6.48 米（15 根），含精切 + 攻丝', '1 批', '¥130 – 175'],
+          ['3030 加强角码 + 304 螺丝螺母', '角码 24 个 + 304 M6×12 螺丝与 T 型螺母 60 套', '1 套', '¥55 – 78'],
+          ['304 不锈钢 M8 调节脚杯', '带橡胶防滑垫，隔水 + 找平坡度', '4 个', '¥18 – 28'],
+          ['顶面防水承重板 + 防滑橡胶垫', '600×520 mm（15mm PVC发泡板/铝蜂窝板/岩板）+ 3mm 胶垫', '1 套', '¥52 – 84']
+        ],
+        totalPrice: '¥255 – 365'
+      },
+      v1: {
+        dim: '600 × 500 × 400',
+        clear: '宽 540 × 高 335 mm',
+        clearSub: '二层围框距顶梁留 30mm',
+        price: '¥295 – 421',
+        meters: '共 17 根 / 7.82 米',
+        calloutClass: 'callout warn',
+        callout: '<strong>原双圈版 V1 组装提示：</strong>立柱 <code>400 mm</code> + M8 脚杯 <code>25 mm</code> = 顶面高 425 mm。第二层加强围框锁在<strong>顶梁下方留 30 mm 缝隙</strong>处，保证正面门洞净高 <strong>335 mm</strong>（可推入 300 mm 基站）。',
+        cuts: [
+          ['四角立柱', '400 mm', '4 根', '1.60 m', '底端中心孔攻 M8 丝（拧 304 调节脚杯）'],
+          ['左右侧面横梁（3 层）', '440 mm', '6 根', '2.64 m', '顶层 2 + 二层加强圈 2 + 底层 2'],
+          ['前后横梁', '540 mm', '5 根', '2.70 m', '顶层 2 + 二层加强圈 2 + 后底 1（前底敞口不装）'],
+          ['顶面中间纵向承重梁', '440 mm', '2 根', '0.88 m', '夹在顶层前后梁间，滑动避开拖把池下水口']
+        ],
+        totalM: '7.82 m',
+        totalNote: '共 17 根 · 端面 90° 精切 · 4 根立柱单端攻 M8 丝',
+        order: `【欧标 3030 铝型材定制清单 - V1 双圈版 600×500×400mm】
+型材规格：欧标 3030，实测壁厚 2.0mm，阳极氧化银白（或深灰）
+切割与加工（共 17 根，总长 7.82 米）：
+- 400mm × 4根（立柱，单端中心孔攻 M8 丝）
+- 440mm × 8根（左右3层侧梁 6 根 + 顶面中间承重梁 2 根）
+- 540mm × 5根（顶层前后 2 根 + 上加强圈前后 2 根 + 后底拉梁 1 根）
+
+配套 304 不锈钢配件（阳台潮湿防锈必选）：
+- 3030 加强角码 × 30 个
+- 304 不锈钢 M6×12 内六角螺丝 + 欧标 30 系列 M6 T型滑块螺母 × 75 套
+- 304 不锈钢 M8 调节脚杯（带防滑橡胶垫）× 4 个
+- 请报含精切、4孔攻M8丝及运费的总价，谢谢！`,
+        budget: [
+          ['欧标 3030 铝型材（2.0mm）', '共 7.82 米（17 根），含精切 + 4 孔攻 M8 丝', '1 批', '¥155 – 205'],
+          ['3030 加强角码 + 304 螺丝螺母', '角码 30 个 + 304 M6×12 螺丝与 T 型滑块螺母 75 套', '1 套', '¥70 – 98'],
+          ['304 不锈钢 M8 调节脚杯', '带橡胶防滑垫，隔水 + 找平地砖坡度', '4 个', '¥18 – 28'],
+          ['顶面防水承重板 + 防滑橡胶垫', '600×500 mm（15mm PVC发泡板/铝蜂窝板/岩板）+ 3mm 橡胶垫', '1 套', '¥52 – 90']
+        ],
+        totalPrice: '¥295 – 421'
+      }
+    };
+
+    function setVer(v) {
+      const d = VERS[v];
+      document.getElementById('btn-v2').classList.toggle('active', v === 'v2');
+      document.getElementById('btn-v1').classList.toggle('active', v === 'v1');
+      document.getElementById('cta3d').href = './frame-3d.html?v=' + v;
+      document.getElementById('kpi-dim').textContent = d.dim;
+      document.getElementById('kpi-clear').textContent = d.clear;
+      document.getElementById('kpi-clear-sub').textContent = d.clearSub;
+      document.getElementById('kpi-price').textContent = d.price;
+      document.getElementById('kpi-meters').textContent = d.meters;
+
+      const c = document.getElementById('verCallout');
+      c.className = d.calloutClass;
+      c.innerHTML = d.callout;
+
+      document.getElementById('cutBody').innerHTML = d.cuts.map(r =>
+        `<tr><td><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td>${r[2]}</td><td class="mono">${r[3]}</td><td>${r[4]}</td></tr>`
+      ).join('') + `<tr class="total-row"><td colspan="3">欧标 3030 型材合计（实测壁厚 2.0 mm，银白/深灰）</td><td class="mono">${d.totalM}</td><td>${d.totalNote}</td></tr>`;
+
+      document.getElementById('orderText').textContent = d.order;
+
+      document.getElementById('budgetBody').innerHTML = d.budget.map(r =>
+        `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td style="white-space:nowrap;">${r[2]}</td><td class="mono" style="white-space:nowrap;">${r[3]}</td></tr>`
+      ).join('') + `<tr class="total-row"><td colspan="3">总计（含 304 防锈五金与顶面承重板）</td><td class="mono" style="white-space:nowrap;">${d.totalPrice}</td></tr>`;
+    }
+
     function copyOrder() {
       const txt = document.getElementById('orderText').textContent;
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -517,6 +633,9 @@
         });
       }
     }
+
+    const initV = new URLSearchParams(location.search).get('v') === 'v1' ? 'v1' : 'v2';
+    setVer(initV);
   </script>
 </body>
 </html>

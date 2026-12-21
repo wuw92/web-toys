@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
-<title>观澜逸品北区 602 · 实景尺寸布局与备孕期优化图</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=4.0" />
+<title>观澜逸品北区 602 · CAD 精确尺寸实景布局与备孕期优化图</title>
 <style>
   :root {
     --bg: #f7f4ee;
@@ -11,15 +11,11 @@
     --ink: #24303c;
     --muted: #66727e;
     --line: #e2dcd0;
-    --wall: #2c3e50;
     --green: #218c54;
     --green-soft: #e8f5ee;
     --amber: #c96a16;
-    --amber-soft: #fdf2e6;
     --purple: #7d3c98;
-    --purple-soft: #f4ecf7;
     --blue: #2471a3;
-    --blue-soft: #ebf5fb;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -29,225 +25,90 @@
     color: var(--ink);
     line-height: 1.55;
   }
-  .wrap {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 16px 14px 44px;
-  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 16px 14px 44px; }
   header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 12px;
-    margin-bottom: 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 12px; margin-bottom: 14px;
   }
-  h1 {
-    margin: 0;
-    font-size: clamp(19px, 4.2vw, 26px);
-    letter-spacing: 0.02em;
-  }
-  .subtitle {
-    margin: 4px 0 0;
-    font-size: 13px;
-    color: var(--muted);
-  }
+  h1 { margin: 0; font-size: clamp(18px, 4.2vw, 25px); }
+  .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
   .mode-switch {
-    display: inline-flex;
-    background: #eae4d8;
-    padding: 4px;
-    border-radius: 12px;
-    gap: 4px;
+    display: inline-flex; background: #eae4d8; padding: 4px; border-radius: 12px; gap: 4px;
   }
   .mode-btn {
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font-size: 13.5px;
-    font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 9px;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 13.5px; font-weight: 600; padding: 8px 14px; border-radius: 9px;
+    cursor: pointer; transition: all 0.2s ease;
   }
   .mode-btn.active {
-    background: var(--card);
-    color: var(--ink);
-    box-shadow: 0 2px 6px rgba(36,48,60,0.1);
+    background: var(--card); color: var(--ink); box-shadow: 0 2px 6px rgba(36,48,60,0.1);
   }
   .plan-card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 12px;
-    box-shadow: 0 6px 24px rgba(36,48,60,0.05);
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 12px; box-shadow: 0 6px 24px rgba(36,48,60,0.05);
   }
   .plan-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    font-size: 12.5px;
-    color: var(--muted);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; margin-bottom: 8px; font-size: 12.5px; color: var(--muted);
   }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-  }
-  .legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    display: inline-block;
-  }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .svg-stage {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    border-radius: 12px;
-    background: #fbf9f5;
-    border: 1px solid #eee8dc;
+    width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    border-radius: 12px; background: #fcfbf8; border: 1px solid #eee8dc;
   }
   svg#floorplan {
-    display: block;
-    width: 100%;
-    min-width: 680px;
-    height: auto;
-    user-select: none;
+    display: block; width: 100%; min-width: 720px; height: auto; user-select: none;
   }
-  .room-hit {
-    cursor: pointer;
-    transition: opacity 0.18s ease, filter 0.18s ease;
+  .room-hit { cursor: pointer; transition: opacity 0.18s ease; }
+  .room-hit:hover > rect.room-bg { fill-opacity: 0.72; }
+  .room-hit.selected > rect.room-bg { stroke: #c0392b; stroke-width: 3.5; stroke-dasharray: 8 4; }
+  .opt-only, .curr-only { transition: opacity 0.25s ease; }
+  body.mode-current .opt-only { opacity: 0; pointer-events: none; }
+  body.mode-optimized .curr-only { opacity: 0.18; }
+  .pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .pill {
+    font-size: 12px; padding: 5px 10px; border-radius: 8px;
+    background: #f3efe7; color: #4a5560; cursor: pointer; border: 0;
   }
-  .room-hit:hover {
-    filter: brightness(0.96);
-  }
-  .room-hit.selected > rect.room-bg {
-    stroke: #c0392b;
-    stroke-width: 4;
-  }
-  .opt-only {
-    transition: opacity 0.25s ease;
-  }
-  body.mode-current .opt-only {
-    opacity: 0;
-    pointer-events: none;
-  }
-  body.mode-optimized .curr-only {
-    opacity: 0.22;
-  }
-  .curr-only {
-    transition: opacity 0.25s ease;
-  }
+  .pill.active { background: #24303c; color: #fff; }
   .detail-panel {
-    margin-top: 14px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 16px 18px;
-    box-shadow: 0 4px 16px rgba(36,48,60,0.04);
+    margin-top: 14px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px 18px; box-shadow: 0 4px 16px rgba(36,48,60,0.04);
   }
   .detail-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; margin-bottom: 8px;
   }
-  .detail-title {
-    font-size: 16.5px;
-    font-weight: 700;
-    margin: 0;
-  }
-  .tag {
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 9px;
-    border-radius: 999px;
-  }
+  .detail-title { font-size: 16.5px; font-weight: 700; margin: 0; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
   .tag-verified { background: var(--green-soft); color: var(--green); }
   .tag-unseen { background: #eef1f4; color: #5c6873; }
-  .detail-body {
-    font-size: 14px;
-    color: #3a4652;
-  }
-  .detail-body ul {
-    margin: 8px 0 0;
-    padding-left: 18px;
-  }
+  .detail-body { font-size: 14px; color: #3a4652; }
+  .detail-body ul { margin: 8px 0 0; padding-left: 18px; }
   .detail-body li { margin-bottom: 5px; }
-
   .grid-2 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 14px;
-    margin-top: 14px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px; margin-top: 14px;
   }
   .info-card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 16px 18px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px;
   }
-  .info-card h2 {
-    margin: 0 0 10px;
-    font-size: 15.5px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .info-card ul {
-    margin: 0;
-    padding-left: 18px;
-    font-size: 13.5px;
-    color: #3d4852;
-  }
+  .info-card h2 { margin: 0 0 10px; font-size: 15.5px; }
+  .info-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: #3d4852; }
   .info-card li { margin-bottom: 6px; }
-  .pill-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 10px;
-  }
-  .pill {
-    font-size: 12px;
-    padding: 4px 10px;
-    border-radius: 8px;
-    background: #f3efe7;
-    color: #4a5560;
-    cursor: pointer;
-    border: 1px solid transparent;
-  }
-  .pill.active {
-    background: #24303c;
-    color: #fff;
-  }
-  .foot-note {
-    margin-top: 16px;
-    font-size: 12px;
-    color: var(--muted);
-    text-align: center;
-  }
+  .foot-note { margin-top: 16px; font-size: 12px; color: var(--muted); text-align: center; }
 </style>
 </head>
 <body class="mode-optimized">
 <div class="wrap">
   <header>
     <div>
-      <h1>观澜逸品北区 602 · 实景比例布局与备孕期优化图</h1>
-      <p class="subtitle">134.86㎡ 四开间朝南（602 镜像实际朝向 · 上北下南，左西右东 · 比例尺 1m = 80px · 点击任意房间查看详情）</p>
+      <h1>观澜逸品北区 602 · CAD 精确尺寸实景布局与备孕期优化图</h1>
+      <p class="subtitle">直接解析自《苏州尹山湖.dwg》136㎡ 原版 CAD 墙体/门窗/卫浴（1:1 毫米级精度 · 1格 = 1m×1m · 上北下南，左西右东）</p>
     </div>
-    <div class="mode-switch" role="tablist" aria-label="视图切换">
+    <div class="mode-switch">
       <button class="mode-btn active" id="btn-opt" onclick="setMode('optimized')">备孕优化版</button>
       <button class="mode-btn" id="btn-curr" onclick="setMode('current')">现状实景</button>
     </div>
@@ -260,411 +121,360 @@
         <span><i class="dot" style="background:#c96a16"></i>② 书房与藤编门</span>
         <span><i class="dot" style="background:#7d3c98"></i>③ 主卧安神核心</span>
         <span><i class="dot" style="background:#2471a3"></i>④ 阳台与客厅安全</span>
-        <span><i class="dot" style="background:#9aa5b1"></i>灰底=未实拍示意</span>
+        <span><i class="dot" style="background:#9aa5b1"></i>灰底=未实拍区</span>
       </div>
-      <div>手机端可左右滑动或双指放大</div>
+      <div>点击任意房间看详情 · 手机支持左右滑动/双指缩放</div>
     </div>
 
     <div class="svg-stage">
-      <!-- Real-scale SVG: 1m = 80px. Total house width = 13.5m (1080px), depth = 10.6m (848px) -->
-      <!-- Margins: left=70, top=70 -> viewBox 0 0 1220 980 -->
-      <svg id="floorplan" viewBox="0 0 1220 980" xmlns="http://www.w3.org/2000/svg">
+      <svg id="floorplan" viewBox="0 0 1240 1146" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <pattern id="grid1m" width="80" height="80" patternUnits="userSpaceOnUse" x="70" y="70">
-            <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#ece6da" stroke-width="1" />
+          <pattern id="grid1m" width="80" height="80" patternUnits="userSpaceOnUse" x="80.0" y="96.0">
+            <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#efeae0" stroke-width="1"/>
           </pattern>
-          <pattern id="rattan" width="10" height="10" patternUnits="userSpaceOnUse">
-            <rect width="10" height="10" fill="#d9934c" />
-            <path d="M0 0L10 10M10 0L0 10" stroke="#9e5d1e" stroke-width="1.2" opacity="0.55"/>
+          <pattern id="rattan" width="8" height="8" patternUnits="userSpaceOnUse">
+            <rect width="8" height="8" fill="#d9934c"/>
+            <path d="M0 0L8 8M8 0L0 8" stroke="#9e5d1e" stroke-width="1" opacity="0.55"/>
           </pattern>
         </defs>
 
-        <!-- Background 1m x 1m architectural grid -->
-        <rect x="70" y="70" width="1080" height="848" fill="url(#grid1m)" />
+        <!-- 1m x 1m architectural grid -->
+        <rect x="0" y="0" width="1240" height="1146" fill="url(#grid1m)"/>
 
         <!-- Compass -->
-        <g transform="translate(1165, 52)">
-          <circle r="24" fill="#fff" stroke="#4a5b6c" stroke-width="2"/>
-          <polygon points="0,-17 -6,3 0,-2 6,3" fill="#c0392b"/>
-          <text x="0" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#2c3e50">北 N</text>
+        <g transform="translate(1196, 42)">
+          <circle r="22" fill="#fff" stroke="#4a5b6c" stroke-width="2"/>
+          <polygon points="0,-15 -5,3 0,-2 5,3" fill="#c0392b"/>
+          <text x="0" y="15" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2c3e50">北 N</text>
         </g>
 
-        <!-- Top total width dimension line (13.5m) -->
-        <g stroke="#7f8c8d" stroke-width="1.2" fill="#5c6b78" font-size="12">
-          <line x1="70" y1="42" x2="1150" y2="42"/>
-          <line x1="70" y1="35" x2="70" y2="50"/>
-          <line x1="350" y1="35" x2="350" y2="50"/>
-          <line x1="590" y1="35" x2="590" y2="50"/>
-          <line x1="910" y1="35" x2="910" y2="50"/>
-          <line x1="1150" y1="35" x2="1150" y2="50"/>
-          <text x="210" y="34" text-anchor="middle">西跨 ~3.5m</text>
-          <text x="470" y="34" text-anchor="middle">中偏西 ~3.0m</text>
-          <text x="750" y="34" text-anchor="middle">中偏东（客餐厅）~4.0m</text>
-          <text x="1030" y="34" text-anchor="middle">东跨 ~3.0m</text>
+        <!-- Top exact bay width dimension bar (from DWG mm) -->
+        <g stroke="#7f8c8d" stroke-width="1.2" fill="#52606d" font-size="12" font-weight="600">
+          <line x1="72.0" y1="32" x2="1160.0" y2="32"/>
+          <line x1="72.0" y1="25" x2="72.0" y2="39"/>
+          <line x1="320.0" y1="25" x2="320.0" y2="39"/>
+          <line x1="624.0" y1="25" x2="624.0" y2="39"/>
+          <line x1="864.0" y1="25" x2="864.0" y2="39"/>
+          <line x1="1160.0" y1="25" x2="1160.0" y2="39"/>
+          <text x="196.0" y="24" text-anchor="middle">西跨 3.1m（南次卧/客卫）</text>
+          <text x="472.0" y="24" text-anchor="middle">中偏西 3.8m（厨房/餐客厅）</text>
+          <text x="744.0" y="24" text-anchor="middle">中偏东 3.0m（北次卧/绿墙书房）</text>
+          <text x="1012.0" y="24" text-anchor="middle">东跨 3.7m（主卧套房）</text>
         </g>
 
-        <!-- Left total depth dimension line (10.6m) -->
-        <g stroke="#7f8c8d" stroke-width="1.2" fill="#5c6b78" font-size="12">
-          <line x1="40" y1="70" x2="40" y2="918"/>
-          <line x1="33" y1="70" x2="48" y2="70"/>
-          <line x1="33" y1="310" x2="48" y2="310"/>
-          <line x1="33" y1="486" x2="48" y2="486"/>
-          <line x1="33" y1="798" x2="48" y2="798"/>
-          <line x1="33" y1="918" x2="48" y2="918"/>
-          <text x="30" y="190" text-anchor="middle" transform="rotate(-90 30 190)">北段 ~3.0m</text>
-          <text x="30" y="398" text-anchor="middle" transform="rotate(-90 30 398)">中段 ~2.2m</text>
-          <text x="30" y="642" text-anchor="middle" transform="rotate(-90 30 642)">南主段 ~3.9m</text>
-          <text x="30" y="858" text-anchor="middle" transform="rotate(-90 30 858)">阳台 ~1.5m</text>
-        </g>
-
-        <!-- ================= ROOMS ================= -->
-
-        <!-- 1. NW Bedroom (unseen) : x=70..350 (3.5m), y=70..310 (3.0m) -->
-        <g class="room-hit" data-room="nw_bed" onclick="selectRoom('nw_bed')">
-          <rect class="room-bg" x="70" y="70" width="280" height="240" fill="#eceae4" />
-          <text x="210" y="182" text-anchor="middle" font-size="17" font-weight="700" fill="#5b6670">北次卧（西北）</text>
-          <text x="210" y="206" text-anchor="middle" font-size="12" fill="#828d97">约 3.5m × 3.0m · 未实拍</text>
-        </g>
-
-        <!-- 2. Master Bath + Walk-in Closet (unseen) : x=70..350, y=310..486 (2.2m) -->
-        <g class="room-hit" data-room="master_bath" onclick="selectRoom('master_bath')">
-          <rect class="room-bg" x="70" y="310" width="280" height="176" fill="#e6eef3" />
-          <text x="210" y="388" text-anchor="middle" font-size="16" font-weight="700" fill="#466075">主卫 + 衣帽间</text>
-          <text x="210" y="410" text-anchor="middle" font-size="12" fill="#6b8294">约 3.5m × 2.2m · 未实拍</text>
-          <g class="opt-only">
-            <rect x="115" y="424" width="190" height="26" rx="8" fill="#7d3c98" opacity="0.9"/>
-            <text x="210" y="441" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">随手关紧主卫门 · 盖马桶盖</text>
-          </g>
-        </g>
-
-        <!-- 3. Master Bedroom (SW, VERIFIED) : x=70..350 (3.5m), y=486..830 (4.3m) -->
-        <g class="room-hit" data-room="master_bed" onclick="selectRoom('master_bed')">
-          <rect class="room-bg" x="70" y="486" width="280" height="344" fill="#dfeaf5" />
-          <text x="210" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#2c4359">主卧（西南 · 保胎核心）</text>
-          <text x="210" y="534" text-anchor="middle" font-size="12" fill="#5e768c">约 3.5m × 4.3m · 已按实拍还原</text>
-
-          <!-- Bed: 1.8m x 2.0m = 144px x 160px, headboard on WEST wall -->
-          <rect x="78" y="562" width="160" height="144" rx="8" fill="#9fbfe0" stroke="#5b82ab" stroke-width="2" class="curr-only"/>
-          <rect x="78" y="562" width="160" height="144" rx="8" fill="#f5e3cc" stroke="#c89b6e" stroke-width="2.2" class="opt-only"/>
-          <!-- Wave wooden headboard on West wall -->
-          <rect x="78" y="562" width="16" height="144" rx="3" fill="#b8733a" stroke="#7d491f" stroke-width="1.5"/>
-          <text x="164" y="630" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2c3e50">双人床 1.8×2.0m</text>
-          <text x="164" y="650" text-anchor="middle" font-size="11.5" fill="#7d3c98" class="opt-only">换米白/浅杏暖色床品</text>
-          <text x="164" y="650" text-anchor="middle" font-size="11.5" fill="#3a5c7d" class="curr-only">现状：雾霾蓝床品</text>
-
-          <!-- Vanity + round mirror (West wall near South window) -->
-          <rect x="78" y="724" width="68" height="82" rx="6" fill="#b8733a" stroke="#7d491f" stroke-width="1.8"/>
-          <circle cx="112" cy="755" r="14" fill="#eef6fc" stroke="#c0392b" stroke-width="2.2" class="curr-only"/>
-          <circle cx="112" cy="755" r="14" fill="#f4ecf7" stroke="#7d3c98" stroke-width="2.2" stroke-dasharray="3 2" class="opt-only"/>
-          <text x="112" y="789" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">梳妆台</text>
-
-          <!-- Dog bed (Shiba Inu!) under South window -->
-          <rect x="166" y="768" width="94" height="46" rx="14" fill="#2d8659" stroke="#1d5c3b" stroke-width="1.8"/>
-          <text x="213" y="796" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">小柴犬窝</text>
-
-          <!-- Bed-end rattan bench (East of bed) -->
-          <rect x="254" y="582" width="32" height="106" rx="6" fill="#d4a05e" stroke="#8c5f28" stroke-width="1.5" class="curr-only"/>
-          <rect x="272" y="582" width="30" height="96" rx="6" fill="#d4a05e" stroke="#7d3c98" stroke-width="1.8" stroke-dasharray="4 2" class="opt-only"/>
-          <text x="270" y="638" text-anchor="middle" font-size="10.5" fill="#5c3d15" transform="rotate(90 270 638)">床尾凳</text>
-
-          <!-- Clothes rack near bedroom door (East wall) -->
-          <rect x="320" y="548" width="24" height="96" rx="4" fill="#d5dae0" stroke="#7f8c8d" stroke-width="1.5"/>
-          <text x="332" y="598" text-anchor="middle" font-size="10.5" fill="#4a5560" transform="rotate(90 332 598)">衣架</text>
-
-          <!-- Opt badge ③ -->
-          <g class="opt-only">
-            <circle cx="112" cy="755" r="10" fill="#7d3c98"/>
-            <text x="112" y="759" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">③</text>
-            <rect x="82" y="838" width="256" height="28" rx="8" fill="#7d3c98"/>
-            <text x="210" y="857" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">③ 睡前盖圆镜 · 夜拉窗帘 · 留宽过道</text>
-          </g>
-        </g>
-
-        <!-- 4. Hallway (Center-West) : x=350..590, y=310..486 -->
-        <g class="room-hit" data-room="hallway" onclick="selectRoom('hallway')">
-          <rect class="room-bg" x="350" y="310" width="240" height="176" fill="#f7f4ec" />
-          <text x="470" y="402" text-anchor="middle" font-size="14" fill="#8b857a">过道动线区</text>
-        </g>
-
-        <!-- 5. South Secondary Bedroom (unseen, West of Living Room!) : x=350..590 (3.0m), y=486..830 (4.3m) -->
+        <!-- ================= CLICKABLE ROOM FILLS (UNDER CAD WALLS) ================= -->
         <g class="room-hit" data-room="south_bed" onclick="selectRoom('south_bed')">
-          <rect class="room-bg" x="350" y="486" width="240" height="344" fill="#eceae4" />
-          <text x="470" y="646" text-anchor="middle" font-size="17" font-weight="700" fill="#5b6670">南次卧</text>
-          <text x="470" y="670" text-anchor="middle" font-size="12" fill="#828d97">约 3.0m × 4.3m · 未实拍</text>
-          <text x="470" y="692" text-anchor="middle" font-size="11.5" fill="#828d97">（在客厅西侧电视墙背后）</text>
+          <rect class="room-bg" x="72.0" y="660.0" width="248.0" height="388.0" fill="#e6e4de" fill-opacity="0.55"/>
         </g>
-
-        <!-- 6. Foyer + Dining (Center-East North) : x=590..910 (4.0m), y=70..486 (5.2m) -->
+        <g class="room-hit" data-room="guest_bath" onclick="selectRoom('guest_bath')">
+          <rect class="room-bg" x="192.0" y="416.0" width="128.0" height="240.0" fill="#dde8f0" fill-opacity="0.6"/>
+        </g>
         <g class="room-hit" data-room="foyer_dining" onclick="selectRoom('foyer_dining')">
-          <rect class="room-bg" x="590" y="70" width="320" height="416" fill="#faf6ee" />
-          <text x="750" y="100" text-anchor="middle" font-size="16" font-weight="700" fill="#4e473c">玄关 &amp; 餐厅</text>
-
-          <!-- Entry cabinet along North wall -->
-          <rect x="670" y="114" width="196" height="44" rx="5" fill="#ffffff" stroke="#a69e92" stroke-width="2"/>
-          <text x="768" y="141" text-anchor="middle" font-size="12" font-weight="600" fill="#5c554b">白色玄关柜（正对缓冲）</text>
-
-          <!-- Front door on West/left side of foyer -->
-          <rect x="590" y="130" width="14" height="78" fill="#7d4320"/>
-          <text x="610" y="174" font-size="12" font-weight="700" fill="#7d4320">入户门</text>
-
-          <!-- Side vertical mirror (West wall, does NOT face door) -->
-          <line x1="596" y1="220" x2="596" y2="266" stroke="#2980b9" stroke-width="5"/>
-          <text x="606" y="247" font-size="11" fill="#2471a3">侧墙竖镜(OK)</text>
-
-          <!-- Mint-green sideboard + fridge + orchid on West side -->
-          <rect x="596" y="286" width="54" height="168" rx="6" fill="#a8ceb9" stroke="#5a876e" stroke-width="2"/>
-          <text x="623" y="348" text-anchor="middle" font-size="11.5" font-weight="600" fill="#214631">薄荷绿</text>
-          <text x="623" y="366" text-anchor="middle" font-size="11.5" font-weight="600" fill="#214631">餐边柜</text>
-          <text x="623" y="392" text-anchor="middle" font-size="11" fill="#214631">蝴蝶兰</text>
-          <text x="623" y="410" text-anchor="middle" font-size="11" fill="#214631">可放富贵竹</text>
-
-          <!-- Wooden coat rack on East wall -->
-          <rect x="862" y="236" width="40" height="100" rx="5" fill="#d6ac7e" stroke="#8c6239" stroke-width="1.8"/>
-          <text x="882" y="290" text-anchor="middle" font-size="11" font-weight="600" fill="#5c3917">木衣架</text>
-
-          <!-- Rolling cart (current) -> Shade-tolerant plant (optimized) at East foyer corner -->
-          <rect x="816" y="200" width="42" height="46" rx="6" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1.5" class="curr-only"/>
-          <text x="837" y="227" text-anchor="middle" font-size="10.5" fill="#4b5563" class="curr-only">小推车</text>
-
-          <g class="opt-only">
-            <circle cx="836" cy="218" r="22" fill="#218c54" opacity="0.22" stroke="#218c54" stroke-width="2.5"/>
-            <circle cx="836" cy="218" r="11" fill="#218c54"/>
-            <text x="836" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">①</text>
-            <rect x="688" y="168" width="186" height="24" rx="7" fill="#218c54"/>
-            <text x="781" y="184" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">① 耐阴无毒绿植（一叶兰等）</text>
-          </g>
-
-          <!-- Round wooden dining table (East side) -->
-          <circle cx="806" cy="406" r="56" fill="#dab48a" stroke="#8c6239" stroke-width="2"/>
-          <text x="806" y="402" text-anchor="middle" font-size="13.5" font-weight="700" fill="#55371c">圆餐桌</text>
-          <text x="806" y="422" text-anchor="middle" font-size="11" fill="#6e4b2a">鲜花区</text>
+          <rect class="room-bg" x="192.0" y="240.0" width="128.0" height="176.0" fill="#f5efe2" fill-opacity="0.6"/>
+          <rect class="room-bg" x="320.0" y="416.0" width="304.0" height="240.0" fill="#fbf6eb" fill-opacity="0.6"/>
+        </g>
+        <g class="room-hit" data-room="kitchen" onclick="selectRoom('kitchen')">
+          <rect class="room-bg" x="320.0" y="80.0" width="304.0" height="336.0" fill="#eae6dc" fill-opacity="0.58"/>
+        </g>
+        <g class="room-hit" data-room="living" onclick="selectRoom('living')">
+          <rect class="room-bg" x="320.0" y="656.0" width="304.0" height="272.0" fill="#fdf8ee" fill-opacity="0.65"/>
+        </g>
+        <g class="room-hit" data-room="se_study" onclick="selectRoom('se_study')">
+          <rect class="room-bg" x="624.0" y="656.0" width="240.0" height="272.0" fill="#d9ecd9" fill-opacity="0.6"/>
+        </g>
+        <g class="room-hit" data-room="balcony" onclick="selectRoom('balcony')">
+          <rect class="room-bg" x="320.0" y="928.0" width="544.0" height="128.0" fill="#dff0f6" fill-opacity="0.6"/>
+        </g>
+        <g class="room-hit" data-room="north_bed" onclick="selectRoom('north_bed')">
+          <rect class="room-bg" x="624.0" y="80.0" width="240.0" height="336.0" fill="#e6e4de" fill-opacity="0.55"/>
+        </g>
+        <g class="room-hit" data-room="master_bath" onclick="selectRoom('master_bath')">
+          <rect class="room-bg" x="864.0" y="248.0" width="296.0" height="408.0" fill="#dde8f0" fill-opacity="0.58"/>
+        </g>
+        <g class="room-hit" data-room="master_bed" onclick="selectRoom('master_bed')">
+          <rect class="room-bg" x="864.0" y="656.0" width="296.0" height="392.0" fill="#d5e5f4" fill-opacity="0.6"/>
         </g>
 
-        <!-- 7. Living Room (Center-East South, VERIFIED) : x=590..910 (4.0m), y=486..798 (3.9m) -->
-        <g class="room-hit" data-room="living" onclick="selectRoom('living')">
-          <rect class="room-bg" x="590" y="486" width="320" height="312" fill="#fcf8f0" />
-          <text x="750" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#3a4552">客厅（约 4.0m × 3.9m）</text>
+        <!-- ================= REAL MILLIMETER CAD GEOMETRY FROM 苏州尹山湖.dwg ================= -->
+        <g id="cad-balcony" fill="none" stroke="#6c8fa3" stroke-width="1.2" opacity="0.85">
+          <path d="M288.0,85.6L168.0,85.6M656.0,120.0L552.0,120.0M656.0,128.0L552.0,128.0M659.2,120.8L656.8,120.8M656.8,120.8L656.8,127.2M656.8,127.2L659.2,127.2M660.0,120.0L656.0,120.0M656.0,120.0L656.0,128.0M656.0,128.0L660.0,128.0M1004.0,136.0L1004.0,144.0M1004.0,144.0L852.0,144.0M852.0,144.0L852.0,136.0M1000.0,136.0L1000.0,140.0M1000.0,140.0L856.0,140.0M856.0,140.0L856.0,136.0M532.0,136.0L532.0,140.0M532.0,140.0L412.0,140.0M412.0,140.0L412.0,136.0M536.0,136.0L536.0,144.0M536.0,144.0L408.0,144.0M408.0,144.0L408.0,136.0M840.0,136.0L840.0,144.0M840.0,144.0L760.0,144.0M760.0,144.0L760.0,136.0M836.0,136.0L836.0,140.0M836.0,140.0L764.0,140.0M764.0,140.0L764.0,136.0M1136.0,332.0L1136.0,336.0M1136.0,336.0L1088.0,336.0M1088.0,336.0L1088.0,332.0M1140.0,332.0L1140.0,340.0M1140.0,340.0L1084.0,340.0M1084.0,340.0L1084.0,332.0M1100.0,960.0L1100.0,952.0M1100.0,952.0L876.0,952.0M876.0,952.0L876.0,960.0M1096.0,960.0L1096.0,956.0M1096.0,956.0L880.0,956.0M880.0,956.0L880.0,960.0M864.0,952.0L692.0,952.0M692.0,952.0L692.0,960.0M864.0,956.0L696.0,956.0M696.0,956.0L696.0,960.0M72.0,1074.4L64.0,1074.4M1076.0,304.0L1076.0,116.0M1076.0,116.0L1073.6,116.0M1073.6,116.0L1073.6,110.4M1073.6,110.4L1068.0,110.4M1068.0,110.4L1068.0,108.0M1068.0,108.0L1029.6,108.0M1029.6,108.0L1029.6,113.6M1029.6,113.6L1027.6,112.0M1027.6,112.0L1025.6,113.6M1025.6,113.6L1025.6,112.0M1025.6,112.0L1008.0,112.0M1008.0,112.0L1008.0,113.6M1008.0,113.6L1004.0,113.6M1004.0,113.6L1004.0,112.0M1004.0,112.0L998.4,112.0M998.4,112.0L998.4,109.6M998.4,109.6L996.0,109.6M996.0,109.6L996.0,120.0M1178.4,297.6L1082.4,297.6M1084.0,308.8L1084.0,304.0M1084.0,304.0L1076.0,304.0M592.0,1056.0L592.0,1066.4M592.0,1066.4L594.4,1066.4M594.4,1066.4L594.4,1064.0M594.4,1064.0L600.0,1064.0M600.0,1064.0L600.0,1062.4M600.0,1062.4L604.0,1062.4M604.0,1062.4L604.0,1064.0M604.0,1064.0L621.6,1064.0M621.6,1064.0L621.6,1062.4M621.6,1062.4L623.6,1064.0M623.6,1064.0L625.6,1062.4M625.6,1062.4L625.6,1068.0M625.6,1068.0L664.0,1068.0M664.0,1068.0L664.0,1065.6M664.0,1065.6L669.6,1065.6M669.6,1065.6L669.6,1060.0M669.6,1060.0L672.0,1060.0M592.0,1056.0L592.0,1066.4M672.0,1024.0L672.0,1060.0M1132.0,316.0L1132.0,305.6M1132.0,305.6L1134.4,305.6M1134.4,305.6L1134.4,308.8M1134.4,308.8L1140.0,308.8M1140.0,308.8L1140.0,304.0M1140.0,304.0L1164.0,304.0M1164.0,304.0L1164.0,306.4M1164.0,306.4L1169.6,306.4M1169.6,306.4L1169.6,312.0M1169.6,312.0L1172.0,312.0M1172.0,312.0L1172.0,980.0M1092.0,976.0L1092.0,986.4M1092.0,986.4L1094.4,986.4M1094.4,986.4L1094.4,984.0M1094.4,984.0L1100.0,984.0M1100.0,984.0L1100.0,982.4M1100.0,982.4L1104.0,982.4M1104.0,982.4L1104.0,984.0M1104.0,984.0L1121.6,984.0M1121.6,984.0L1121.6,982.4M1121.6,982.4L1123.6,984.0M1123.6,984.0L1125.6,982.4M1125.6,982.4L1125.6,988.0M1125.6,988.0L1164.0,988.0M1164.0,988.0L1164.0,985.6M1164.0,985.6L1169.6,985.6M1169.6,985.6L1169.6,980.0M1169.6,980.0L1172.0,980.0M860.0,120.0L860.0,113.6M860.0,113.6L856.0,113.6M856.0,113.6L856.0,116.0M856.0,116.0L836.0,116.0M836.0,116.0L836.0,113.6M836.0,113.6L832.0,113.6M832.0,113.6L832.0,120.0M556.0,120.0L556.0,113.6M556.0,113.6L552.0,113.6M552.0,113.6L552.0,116.0M552.0,116.0L532.0,116.0M532.0,116.0L532.0,113.6M532.0,113.6L528.0,113.6M528.0,113.6L528.0,120.0M884.0,976.0L884.0,982.4M884.0,982.4L880.0,982.4M880.0,982.4L880.0,980.0M880.0,980.0L864.0,980.0M864.0,980.0L864.0,982.4M864.0,982.4L860.0,982.4M860.0,982.4L860.0,976.0M394.4,101.6L1082.4,101.6M1082.4,101.6L1082.4,297.6M1178.4,297.6L1178.4,994.4M1178.4,994.4L678.4,994.4M640.0,1024.0L672.0,1024.0M672.0,1024.0L672.0,1058.8M416.0,120.0L416.0,109.6M416.0,109.6L413.6,109.6M413.6,109.6L413.6,112.0M413.6,112.0L408.0,112.0M408.0,112.0L408.0,113.6M408.0,113.6L404.0,113.6M404.0,113.6L404.0,112.0M404.0,112.0L388.0,112.0M388.0,112.0L388.0,68.0M388.0,68.0L385.6,68.0M385.6,68.0L385.6,62.4M385.6,62.4L380.0,62.4M380.0,62.4L380.0,60.0M380.0,60.0L341.6,60.0M341.6,60.0L341.6,65.6M341.6,65.6L339.6,64.0M339.6,64.0L337.6,65.6M337.6,65.6L337.6,64.0M337.6,64.0L320.0,64.0M320.0,64.0L320.0,65.6M320.0,65.6L316.0,65.6M316.0,65.6L316.0,64.0M316.0,64.0L310.4,64.0M310.4,64.0L310.4,61.6M310.4,61.6L308.0,61.6M308.0,61.6L308.0,72.0M1092.0,316.0L1092.0,305.6M1092.0,305.6L1089.6,305.6M1089.6,305.6L1089.6,308.8M1089.6,308.8L1084.0,308.8M308.0,68.0L288.0,68.0M288.0,68.0L288.0,65.6M288.0,65.6L284.0,65.6M284.0,65.6L284.0,72.0M700.0,976.0L700.0,986.4M700.0,986.4L697.6,986.4M697.6,986.4L697.6,984.0M697.6,984.0L692.0,984.0M692.0,984.0L692.0,982.4M692.0,982.4L688.0,982.4M688.0,982.4L688.0,984.0M688.0,984.0L670.4,984.0M670.4,984.0L670.4,982.4M670.4,982.4L668.4,984.0M668.4,984.0L666.4,982.4M666.4,982.4L666.4,988.0M666.4,988.0L640.0,988.0M760.0,113.6L756.0,113.6M756.0,113.6L756.0,110.4M756.0,110.4L732.0,110.4M732.0,110.4L732.0,113.6M732.0,113.6L728.0,113.6M728.0,112.0L722.4,112.0M722.4,112.0L722.4,109.6M722.4,109.6L720.0,109.6M720.0,109.6L720.0,120.0M760.0,113.6L760.0,112.0M728.0,113.6L728.0,112.0M760.0,112.0L765.6,112.0M765.6,112.0L765.6,109.6M765.6,109.6L768.0,109.6M768.0,109.6L768.0,120.0"/>
+        </g>
+        <g id="cad-toilet" fill="none" stroke="#8e44ad" stroke-width="1.3" opacity="0.75">
+          <path d="M676.0,200.0L676.0,220.0M676.0,220.0L696.0,220.0M680.0,200.0L680.0,216.0M680.0,216.0L696.0,216.0M736.0,224.0L712.0,224.0M712.0,224.0L712.0,200.0M712.0,200.0L736.0,200.0M734.8,222.8L713.2,222.8M713.2,222.8L713.2,201.2M713.2,201.2L734.8,201.2M734.8,218.4L736.0,218.4M734.8,205.6L736.0,205.6M976.0,448.0L976.0,424.0M976.0,424.0L1000.0,424.0M1000.0,424.0L1000.0,448.0M977.2,446.8L977.2,425.2M977.2,425.2L998.8,425.2M998.8,425.2L998.8,446.8M981.6,446.8L981.6,448.0M994.4,446.8L994.4,448.0M677.2,278.4L663.1,278.4M677.2,278.8L663.1,278.8M663.1,315.1L677.2,315.1M684.4,275.2L656.4,275.2M662.5,330.8L665.2,327.0M662.7,330.9L665.4,327.1M662.4,330.7L665.0,326.9M662.5,314.5L665.2,318.3M662.7,314.3L665.4,318.1M662.4,314.6L665.0,318.4M656.4,332.8L684.4,332.8M662.4,293.4L665.0,289.6M662.5,293.5L665.2,289.7M665.2,289.7L662.5,293.5M662.7,293.7L665.4,289.9M662.5,277.2L665.2,281.0M662.4,277.3L665.0,281.1M662.7,277.1L665.4,280.9M687.2,330.0L687.2,278.0M677.7,293.5L675.1,289.7M677.9,293.4L675.3,289.6M677.5,293.7L674.9,289.9M681.2,288.9L681.2,282.4M680.8,288.9L680.8,282.4M683.2,285.6L678.8,285.6M683.2,285.4L678.8,285.4M683.2,285.1L678.8,285.1M677.7,277.2L675.1,281.0M677.9,277.3L675.3,281.1M677.5,277.1L674.9,280.9M663.1,292.9L677.2,292.9M663.1,292.5L677.2,292.5M669.2,309.8L669.2,297.3M668.8,297.3L668.8,309.8M670.5,309.8L670.5,297.3M670.9,297.3L670.9,309.8M666.0,309.8L666.0,297.3M665.6,297.3L665.6,309.8M667.2,309.8L667.2,297.3M667.6,297.3L667.6,309.8M672.4,309.8L672.4,297.3M672.0,297.3L672.0,309.8M673.7,309.8L673.7,297.3M674.1,297.3L674.1,309.8M678.8,309.8L678.8,297.3M678.4,297.3L678.4,309.8M675.6,309.8L675.6,297.3M675.2,297.3L675.2,309.8M676.9,309.8L676.9,297.3M677.3,297.3L677.3,309.8M682.0,309.8L682.0,297.3M681.6,297.3L681.6,309.8M680.1,309.8L680.1,297.3M680.5,297.3L680.5,309.8M677.7,330.8L675.1,327.0M677.5,330.9L674.9,327.1M677.9,330.7L675.3,326.9M683.2,322.6L678.8,322.6M683.2,322.9L678.8,322.9M683.2,322.4L678.8,322.4M677.7,314.5L675.1,318.3M677.9,314.6L675.3,318.4M677.5,314.3L674.9,318.1M663.1,315.5L677.2,315.5M681.2,319.1L681.2,325.6M680.8,319.1L680.8,325.6M677.2,329.6L663.1,329.6M677.2,329.2L663.1,329.2M653.6,278.0L653.6,330.0M661.4,307.5L657.6,307.5M657.6,308.5L661.4,308.5M659.1,282.4L659.1,288.9M659.5,282.4L659.5,288.9M657.0,285.6L661.4,285.6M657.0,285.4L661.4,285.4M657.0,285.1L661.4,285.1M661.4,299.4L657.6,299.4M657.6,300.4L661.4,300.4M657.0,322.4L661.4,322.4M657.0,322.6L661.4,322.6M661.4,322.6L657.0,322.6M657.0,322.9L661.4,322.9M659.1,325.6L659.1,319.1M659.5,325.6L659.5,319.1M684.4,274.0L656.4,274.0M656.4,334.0L684.4,334.0M688.4,330.0L688.4,278.0M652.4,278.0L652.4,330.0M696.0,384.0L696.0,408.0M696.0,408.0L662.4,408.0M662.4,408.0L662.4,384.0M694.8,385.2L694.8,406.8M694.8,406.8L663.6,406.8M663.6,406.8L663.6,385.2M672.4,384.0L672.4,385.2M685.2,384.0L685.2,385.2M714.4,345.6L758.4,345.6M758.4,345.6L758.4,413.6M738.4,281.6L837.6,281.6M837.6,275.2L738.4,275.2M738.4,278.0L777.4,278.0M777.4,278.8L738.4,278.8M825.6,278.0L837.6,278.0M837.6,278.8L825.6,278.8M825.6,278.8L825.6,326.4M824.2,278.4L825.6,278.4M824.2,326.4L824.2,278.4M825.6,326.4L824.2,326.4M738.4,278.0L777.4,278.0M777.4,278.8L738.4,278.8M825.6,278.0L837.6,278.0M837.6,278.8L825.6,278.8M1054.4,137.6L1014.4,137.6M1014.4,137.6L1014.4,182.4M1014.4,182.4L1054.4,182.4M1054.4,182.4L1054.4,137.6M754.4,399.6L724.0,399.6M754.4,359.6L754.4,399.6M724.0,359.6L754.4,359.6M724.8,396.4L724.8,380.8M751.2,397.2L725.6,397.2M752.0,362.8L752.0,396.4M725.6,362.0L751.2,362.0M724.8,378.4L724.8,362.8M724.0,378.4L730.7,378.4M730.7,380.8L724.0,380.8M724.0,359.6L724.0,399.6M978.4,593.6L1074.4,593.6M1074.4,593.6L1074.4,637.6M1046.4,597.6L1046.4,633.6M1006.4,597.6L1046.4,597.6M1006.4,633.6L1006.4,597.6M1046.4,633.6L1006.4,633.6M1043.2,627.2L1027.6,627.2M1044.0,600.8L1044.0,626.4M1009.6,600.0L1043.2,600.0M1008.8,626.4L1008.8,600.8M1025.2,627.2L1009.6,627.2M1025.2,631.6L1025.2,621.4M1027.6,631.6L1025.2,631.6M1027.6,621.4L1027.6,631.6M1074.4,532.1L1074.4,637.6M1080.8,637.6L1080.8,532.1M1078.0,532.1L1078.0,539.8M1077.2,539.8L1077.2,532.1M1078.0,588.0L1078.0,637.6M1077.2,637.6L1077.2,588.0M1077.2,588.0L1029.6,588.0M1077.6,586.6L1077.6,588.0M1029.6,586.6L1077.6,586.6M1029.6,588.0L1029.6,586.6M1078.0,532.1L1078.0,539.8M1077.2,539.8L1077.2,532.1M1078.0,588.0L1078.0,637.6M1077.2,637.6L1077.2,588.0M1074.4,532.1L1074.4,450.4M1077.2,532.1L1074.4,532.1M1074.4,450.4L1074.4,532.1M1074.4,532.1L1077.2,532.1M1091.8,434.8L1091.8,492.2M1091.8,492.2L1134.1,492.2M1134.1,492.2L1134.1,434.8M1083.9,433.2L1083.9,493.8M1083.9,493.8L1142.0,493.8M1142.0,493.8L1142.0,433.2M1095.3,435.6L1095.3,491.5M1095.3,491.5L1130.7,491.5M1130.7,491.5L1130.7,435.6M1110.4,958.4L1150.4,958.4M1150.4,958.4L1150.4,913.6M714.7,337.5L719.4,337.5M719.4,337.5L720.6,336.3M720.6,336.3L720.6,292.5M720.6,292.5L719.4,291.3M719.4,291.3L714.7,291.3M714.7,338.7L719.4,338.7M719.4,338.7L721.8,336.3M721.8,336.3L721.8,292.5M721.8,292.5L719.4,290.1M719.4,290.1L714.7,290.1M714.7,292.0L714.7,289.4M714.7,339.4L714.7,336.8M714.4,289.4L714.4,292.0M714.4,336.8L714.4,339.4M1003.3,450.7L1003.3,455.4M1003.3,455.4L1004.5,456.6M1004.5,456.6L1048.3,456.6M1048.3,456.6L1049.5,455.4M1049.5,455.4L1049.5,450.7M1002.1,450.7L1002.1,455.4M1002.1,455.4L1004.5,457.8M1004.5,457.8L1048.3,457.8M1048.3,457.8L1050.7,455.4M1050.7,455.4L1050.7,450.7M1048.8,450.7L1051.4,450.7M1001.4,450.7L1004.0,450.7M1051.4,450.4L1048.8,450.4M1004.0,450.4L1001.4,450.4M628.8,357.6L628.8,405.6M645.6,357.6L628.8,357.6M645.6,250.4L645.6,357.6M645.6,250.4L546.4,250.4"/>
+        </g>
+        <g id="cad-door-win" fill="none" stroke="#2980b9" stroke-width="1.4" opacity="0.85">
+          <path d="M312.0,96.0L312.0,176.0M320.0,96.0L320.0,176.0M624.0,976.0L624.0,1028.0M640.0,976.0L640.0,1028.0M630.0,976.0L630.0,1028.0M634.0,976.0L634.0,1028.0M596.0,1040.0L68.3,1040.0M596.0,1046.0L68.3,1046.0M596.0,1056.0L68.3,1056.0M596.0,1050.0L68.3,1050.0M304.0,368.0L216.0,368.0M112.0,912.0L280.0,912.0M344.0,912.0L560.0,912.0M72.0,1074.4L678.4,1074.4M678.4,1074.4L678.4,994.4M328.8,808.8L322.4,808.8M329.6,804.0L329.6,808.0M318.4,804.0L329.6,804.0M318.4,808.0L318.4,804.0M322.4,808.0L318.4,808.0M322.4,872.8L328.8,872.8M318.4,873.6L322.4,873.6M318.4,877.6L318.4,873.6M329.6,877.6L318.4,877.6M329.6,873.6L329.6,877.6M329.6,804.0L329.6,808.0M318.4,804.0L329.6,804.0M318.4,808.0L318.4,804.0M322.4,808.0L318.4,808.0M328.8,808.8L322.4,808.8M329.6,873.6L329.6,877.6M322.4,872.8L328.8,872.8M318.4,873.6L322.4,873.6M318.4,877.6L318.4,873.6M329.6,877.6L318.4,877.6M318.4,804.0L329.6,804.0M329.6,877.6L318.4,877.6M317.2,803.2L317.2,806.8M318.4,807.2L318.4,803.2M318.4,878.4L318.4,874.4M317.2,874.8L317.2,878.4M318.4,807.2L318.4,803.2M317.2,803.2L317.2,806.8M317.2,874.8L317.2,878.4M318.4,878.4L318.4,874.4M317.2,878.4L318.4,878.4M330.8,874.8L330.8,878.4M329.6,878.4L329.6,874.4M329.6,807.2L329.6,803.2M330.8,803.2L330.8,806.8M329.6,807.2L329.6,803.2M330.8,803.2L330.8,806.8M330.8,874.8L330.8,878.4M329.6,878.4L329.6,874.4M330.8,878.4L329.6,878.4M264.9,869.1L264.9,866.9M262.2,865.0L262.2,869.1M270.4,865.9L262.2,865.0M262.2,866.9L270.4,866.9M264.9,872.8L264.9,875.1M257.6,872.8L257.6,869.1M318.4,872.8L257.6,872.8M318.4,869.1L318.4,872.8M257.6,869.1L318.4,869.1M262.2,876.9L262.2,872.8M270.4,876.0L262.2,876.9M262.2,875.1L270.4,875.1M717.6,513.6L717.6,517.6M717.6,517.6L721.6,517.6M721.6,517.6L721.6,506.4M721.6,506.4L717.6,506.4M716.8,507.2L716.8,513.6M652.0,506.4L648.0,506.4M648.0,506.4L648.0,517.6M648.0,517.6L652.0,517.6M652.0,517.6L652.0,513.6M652.8,513.6L652.8,507.2M721.6,506.4L717.6,506.4M721.6,517.6L721.6,506.4M717.6,517.6L721.6,517.6M717.6,513.6L717.6,517.6M716.8,507.2L716.8,513.6M652.0,506.4L648.0,506.4M652.8,513.6L652.8,507.2M652.0,517.6L652.0,513.6M648.0,517.6L652.0,517.6M648.0,506.4L648.0,517.6M721.6,517.6L721.6,506.4M648.0,506.4L648.0,517.6M650.8,518.8L647.2,518.8M647.2,517.6L651.2,517.6M718.4,517.6L722.4,517.6M722.4,518.8L718.8,518.8M718.4,517.6L722.4,517.6M722.4,518.8L718.8,518.8M650.8,518.8L647.2,518.8M647.2,517.6L651.2,517.6M647.2,518.8L647.2,517.6M722.4,505.2L718.8,505.2M718.4,506.4L722.4,506.4M647.2,506.4L651.2,506.4M650.8,505.2L647.2,505.2M718.4,506.4L722.4,506.4M722.4,505.2L718.8,505.2M650.8,505.2L647.2,505.2M647.2,506.4L651.2,506.4M647.2,505.2L647.2,506.4M656.5,571.1L658.7,571.1M660.6,573.8L656.5,573.8M659.7,565.6L660.6,573.8M658.7,573.8L658.7,565.6M652.8,571.1L650.5,571.1M652.8,578.4L656.5,578.4M652.8,517.6L652.8,578.4M656.5,517.6L652.8,517.6M656.5,578.4L656.5,517.6M648.7,573.8L652.8,573.8M649.6,565.6L648.7,573.8M650.5,573.8L650.5,565.6M546.4,260.8L534.4,260.8M546.4,388.8L534.4,388.8M546.4,392.8L534.4,392.8M534.4,392.8L534.4,388.8M546.4,388.8L546.4,392.8M534.4,260.8L534.4,256.8M534.4,256.8L546.4,256.8M546.4,256.8L546.4,260.8M540.0,260.8L543.6,260.8M543.6,260.8L543.6,324.8M543.6,324.8L540.0,324.8M540.0,324.8L540.0,260.8M540.0,324.8L536.4,324.8M536.4,324.8L536.4,388.8M536.4,388.8L540.0,388.8M540.0,388.8L540.0,324.8M534.4,389.6L534.4,393.6M533.2,393.6L533.2,390.0M533.2,259.6L533.2,256.0M534.4,256.0L534.4,260.0M534.4,389.6L534.4,393.6M533.2,393.6L533.2,390.0M533.2,259.6L533.2,256.0M534.4,256.0L534.4,260.0M533.2,256.0L534.4,256.0M547.6,393.6L547.6,390.0M546.4,389.6L546.4,393.6M546.4,256.0L546.4,260.0M547.6,259.6L547.6,256.0M546.4,389.6L546.4,393.6M547.6,393.6L547.6,390.0M547.6,259.6L547.6,256.0M546.4,256.0L546.4,260.0M547.6,256.0L546.4,256.0M766.4,417.6L766.4,413.6M766.4,413.6L762.4,413.6M762.4,413.6L762.4,425.6M762.4,425.6L766.4,425.6M767.2,424.8L767.2,417.6M828.0,425.6L832.0,425.6M832.0,425.6L832.0,413.6M832.0,413.6L828.0,413.6M828.0,413.6L828.0,417.6M827.2,417.6L827.2,424.8M762.4,425.6L766.4,425.6M762.4,413.6L762.4,425.6M766.4,413.6L762.4,413.6M766.4,417.6L766.4,413.6M767.2,424.8L767.2,417.6M828.0,425.6L832.0,425.6M827.2,417.6L827.2,424.8M828.0,413.6L828.0,417.6M832.0,413.6L828.0,413.6M832.0,425.6L832.0,413.6M762.4,413.6L762.4,425.6M832.0,425.6L832.0,413.6M765.6,413.6L761.6,413.6M761.6,412.4L765.2,412.4M829.2,412.4L832.8,412.4M832.8,413.6L828.8,413.6M765.6,413.6L761.6,413.6M761.6,412.4L765.2,412.4M829.2,412.4L832.8,412.4M832.8,413.6L828.8,413.6M832.8,412.4L832.8,413.6M761.6,426.8L765.2,426.8M765.6,425.6L761.6,425.6M832.8,425.6L828.8,425.6M829.2,426.8L832.8,426.8M765.6,425.6L761.6,425.6M761.6,426.8L765.2,426.8M829.2,426.8L832.8,426.8M832.8,425.6L828.8,425.6M832.8,426.8L832.8,425.6M823.5,364.1L821.3,364.1M819.4,361.4L823.5,361.4M820.3,369.6L819.4,361.4M821.3,361.4L821.3,369.6M827.2,364.1L829.5,364.1M827.2,356.8L823.5,356.8M827.2,413.6L827.2,356.8M823.5,413.6L827.2,413.6M823.5,356.8L823.5,413.6M831.3,361.4L827.2,361.4M830.4,369.6L831.3,361.4M829.5,361.4L829.5,369.6M924.8,424.8L924.8,418.4M929.6,425.6L925.6,425.6M929.6,414.4L929.6,425.6M925.6,414.4L929.6,414.4M925.6,418.4L925.6,414.4M860.8,418.4L860.8,424.8M860.0,414.4L860.0,418.4M856.0,414.4L860.0,414.4M856.0,425.6L856.0,414.4M860.0,425.6L856.0,425.6M929.6,425.6L925.6,425.6M929.6,414.4L929.6,425.6M925.6,414.4L929.6,414.4M925.6,418.4L925.6,414.4M924.8,424.8L924.8,418.4M860.0,425.6L856.0,425.6M860.8,418.4L860.8,424.8M860.0,414.4L860.0,418.4M856.0,414.4L860.0,414.4M856.0,425.6L856.0,414.4M929.6,414.4L929.6,425.6M856.0,425.6L856.0,414.4M930.4,413.2L926.8,413.2M926.4,414.4L930.4,414.4M855.2,414.4L859.2,414.4M858.8,413.2L855.2,413.2M926.4,414.4L930.4,414.4M930.4,413.2L926.8,413.2M858.8,413.2L855.2,413.2M855.2,414.4L859.2,414.4M855.2,413.2L855.2,414.4M926.4,425.6L930.4,425.6M930.4,426.8L926.8,426.8M858.8,426.8L855.2,426.8M855.2,425.6L859.2,425.6M926.4,425.6L930.4,425.6M930.4,426.8L926.8,426.8M858.8,426.8L855.2,426.8M855.2,425.6L859.2,425.6M855.2,426.8L855.2,425.6M864.5,360.9L866.8,360.9M868.6,358.2L864.5,358.2M867.7,366.4L868.6,358.2M866.8,358.2L866.8,366.4M860.8,360.9L858.5,360.9M860.8,353.6L864.5,353.6M860.8,414.4L860.8,353.6M864.5,414.4L860.8,414.4M864.5,353.6L864.5,414.4M856.7,358.2L860.8,358.2M857.6,366.4L856.7,358.2M858.5,358.2L858.5,366.4M884.1,506.4L880.1,506.4M880.1,506.4L880.1,517.6M880.1,517.6L884.1,517.6M884.1,517.6L884.1,513.6M884.9,513.6L884.9,507.2M949.7,513.6L949.7,517.6M949.7,517.6L953.7,517.6M953.7,517.6L953.7,506.4M953.7,506.4L949.7,506.4M948.9,507.2L948.9,513.6M953.7,506.4L949.7,506.4M953.7,517.6L953.7,506.4M949.7,517.6L953.7,517.6M949.7,513.6L949.7,517.6M948.9,507.2L948.9,513.6M884.1,506.4L880.1,506.4M884.9,513.6L884.9,507.2M884.1,517.6L884.1,513.6M880.1,517.6L884.1,517.6M880.1,506.4L880.1,517.6M953.7,517.6L953.7,506.4M880.1,506.4L880.1,517.6M882.9,518.8L879.3,518.8M879.3,517.6L883.3,517.6M950.5,517.6L954.5,517.6M954.5,518.8L950.9,518.8M950.5,517.6L954.5,517.6M954.5,518.8L950.9,518.8M882.9,518.8L879.3,518.8M879.3,517.6L883.3,517.6M879.3,518.8L879.3,517.6M879.3,506.4L883.3,506.4M882.9,505.2L879.3,505.2M954.5,505.2L950.9,505.2M950.5,506.4L954.5,506.4M950.5,506.4L954.5,506.4M954.5,505.2L950.9,505.2M882.9,505.2L879.3,505.2M879.3,506.4L883.3,506.4M879.3,505.2L879.3,506.4M888.6,571.1L890.9,571.1M892.7,573.8L888.6,573.8M891.8,565.6L892.7,573.8M890.9,573.8L890.9,565.6M884.9,571.1L882.6,571.1M884.9,578.4L888.6,578.4M884.9,517.6L884.9,578.4M888.6,517.6L884.9,517.6M888.6,578.4L888.6,517.6M880.8,573.8L884.9,573.8M881.7,565.6L880.8,573.8M882.6,573.8L882.6,565.6M872.8,555.2L866.4,555.2M873.6,550.4L873.6,554.4M862.4,550.4L873.6,550.4M862.4,554.4L862.4,550.4M866.4,554.4L862.4,554.4M866.4,615.2L872.8,615.2M862.4,616.0L866.4,616.0M862.4,620.0L862.4,616.0M873.6,620.0L862.4,620.0M873.6,550.4L873.6,554.4M862.4,550.4L873.6,550.4M862.4,554.4L862.4,550.4M866.4,554.4L862.4,554.4M872.8,555.2L866.4,555.2M866.4,615.2L872.8,615.2M862.4,616.0L866.4,616.0M862.4,620.0L862.4,616.0M873.6,620.0L862.4,620.0M862.4,550.4L873.6,550.4M873.6,620.0L862.4,620.0M862.4,620.8L862.4,616.8M861.2,617.2L861.2,620.8M861.2,549.6L861.2,553.2M862.4,553.6L862.4,549.6M862.4,553.6L862.4,549.6M861.2,549.6L861.2,553.2M861.2,617.2L861.2,620.8M862.4,620.8L862.4,616.8M861.2,620.8L862.4,620.8M874.8,617.2L874.8,620.8M873.6,620.8L873.6,616.8M873.6,553.6L873.6,549.6M874.8,549.6L874.8,553.2M873.6,553.6L873.6,549.6M874.8,549.6L874.8,553.2M874.8,617.2L874.8,620.8M873.6,620.8L873.6,616.8M874.8,620.8L873.6,620.8M812.9,611.5L812.9,609.3M810.2,607.4L810.2,611.5M818.4,608.3L810.2,607.4M810.2,609.3L818.4,609.3M812.9,615.2L812.9,617.5M805.6,615.2L805.6,611.5M862.4,615.2L805.6,615.2M862.4,611.5L862.4,615.2M805.6,611.5L862.4,611.5M810.2,619.3L810.2,615.2M818.4,618.4L810.2,619.3M810.2,617.5L818.4,617.5M967.2,587.6L974.4,587.6M966.4,592.4L966.4,588.4M978.4,592.4L966.4,592.4M978.4,588.4L978.4,592.4M974.4,588.4L978.4,588.4M974.4,527.6L967.2,527.6M978.4,526.8L974.4,526.8M978.4,522.8L978.4,526.8M966.4,522.8L978.4,522.8M966.4,526.8L966.4,522.8M966.4,592.4L966.4,588.4M978.4,592.4L966.4,592.4M978.4,588.4L978.4,592.4M974.4,588.4L978.4,588.4M967.2,587.6L974.4,587.6M966.4,526.8L966.4,522.8M974.4,527.6L967.2,527.6M978.4,526.8L974.4,526.8M978.4,522.8L978.4,526.8M966.4,522.8L978.4,522.8M978.4,592.4L966.4,592.4M966.4,522.8L978.4,522.8M979.6,593.2L979.6,589.6M978.4,589.2L978.4,593.2M978.4,522.0L978.4,526.0M979.6,525.6L979.6,522.0M978.4,589.2L978.4,593.2M979.6,593.2L979.6,589.6M979.6,525.6L979.6,522.0M978.4,522.0L978.4,526.0M979.6,522.0L978.4,522.0M966.4,589.2L966.4,593.2M965.2,593.2L965.2,589.6M965.2,525.6L965.2,522.0M966.4,522.0L966.4,526.0M966.4,589.2L966.4,593.2M965.2,593.2L965.2,589.6M965.2,525.6L965.2,522.0M966.4,522.0L966.4,526.0M965.2,522.0L966.4,522.0M1027.9,531.3L1027.9,533.5M1030.6,535.4L1030.6,531.3M1022.4,534.5L1030.6,535.4M1030.6,533.5L1022.4,533.5M1027.9,527.6L1027.9,525.3M1035.2,527.6L1035.2,531.3M978.4,527.6L1035.2,527.6M978.4,531.3L978.4,527.6M1035.2,531.3L978.4,531.3M1030.6,523.5L1030.6,527.6M1022.4,524.4L1030.6,523.5M1030.6,525.3L1022.4,525.3M344.0,896.0L344.0,894.4M560.0,896.0L560.0,894.4"/>
+        </g>
+        <g id="cad-wall" fill="none" stroke="#1e2b37" stroke-width="2.6" stroke-linecap="square">
+          <path d="M80.0,656.0L80.0,672.0M64.0,672.0L64.0,896.0M80.0,672.0L80.0,904.0M64.0,912.0L64.0,1040.2M80.0,904.0L80.0,1040.2M80.0,1040.2L64.0,1040.2M1016.0,184.0L1016.0,200.0M1016.0,200.0L1056.0,200.0M1056.0,200.0L1056.0,424.0M1056.0,424.0L1072.0,424.0M1072.0,424.0L1072.0,184.0M384.0,72.0L384.0,200.0M368.0,88.0L368.0,184.0M384.0,200.0L328.0,200.0M368.0,184.0L312.0,184.0M328.0,200.0L328.0,384.0M312.0,184.0L312.0,384.0M328.0,384.0L312.0,384.0M320.0,72.0L384.0,72.0M320.0,88.0L368.0,88.0M312.0,88.0L312.0,96.0M320.0,96.0L320.0,88.0M312.0,96.0L320.0,96.0M320.0,176.0L312.0,176.0M320.0,184.0L320.0,176.0M312.0,176.0L312.0,184.0M320.0,72.0L288.0,72.0M288.0,72.0L288.0,88.0M288.0,88.0L320.0,88.0M172.0,639.7L172.0,389.6M172.0,656.0L172.0,556.0M712.0,280.0L736.0,280.0M736.0,280.0L736.0,224.0M736.0,224.0L712.0,224.0M712.0,276.0L728.0,276.0M728.0,276.0L728.0,228.0M728.0,228.0L712.0,228.0M1044.0,424.0L1044.0,440.0M1044.0,440.0L1000.0,440.0M1048.0,424.0L1048.0,448.0M1048.0,448.0L1000.0,448.0M1072.0,120.0L1000.0,120.0M1000.0,136.0L1056.0,136.0M1000.0,120.0L1000.0,136.0M840.0,136.0L856.0,136.0M856.0,136.0L856.0,120.0M856.0,120.0L840.0,120.0M384.0,136.0L384.0,200.0M368.0,120.0L368.0,184.0M384.0,200.0L328.0,200.0M368.0,184.0L328.0,184.0M328.0,184.0L328.0,384.0M328.0,184.0L312.0,184.0M312.0,184.0L312.0,368.0M312.0,368.0L304.0,368.0M304.0,368.0L304.0,384.0M304.0,384.0L328.0,384.0M172.0,384.0L216.0,384.0M216.0,384.0L216.0,368.0M216.0,368.0L172.0,368.0M172.0,368.0L172.0,639.7M188.0,384.0L188.0,508.0M188.0,672.0L64.0,672.0M172.0,656.0L64.0,656.0M64.0,672.0L64.0,656.0M80.0,672.0L80.0,896.0M64.0,672.0L64.0,904.0M80.0,912.0L80.0,1040.2M64.0,904.0L64.0,1040.2M80.0,1040.2L64.0,1040.2M80.0,912.0L112.0,912.0M112.0,912.0L112.0,896.0M112.0,896.0L80.0,896.0M320.0,896.0L280.0,896.0M280.0,896.0L280.0,912.0M280.0,912.0L320.0,912.0M640.0,896.0L640.0,960.0M624.0,912.0L624.0,976.0M624.0,976.0L696.0,976.0M696.0,976.0L696.0,960.0M696.0,960.0L640.0,960.0M872.0,960.0L864.0,960.0M864.0,960.0L864.0,976.0M1152.0,960.0L1152.0,640.0M864.0,976.0L872.0,976.0M1168.0,316.0L1136.0,316.0M1168.0,976.0L1168.0,640.0M1136.0,316.0L1136.0,332.0M1136.0,332.0L1152.0,332.0M1056.0,332.0L1088.0,332.0M1088.0,332.0L1088.0,316.0M1088.0,316.0L1072.0,316.0M1056.0,332.0L1056.0,136.0M1072.0,316.0L1072.0,120.0M1072.0,332.0L1072.0,424.0M1056.0,332.0L1056.0,416.0M1072.0,424.0L964.0,424.0M1056.0,416.0L964.0,416.0M544.0,408.0L544.0,392.8M544.0,392.8L536.0,392.8M536.0,392.8L536.0,424.0M536.0,200.0L536.0,256.8M536.0,256.8L544.0,256.8M544.0,256.8L544.0,200.0M536.0,200.0L556.0,200.0M556.0,200.0L556.0,184.0M556.0,184.0L552.0,184.0M704.0,184.0L652.0,184.0M652.0,184.0L652.0,200.0M652.0,200.0L704.0,200.0M704.0,424.0L536.0,424.0M696.0,408.0L544.0,408.0M712.0,200.0L712.0,416.0M696.0,200.0L696.0,408.0M704.0,184.0L732.0,184.0M704.0,200.0L740.0,200.0M840.0,416.0L832.0,416.0M832.0,416.0L832.0,424.0M832.0,424.0L840.0,424.0M704.0,424.0L762.4,424.0M762.4,424.0L762.4,416.0M762.4,416.0L712.0,416.0M848.0,136.0L848.0,416.0M840.0,136.0L840.0,416.0M1152.0,640.0L1152.0,332.0M1168.0,640.0L1168.0,316.0M1152.0,648.0L968.0,648.0M1152.0,640.0L976.0,640.0M964.0,416.0L929.6,416.0M929.6,416.0L929.6,424.0M929.6,424.0L968.0,424.0M840.0,424.0L856.0,424.0M856.0,424.0L856.0,416.0M856.0,416.0L848.0,416.0M976.0,640.0L976.0,592.4M976.0,592.4L968.0,592.4M968.0,592.4L968.0,648.0M968.0,516.0L968.0,522.8M968.0,522.8L976.0,522.8M976.0,522.8L976.0,508.4M640.0,516.0L640.0,896.0M624.0,508.0L624.0,896.0M732.0,516.0L732.0,628.0M724.0,516.0L724.0,636.0M732.0,628.0L864.0,628.0M724.0,636.0L864.0,636.0M864.0,516.0L864.0,550.4M864.0,550.4L872.0,550.4M872.0,550.4L872.0,516.0M872.0,628.0L872.0,620.0M864.0,620.0L864.0,628.0M872.0,620.0L864.0,620.0M880.0,976.0L880.0,960.0M872.0,976.0L880.0,976.0M880.0,960.0L872.0,960.0M1152.0,960.0L1096.0,960.0M1096.0,976.0L1168.0,976.0M1096.0,960.0L1096.0,976.0M344.0,912.0L344.0,896.0M320.0,912.0L344.0,912.0M640.0,896.0L560.0,896.0M344.0,896.0L320.0,896.0M560.0,912.0L624.0,912.0M560.0,896.0L560.0,912.0M328.0,896.0L328.0,877.6M328.0,804.0L328.0,508.0M320.0,877.6L320.0,896.0M188.0,516.0L188.0,672.0M320.0,516.0L188.0,516.0M328.0,508.0L172.0,508.0M536.0,200.0L536.0,136.0M552.0,184.0L552.0,120.0M552.0,120.0L532.0,120.0M532.0,120.0L532.0,136.0M532.0,136.0L536.0,136.0M384.0,136.0L412.0,136.0M412.0,136.0L412.0,120.0M412.0,120.0L368.0,120.0M732.0,184.0L732.0,128.0M840.0,120.0L836.0,120.0M748.0,200.0L748.0,136.0M836.0,120.0L836.0,136.0M836.0,136.0L840.0,136.0M748.0,136.0L764.0,136.0M764.0,120.0L740.0,120.0M764.0,136.0L764.0,120.0M724.0,120.0L724.0,128.0M740.0,120.0L724.0,120.0M724.0,128.0L732.0,128.0M660.0,120.0L660.0,128.0M640.0,516.0L648.0,516.0M648.0,516.0L648.0,508.0M648.0,508.0L624.0,508.0M724.0,508.0L721.6,508.0M721.6,508.0L721.6,516.0M721.6,516.0L724.0,516.0M976.0,508.4L976.0,424.0M968.0,508.0L968.0,424.0M732.0,516.0L864.0,516.0M724.0,508.0L872.0,508.0M640.0,1056.0L596.0,1056.0M624.0,1040.0L596.0,1040.0M596.0,1056.0L596.0,1040.0M624.0,1040.0L624.0,1028.0M640.0,1056.0L640.0,1028.0M624.0,1028.0L640.0,1028.0M872.0,628.0L872.0,960.0M864.0,636.0L864.0,960.0M872.0,516.0L880.1,516.0M880.1,516.0L880.1,508.0M880.1,508.0L872.0,508.0M968.0,508.0L953.7,508.0M953.7,508.0L953.7,516.0M953.7,516.0L968.0,516.0M81.6,894.4L81.6,673.6M112.0,894.4L81.6,894.4M318.4,894.4L280.0,894.4M80.0,672.0L240.0,672.0M329.6,506.4L189.6,506.4M81.6,673.6L241.6,673.6M318.4,878.4L318.4,894.4M318.4,517.6L318.4,803.2M240.0,672.0L240.0,664.0M240.0,664.0L188.0,664.0M241.6,662.4L189.6,662.4M241.6,673.6L241.6,662.4M320.0,877.6L328.0,877.6M320.0,804.0L328.0,804.0M344.0,894.4L329.6,894.4M622.4,894.4L560.0,894.4M622.4,506.4L622.4,894.4M647.2,506.4L622.4,506.4M329.6,803.2L329.6,506.4M329.6,894.4L329.6,878.4M641.6,958.4L641.6,517.6M696.0,960.0L696.0,958.4M696.0,958.4L641.6,958.4M862.4,637.6L862.4,958.4M862.4,958.4L864.0,958.4M722.4,637.6L862.4,637.6M722.4,517.6L722.4,637.6M385.6,201.6L385.6,137.6M329.6,201.6L385.6,201.6M329.6,385.6L329.6,201.6M304.0,384.0L304.0,385.6M304.0,385.6L329.6,385.6M536.0,392.8L534.4,392.8M534.4,393.6L534.4,425.6M534.4,137.6L534.4,256.0M534.4,256.8L536.0,256.8M532.0,136.0L532.0,137.6M532.0,137.6L534.4,137.6M385.6,137.6L412.0,137.6M412.0,137.6L412.0,136.0M544.0,256.8L546.4,256.8M546.4,256.0L546.4,202.4M546.4,405.6L546.4,393.6M546.4,392.8L544.0,392.8M534.4,136.0L536.0,136.0M532.0,136.0L534.4,136.0M536.0,256.8L544.0,256.8M544.0,392.8L536.0,392.8M532.0,136.0L536.0,136.0M546.4,202.4L665.6,202.4M693.6,222.4L693.6,377.6M665.6,222.4L693.6,222.4M665.6,202.4L665.6,222.4M676.0,200.0L676.0,220.0M680.0,216.0L680.0,200.0M676.0,220.0L696.0,220.0M696.0,216.0L680.0,216.0M696.0,220.0L696.0,216.0M658.4,380.0L696.0,380.0M656.0,405.6L656.0,377.6M656.0,377.6L693.6,377.6M656.0,405.6L546.4,405.6M658.4,380.0L658.4,408.0M662.4,408.0L662.4,384.0M662.4,384.0L696.0,384.0M836.0,136.0L836.0,138.4M836.0,138.4L837.6,138.4M750.4,138.4L764.0,138.4M764.0,138.4L764.0,136.0M836.0,138.4L764.0,138.4M714.4,413.6L714.4,281.6M761.6,413.6L714.4,413.6M837.6,413.6L832.8,413.6M837.6,138.4L837.6,278.8M837.6,278.8L837.6,413.6M738.4,281.6L738.4,202.4M714.4,281.6L738.4,281.6M750.4,202.4L750.4,138.4M750.4,202.4L738.4,202.4M534.4,425.6L762.4,425.6M966.5,425.6L966.5,506.4M930.4,425.6L966.5,425.6M832.8,425.6L855.2,425.6M1000.0,136.0L1000.0,137.6M1000.0,137.6L1014.4,137.6M849.6,137.6L856.0,137.6M856.0,137.6L856.0,136.0M849.6,414.4L849.6,137.6M855.2,414.4L849.6,414.4M1054.4,414.4L930.4,414.4M1054.4,201.6L1054.4,414.4M1014.4,201.6L1054.4,201.6M721.6,506.4L880.1,506.4M733.6,517.6L862.4,517.6M733.6,626.4L733.6,517.6M862.4,626.4L733.6,626.4M862.4,620.8L862.4,626.4M862.4,517.6L862.4,549.6M880.1,517.6L873.6,517.6M873.6,517.6L873.6,550.4M1124.0,332.0L1124.0,334.4M1076.0,334.4L1076.0,332.0M1124.0,334.4L1076.0,334.4M1136.0,334.4L1149.6,334.4M1074.4,450.4L1074.4,334.4M978.4,450.4L1074.4,450.4M978.4,637.6L978.4,592.4M1149.6,637.6L1078.0,637.6M1077.2,637.6L978.4,637.6M1149.6,334.4L1149.6,637.6M978.4,450.4L978.4,522.8M976.0,592.4L978.4,592.4M976.0,522.8L978.4,522.8M953.7,506.4L966.5,506.4M966.4,522.8L966.4,517.6M966.4,517.6L953.7,517.6M1150.4,958.4L1096.0,958.4M1096.0,958.4L1096.0,960.0M1150.4,649.6L1150.4,894.4M966.4,649.6L1150.4,649.6M966.4,593.2L966.4,649.6M880.0,958.4L873.6,958.4M873.6,958.4L873.6,620.8M880.0,958.4L880.0,960.0M1076.0,334.4L1074.4,334.4M216.0,385.6L189.6,385.6M189.6,385.6L189.6,506.4M216.0,385.6L216.0,384.0M641.6,517.6L648.0,517.6M318.4,517.6L189.6,517.6M189.6,517.6L189.6,662.4M1014.4,201.6L1014.4,182.4M1014.4,182.4L1054.4,182.4M1054.4,182.4L1054.4,137.6M1054.4,137.6L1000.0,137.6M329.6,804.0L329.6,506.4M112.0,894.4L112.0,896.0M280.0,894.4L280.0,896.0M1150.4,958.4L1150.4,894.4"/>
+        </g>
 
-          <!-- West wall: White bookcase + Mobile TV stand (VERIFIED RIGHT side when facing South!) -->
-          <rect x="598" y="534" width="42" height="118" rx="5" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.8"/>
-          <text x="619" y="597" text-anchor="middle" font-size="11" fill="#4a5560" transform="rotate(-90 619 597)">白色书柜</text>
+        <!-- ================= ACTUAL FURNITURE & OPTIMIZATION OVERLAYS ================= -->
 
-          <rect x="602" y="668" width="54" height="82" rx="6" fill="#42505e" stroke="#24303c" stroke-width="1.8"/>
-          <text x="629" y="706" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">移动</text>
-          <text x="629" y="722" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">电视架</text>
+        <!-- 1. Living Room (X=7.0..10.8m, Y=1.6..5.0m) -->
+        <g pointer-events="none">
+          <!-- West wall: White bookcase + Mobile TV stand -->
+          <rect x="328.0" y="672.0" width="36.0" height="108.0" rx="4" fill="#ffffff" stroke="#7f8c8d" stroke-width="1.6"/>
+          <text x="346.0" y="726.0" text-anchor="middle" font-size="10.5" fill="#4a5560" transform="rotate(-90 346.0 726.0)">白色书柜</text>
+          <rect x="329.6" y="800.0" width="46.4" height="84.0" rx="5" fill="#3c4a57" stroke="#1e2b37" stroke-width="1.6"/>
+          <text x="352.8" y="838.4" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff">移动</text>
+          <text x="352.8" y="854.4" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff">电视</text>
 
-          <!-- Swivel chair in center -->
-          <circle cx="718" cy="656" r="28" fill="#c7bfb6" stroke="#7d766e" stroke-width="1.8"/>
-          <text x="718" y="660" text-anchor="middle" font-size="11.5" fill="#4a4540">转椅</text>
+          <!-- Swivel chair -->
+          <circle cx="452.0" cy="804.0" r="24" fill="#c7bfb6" stroke="#7d766e" stroke-width="1.5"/>
+          <text x="452.0" y="808.0" text-anchor="middle" font-size="11" fill="#4a4540">转椅</text>
 
           <!-- East wall: Sofa backed against Rattan Sliding Door into SE Green Study! -->
-          <rect x="814" y="536" width="84" height="214" rx="12" fill="#e6dccb" stroke="#948064" stroke-width="2"/>
-          <text x="856" y="638" text-anchor="middle" font-size="14" font-weight="700" fill="#5c4c38">客厅沙发</text>
-          <text x="856" y="658" text-anchor="middle" font-size="11" fill="#7c6950">靠藤编推拉门</text>
+          <rect x="540.0" y="692.0" width="74.4" height="192.0" rx="10" fill="#e6dccb" stroke="#8c775b" stroke-width="1.8"/>
+          <text x="577.2" y="780.0" text-anchor="middle" font-size="13" font-weight="700" fill="#5c4c38">客厅沙发</text>
+          <text x="577.2" y="800.0" text-anchor="middle" font-size="10.5" fill="#7c6950">背靠藤编门</text>
 
-          <!-- Rattan Sliding Door connecting Living Room & SE Green Study (x=910) -->
-          <rect x="903" y="530" width="14" height="228" rx="3" fill="url(#rattan)" stroke="#9e5d1e" stroke-width="1.5"/>
+          <!-- Rattan Sliding Door on East wall of Living Room (X=10.8m) -->
+          <rect x="616.8" y="684.0" width="14.4" height="212.0" rx="2" fill="url(#rattan)" stroke="#9e5d1e" stroke-width="1.5"/>
 
-          <!-- Opt badge ④ -->
+          <text x="472.0" y="678.4" text-anchor="middle" font-size="15" font-weight="700" fill="#2c3e50">客厅 3.8×3.4m</text>
           <g class="opt-only">
-            <rect x="606" y="758" width="194" height="26" rx="8" fill="#2471a3"/>
-            <text x="703" y="775" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">④ 锁死电视轮 · 少坐滚轮转椅</text>
+            <rect x="340.0" y="892.0" width="176" height="24" rx="7" fill="#2471a3"/>
+            <text x="428.0" y="907.6" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">④ 锁死电视轮 · 少坐滚轮椅</text>
           </g>
         </g>
 
-        <!-- 8. Kitchen (NE, unseen) : x=910..1150 (3.0m), y=70..310 (3.0m) -->
-        <g class="room-hit" data-room="kitchen" onclick="selectRoom('kitchen')">
-          <rect class="room-bg" x="910" y="70" width="240" height="240" fill="#eceae4" />
-          <text x="1030" y="182" text-anchor="middle" font-size="17" font-weight="700" fill="#5b6670">厨房（东北）</text>
-          <text x="1030" y="206" text-anchor="middle" font-size="12" fill="#828d97">约 3.0m × 3.0m · 未实拍</text>
-        </g>
-
-        <!-- 9. Guest Bath (East-mid, unseen) : x=910..1150 (3.0m), y=310..486 (2.2m) -->
-        <g class="room-hit" data-room="guest_bath" onclick="selectRoom('guest_bath')">
-          <rect class="room-bg" x="910" y="310" width="240" height="176" fill="#e6eef3" />
-          <text x="1030" y="394" text-anchor="middle" font-size="16" font-weight="700" fill="#466075">客卫（干湿分离）</text>
-          <text x="1030" y="416" text-anchor="middle" font-size="12" fill="#6b8294">约 3.0m × 2.2m · 未实拍</text>
-        </g>
-
-        <!-- 10. SE Green Study (VERIFIED! East of Living Room, connected to South Balcony!) : x=910..1150 (3.0m), y=486..798 (3.9m) -->
-        <g class="room-hit" data-room="se_study" onclick="selectRoom('se_study')">
-          <rect class="room-bg" x="910" y="486" width="240" height="312" fill="#e2efe4" />
-          <text x="1030" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#276238">东南次卧（绿墙书房）</text>
-          <text x="1030" y="534" text-anchor="middle" font-size="12" fill="#4f7d5b">约 3.0m × 3.9m · 连着南阳台</text>
-
-          <!-- Guqin on North/East green wall -->
-          <rect x="944" y="556" width="28" height="84" rx="5" fill="#825230" stroke="#553219" stroke-width="1.5"/>
-          <text x="958" y="601" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" transform="rotate(-90 958 601)">古琴</text>
-
-          <!-- Dragon ornament (current only -> removed in optimized!) -->
+        <!-- 2. SE Green Study (X=10.8..13.8m, Y=1.6..5.0m) -->
+        <g pointer-events="none">
+          <text x="744.0" y="678.4" text-anchor="middle" font-size="14.5" font-weight="700" fill="#215e34">东南次卧（绿墙书房）</text>
+          <text x="744.0" y="698.4" text-anchor="middle" font-size="11.5" fill="#467554">3.0×3.4m · 连南阳台</text>
+          <!-- Guqin -->
+          <rect x="652.0" y="724.0" width="26.4" height="76.0" rx="4" fill="#825230" stroke="#553219" stroke-width="1.4"/>
+          <text x="665.2" y="762.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff" transform="rotate(-90 665.2 762.0)">古琴</text>
+          <!-- Dragon ornament (current only) -->
           <g class="curr-only">
-            <rect x="992" y="556" width="54" height="54" rx="8" fill="#e67e22" opacity="0.28" stroke="#c96a16" stroke-width="1.8"/>
-            <text x="1019" y="587" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9c4d08">龙挂件</text>
+            <rect x="694.4" y="728.0" width="53.6" height="52.0" rx="7" fill="#e67e22" fill-opacity="0.3" stroke="#c96a16" stroke-width="1.6"/>
+            <text x="721.2" y="757.6" text-anchor="middle" font-size="11" font-weight="700" fill="#9c4d08">龙挂件</text>
           </g>
-
-          <!-- Study Desk on East wall -->
-          <rect x="1068" y="574" width="66" height="144" rx="6" fill="#d6b28a" stroke="#87623c" stroke-width="2"/>
-          <text x="1101" y="650" text-anchor="middle" font-size="13" font-weight="700" fill="#553719">书桌</text>
-
-          <!-- Opt badge ② -->
+          <!-- Desk -->
+          <rect x="792.0" y="732.0" width="60.0" height="136.0" rx="5" fill="#d6b28a" stroke="#87623c" stroke-width="1.8"/>
+          <text x="822.0" y="800.0" text-anchor="middle" font-size="12" font-weight="700" fill="#553719">书桌</text>
           <g class="opt-only">
-            <rect x="926" y="732" width="208" height="46" rx="8" fill="#c96a16"/>
-            <text x="1030" y="751" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">② 先收起龙形挂件</text>
-            <text x="1030" y="769" text-anchor="middle" font-size="11" fill="#fff5eb">藤编门常闭合/内侧加素色布帘</text>
+            <rect x="640.0" y="876.0" width="208" height="40" rx="8" fill="#c96a16"/>
+            <text x="744.0" y="892.8" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">② 收起龙形挂件</text>
+            <text x="744.0" y="908.8" text-anchor="middle" font-size="10.5" fill="#fff4e8">藤编门常闭合/内侧加素色布帘</text>
           </g>
         </g>
 
-        <!-- 11. Double-Bay South Balcony (Spans Living Room + SE Green Study!! VERIFIED!) : x=590..1150 (7.0m), y=798..918 (1.5m) -->
-        <g class="room-hit" data-room="balcony" onclick="selectRoom('balcony')">
-          <rect class="room-bg" x="590" y="798" width="560" height="120" fill="#e7f3f7" />
-          <text x="870" y="848" text-anchor="middle" font-size="17" font-weight="700" fill="#21618c">双开间南阳台（连客厅 + 东南次卧 · 约 7.0m × 1.5m）</text>
-          <text x="870" y="874" text-anchor="middle" font-size="12.5" fill="#467c9e">客厅侧为拱形阳台门（柔化尖角） · 白天常拉白纱帘柔化南北穿堂风</text>
-          <!-- Arched balcony doorway indicator -->
-          <line x1="635" y1="798" x2="865" y2="798" stroke="#2471a3" stroke-width="8" stroke-dasharray="10 4"/>
-          <line x1="945" y1="798" x2="1115" y2="798" stroke="#2471a3" stroke-width="6" stroke-dasharray="8 4"/>
+        <!-- 3. Double-Bay South Balcony (X=7.0..13.8m, Y=0..1.6m) -->
+        <g pointer-events="none">
+          <text x="592.0" y="982.4" text-anchor="middle" font-size="15" font-weight="700" fill="#1f5d85">双开间南阳台（连客厅 + 东南绿墙书房 · 6.8m × 1.6m）</text>
+          <text x="592.0" y="1011.2" text-anchor="middle" font-size="12" fill="#3f7699">客厅拱形门柔化尖角 · 白天常拉白纱帘缓冲南北穿堂风</text>
         </g>
 
-        <!-- ================= WALLS & WINDOWS ================= -->
-        <g fill="none" stroke="#2c3e50" stroke-width="6" stroke-linejoin="round">
-          <!-- Outer walls -->
-          <path d="M 70 70 L 350 70 L 350 310 L 590 310 L 590 70 L 1150 70 L 1150 798 L 590 798 L 590 830 L 70 830 Z" />
-          <!-- Inner dividers -->
-          <line x1="70" y1="310" x2="350" y2="310"/>
-          <line x1="70" y1="486" x2="590" y2="486"/>
-          <line x1="350" y1="310" x2="350" y2="830"/>
-          <line x1="590" y1="486" x2="590" y2="830"/>
-          <line x1="910" y1="70" x2="910" y2="530"/>
-          <line x1="910" y1="758" x2="910" y2="798"/>
-          <line x1="910" y1="310" x2="1150" y2="310"/>
-          <line x1="910" y1="486" x2="1150" y2="486"/>
-        </g>
-        <!-- Balcony glass railing -->
-        <rect x="590" y="798" width="560" height="120" fill="none" stroke="#3b7a9e" stroke-width="4"/>
-
-        <!-- Windows (bright blue segments) -->
-        <g stroke="#3498db" stroke-width="7">
-          <line x1="130" y1="70" x2="290" y2="70"/>     <!-- NW Bed N -->
-          <line x1="965" y1="70" x2="1095" y2="70"/>   <!-- Kitchen N -->
-          <line x1="1150" y1="355" x2="1150" y2="440"/><!-- Guest Bath E -->
-          <line x1="110" y1="830" x2="310" y2="830"/>  <!-- Master Bed S -->
-          <line x1="395" y1="830" x2="545" y2="830"/>  <!-- South Bed S -->
-          <line x1="620" y1="918" x2="1120" y2="918"/> <!-- Balcony S -->
+        <!-- 4. Foyer & Dining (X=5.4..10.8m, Y=5.0..10.2m) -->
+        <g pointer-events="none">
+          <text x="256.0" y="300.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#6b4423">入户玄关</text>
+          <text x="472.0" y="444.0" text-anchor="middle" font-size="15" font-weight="700" fill="#4e473c">餐厅 3.8×3.0m</text>
+          <!-- Mint sideboard on West side of dining -->
+          <rect x="328.0" y="476.0" width="48.0" height="152.0" rx="5" fill="#a8ceb9" stroke="#5a876e" stroke-width="1.8"/>
+          <text x="352.0" y="532.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1f422e">薄荷绿</text>
+          <text x="352.0" y="552.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1f422e">餐边柜</text>
+          <text x="352.0" y="580.0" text-anchor="middle" font-size="10" fill="#1f422e">蝴蝶兰/</text>
+          <text x="352.0" y="600.0" text-anchor="middle" font-size="10" fill="#1f422e">富贵竹</text>
+          <!-- Round dining table on East side -->
+          <circle cx="508.0" cy="556.0" r="46" fill="#dab48a" stroke="#8c6239" stroke-width="1.8"/>
+          <text x="508.0" y="558.4" text-anchor="middle" font-size="13" font-weight="700" fill="#55371c">圆餐桌</text>
+          <!-- Coat rack & Plant spot ① near Foyer/Dining transition -->
+          <g class="opt-only">
+            <circle cx="296.0" cy="392.0" r="18" fill="#218c54" fill-opacity="0.22" stroke="#218c54" stroke-width="2.2"/>
+            <circle cx="296.0" cy="392.0" r="10" fill="#218c54"/>
+            <text x="296.0" y="396.4" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">①</text>
+            <rect x="198.4" y="340.0" width="175" height="24" rx="7" fill="#218c54"/>
+            <text x="286.0" y="355.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff">① 玄关耐阴无毒绿植/高处富贵竹</text>
+          </g>
         </g>
 
-        <!-- Scale bar bottom-left -->
-        <g transform="translate(80, 938)">
+        <!-- 5. Master Bedroom (X=13.8..17.5m, Y=0..5.0m) -->
+        <g pointer-events="none">
+          <text x="1012.0" y="680.0" text-anchor="middle" font-size="15.5" font-weight="700" fill="#243b53">主卧（保胎核心）</text>
+          <text x="1012.0" y="700.8" text-anchor="middle" font-size="11.5" fill="#526b82">3.7×5.0m（含飘窗）</text>
+          <!-- Double bed 1.8m x 2.0m, headboard against West wall X=13.9m -->
+          <rect x="876.0" y="756.0" width="160.0" height="144.0" rx="8" fill="#9fbfe0" stroke="#5b82ab" stroke-width="1.8" class="curr-only"/>
+          <rect x="876.0" y="756.0" width="160.0" height="144.0" rx="8" fill="#f5e3cc" stroke="#c89b6e" stroke-width="2" class="opt-only"/>
+          <rect x="876.0" y="756.0" width="16.0" height="144.0" rx="3" fill="#b8733a" stroke="#7d491f" stroke-width="1.4"/>
+          <text x="964.0" y="820.0" text-anchor="middle" font-size="13" font-weight="700" fill="#2c3e50">双人床 1.8×2.0m</text>
+          <text x="964.0" y="844.0" text-anchor="middle" font-size="11" fill="#7d3c98" class="opt-only">换米白/浅杏暖色床品</text>
+          <text x="964.0" y="844.0" text-anchor="middle" font-size="11" fill="#3a5c7d" class="curr-only">现状：雾霾蓝床品</text>
+          <!-- Vanity + round mirror near South window -->
+          <rect x="876.0" y="912.0" width="64.0" height="78.4" rx="5" fill="#b8733a" stroke="#7d491f" stroke-width="1.6"/>
+          <circle cx="908.0" cy="942.4" r="13" fill="#eef6fc" stroke="#c0392b" stroke-width="2" class="curr-only"/>
+          <circle cx="908.0" cy="942.4" r="13" fill="#f4ecf7" stroke="#7d3c98" stroke-width="2" stroke-dasharray="3 2" class="opt-only"/>
+          <text x="908.0" y="977.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fff">梳妆台</text>
+          <!-- Dog bed under South window -->
+          <rect x="964.0" y="961.6" width="96.0" height="44.8" rx="12" fill="#2d8659" stroke="#1d5c3b" stroke-width="1.6"/>
+          <text x="1012.0" y="988.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">小柴犬窝</text>
+          <!-- Bed-end rattan bench -->
+          <rect x="1052.0" y="772.0" width="32.0" height="112.0" rx="5" fill="#d4a05e" stroke="#8c5f28" stroke-width="1.5"/>
+          <text x="1068.0" y="828.0" text-anchor="middle" font-size="10.5" fill="#5c3d15" transform="rotate(90 1068.0 828.0)">床尾凳</text>
+          <!-- Clothes rack on East wall -->
+          <rect x="1128.0" y="776.0" width="25.6" height="104.0" rx="4" fill="#d5dae0" stroke="#7f8c8d" stroke-width="1.4"/>
+          <text x="1140.8" y="828.0" text-anchor="middle" font-size="10" fill="#4a5560" transform="rotate(90 1140.8 828.0)">衣架</text>
+          <g class="opt-only">
+            <rect x="876.0" y="1022.4" width="272" height="26" rx="8" fill="#7d3c98"/>
+            <text x="1012.0" y="1039.2" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">③ 睡前盖圆镜 · 夜拉窗帘 · 留宽过道</text>
+          </g>
+        </g>
+
+        <!-- 6. Unseen Rooms Labels (exact CAD positions!) -->
+        <g pointer-events="none">
+          <text x="196.0" y="844.0" text-anchor="middle" font-size="15.5" font-weight="700" fill="#52606d">南次卧（未实拍）</text>
+          <text x="196.0" y="868.0" text-anchor="middle" font-size="12" fill="#7b8794">3.1m × 4.9m（客厅西侧）</text>
+
+          <text x="256.0" y="524.0" text-anchor="middle" font-size="14" font-weight="700" fill="#3d5a73">客卫</text>
+          <text x="256.0" y="548.0" text-anchor="middle" font-size="11" fill="#627d98">1.6×3.0m</text>
+          <text x="256.0" y="568.0" text-anchor="middle" font-size="10.5" fill="#627d98">（餐厅西侧）</text>
+
+          <text x="472.0" y="228.0" text-anchor="middle" font-size="15.5" font-weight="700" fill="#52606d">厨房（正北 · 未实拍）</text>
+          <text x="472.0" y="254.4" text-anchor="middle" font-size="12" fill="#7b8794">3.8m × 4.2m · 含燃气壁挂炉</text>
+
+          <text x="744.0" y="228.0" text-anchor="middle" font-size="15.5" font-weight="700" fill="#52606d">北次卧（未实拍）</text>
+          <text x="744.0" y="254.4" text-anchor="middle" font-size="12" fill="#7b8794">3.0m × 4.2m</text>
+
+          <text x="1012.0" y="444.0" text-anchor="middle" font-size="15" font-weight="700" fill="#3d5a73">主卫 + 衣帽间</text>
+          <text x="1012.0" y="468.0" text-anchor="middle" font-size="11.5" fill="#627d98">3.7m × 5.1m（未实拍）</text>
+          <g class="opt-only">
+            <rect x="916.0" y="500.0" width="192" height="24" rx="7" fill="#7d3c98"/>
+            <text x="1012.0" y="515.6" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">随手关紧主卫门 · 盖马桶盖</text>
+          </g>
+        </g>
+
+        <!-- Scale bar -->
+        <g transform="translate(65, 1104)">
           <line x1="0" y1="10" x2="160" y2="10" stroke="#2c3e50" stroke-width="2.5"/>
           <line x1="0" y1="4" x2="0" y2="16" stroke="#2c3e50" stroke-width="2.5"/>
           <line x1="80" y1="6" x2="80" y2="14" stroke="#2c3e50" stroke-width="2"/>
           <line x1="160" y1="4" x2="160" y2="16" stroke="#2c3e50" stroke-width="2.5"/>
-          <text x="0" y="30" font-size="11.5" fill="#55606c">0m</text>
-          <text x="72" y="30" font-size="11.5" fill="#55606c">1m</text>
-          <text x="150" y="30" font-size="11.5" fill="#55606c">2m（1格=1m×1m）</text>
+          <text x="0" y="29" font-size="11.5" fill="#52606d">0m</text>
+          <text x="72" y="29" font-size="11.5" fill="#52606d">1m</text>
+          <text x="150" y="29" font-size="11.5" fill="#52606d">2m（直接解析自《苏州尹山湖.dwg》1:1 比例）</text>
         </g>
       </svg>
     </div>
 
-    <div class="pill-list" id="room-pills">
+    <div class="pill-list">
       <button class="pill active" onclick="selectRoom('master_bed')">主卧（核心）</button>
       <button class="pill" onclick="selectRoom('foyer_dining')">玄关与餐厅</button>
       <button class="pill" onclick="selectRoom('living')">客厅</button>
-      <button class="pill" onclick="selectRoom('se_study')">东南书房（绿墙）</button>
+      <button class="pill" onclick="selectRoom('se_study')">东南绿墙书房</button>
       <button class="pill" onclick="selectRoom('balcony')">双开间南阳台</button>
+      <button class="pill" onclick="selectRoom('kitchen')">厨房（正北）</button>
+      <button class="pill" onclick="selectRoom('guest_bath')">客卫（餐厅西）</button>
       <button class="pill" onclick="selectRoom('master_bath')">主卫</button>
       <button class="pill" onclick="selectRoom('south_bed')">南次卧（未实拍）</button>
     </div>
   </div>
 
-  <!-- Dynamic Detail Panel -->
   <div class="detail-panel" id="detail-panel"></div>
 
-  <!-- Practical Guides Grid -->
   <div class="grid-2">
     <div class="info-card">
-      <h2>🎋 富贵竹能放玄关吗？（+ 绿植宠物安全）</h2>
+      <h2>🎋 富贵竹能放玄关吗？（+ 小柴犬安全提醒）</h2>
       <ul>
-        <li><strong>可以放，而且很耐阴</strong>：富贵竹非常适合背光玄关，寓意也温润吉利（步步高升）。</li>
-        <li><strong>唯一要注意：放高处防小柴犬啃咬</strong>：富贵竹对狗狗有<strong>轻度毒性</strong>（误嚼可能引起呕吐/流口水）。所以<strong>不要放在地上小推车的位置</strong>，建议放在<strong>白色玄关柜中间台面</strong>或<strong>薄荷绿餐边柜靠右端（现有蝴蝶兰旁）</strong>，水培每周换一次清水，保持枝叶鲜绿即可。</li>
-        <li><strong>如果玄关小推车位要放落地盆栽</strong>：优先选耐阴且<strong>对狗狗完全无毒</strong>的<strong>一叶兰（蜘蛛抱蛋）、袖珍椰子、夏威夷竹、圆叶竹芋</strong>；避开绿萝、橡皮树、龟背竹、虎皮兰、金钱树。</li>
+        <li><strong>非常耐阴、寓意好</strong>：富贵竹很适合背光玄关，步步高升、温润生发。</li>
+        <li><strong>放高处避开狗狗</strong>：富贵竹对狗狗有<strong>轻度毒性</strong>（误啃可能呕吐/流口水），不要放地上小推车的位置，建议放在<strong>白色玄关柜中台</strong>或<strong>薄荷绿餐边柜靠右端（蝴蝶兰旁）</strong>，水培每周换一次清水即可。</li>
+        <li><strong>地上落地盆栽首选（背光 + 对狗完全无毒）</strong>：<strong>一叶兰（蜘蛛抱蛋）、袖珍椰子、夏威夷竹、圆叶竹芋</strong>；避开绿萝、橡皮树、龟背竹、虎皮兰、金钱树。</li>
       </ul>
     </div>
-
     <div class="info-card">
-      <h2>📐 目前待确认 / 未实拍区域（随时可补全）</h2>
+      <h2>📐 CAD 精确解析说明与未实拍区域</h2>
       <ul>
-        <li><strong>精确墙体尺寸</strong>：目前按绿城观澜逸品 134.86㎡ 四开间朝南标准开间/进深（总宽约 13.5m × 深 10.6m，图中每格 = 1m×1m）等比绘制；如果你手头有量房尺寸，发给我即可直接更新成毫米级。</li>
-        <li><strong>未实拍的 4 个区域</strong>（图中浅灰底）：<strong>南次卧</strong>（客厅西侧）、<strong>北次卧</strong>（西北）、<strong>主卫/客卫内部</strong>、<strong>厨房内部</strong>，仅作标准格局示意，未臆测家具。</li>
-        <li><strong>已 100% 对齐的实拍区</strong>：西南主卧、客厅（东墙沙发+藤编门、西墙电视+书柜）、东南绿墙书房、双开间南阳台（连客厅+东南次卧）、北玄关与餐厅。</li>
+        <li><strong>100% 源自你上传的《苏州尹山湖.dwg》</strong>：已精确校正<strong>厨房（餐厅正北）</strong>、<strong>客卫（餐厅西侧）</strong>、<strong>双开间南阳台（连客厅 + 东南绿墙书房）</strong>及全部墙体门窗的毫米级尺寸。</li>
+        <li><strong>未实拍区域（图中浅灰底）</strong>：<strong>南次卧</strong>（客厅西侧）、<strong>北次卧</strong>、<strong>厨房内部</strong>、<strong>客卫/主卫内部</strong>，仅保留原版 CAD 墙体与卫浴轮廓，未臆测家具；后续拍了随时可补全。</li>
       </ul>
     </div>
   </div>
-
-  <p class="foot-note">备孕期温馨提示：居家调整重在安心、舒适、安全与好睡眠，配合规律作息与科学产检，祝早日接好孕 🌿</p>
+  <p class="foot-note">备孕期温馨提示：居家微调重在安心、舒适、安全与好睡眠，配合规律作息与科学产检，祝早日接好孕 🌿</p>
 </div>
 
 <script>
 const ROOMS = {
   master_bed: {
-    title: "主卧（西南 · 保胎安神核心）",
+    title: "主卧（东跨南向 · 3.7m × 5.0m 含飘窗 · 保胎核心）",
     verified: true,
     items: [
-      "<strong>底子很好</strong>：床头靠西侧实墙（有靠山）、波浪木床头圆润无尖角、无横梁压床、南向大窗采光充足。",
-      "<strong>梳妆台圆镜（最优先）</strong>：西墙靠窗梳妆台的圆镜斜对着床面，睡前盖一块素色软布或转朝墙面，避免起夜受惊。",
-      "<strong>夜拉窗帘 + 增暖色</strong>：天黑后拉好窗帘避开黑玻璃倒影；目前蓝墙+蓝帘+蓝床品偏冷，换一套<strong>米白/浅杏/淡暖黄纯棉床品</strong>再加盏暖黄光小夜灯，卧室气场会温润很多。",
-      "<strong>理顺起夜动线</strong>：床尾藤编长凳往东微挪留宽过道，地面体重秤收齐，门口衣架定期精简；小柴犬按时驱虫安心陪伴即可。"
+      "<strong>底子很好</strong>：床头靠西侧实墙（有靠山）、波浪木床头圆润无尖角、无横梁压床、南向大窗采光极佳。",
+      "<strong>梳妆台圆镜（最优先）</strong>：床头靠窗侧梳妆台圆镜斜对床面，睡前盖素色软布或转朝墙面，防起夜受惊。",
+      "<strong>夜拉窗帘 + 增暖色</strong>：天黑拉好窗帘避开黑玻璃倒影；换一套<strong>米白/浅杏/淡暖黄纯棉床品</strong>中和满屋雾霾蓝，加盏暖黄光小夜灯更温润。",
+      "<strong>理顺起夜动线</strong>：床尾藤编长凳微挪留宽过道，收齐体重秤，精简门口衣架；小柴犬按时驱虫安心陪伴即可。"
     ]
   },
   foyer_dining: {
-    title: "玄关 & 餐厅（北侧入户区）",
+    title: "入户玄关 & 餐厅（3.8m × 3.0m）",
     verified: true,
     items: [
-      "<strong>拐角玄关很加分</strong>：入户门在西侧、正对白色玄关柜，侧墙竖镜不冲大门，不算严重的直冲穿堂煞。",
-      "<strong>富贵竹放哪最合适</strong>：富贵竹非常耐阴，但对狗狗有轻度毒性，建议放在<strong>玄关柜中台</strong>或<strong>薄荷绿餐边柜靠右端（蝴蝶兰旁）</strong>，避开小柴犬啃咬。",
-      "<strong>东侧小推车位（背光）</strong>：如果要放落地盆栽，移开小推车放耐阴且对狗无毒的<strong>一叶兰 / 袖珍椰子 / 圆叶竹芋</strong>；若光线太弱，直接保持干净通畅、用餐边柜上的蝴蝶兰/富贵竹提生机就够了。",
-      "<strong>安全小提醒</strong>：木衣架最顶部那盆文竹放得偏高且无挡边，建议移到台面低处防拿外套时碰落。"
+      "<strong>拐角玄关缓冲好</strong>：入户门在西侧、正对白色玄关柜，侧墙竖镜不冲大门，不算严重穿堂煞。",
+      "<strong>富贵竹放高处</strong>：富贵竹很耐阴，但对狗狗有轻度毒性，建议放在<strong>玄关柜中台</strong>或<strong>薄荷绿餐边柜靠右端（蝴蝶兰旁）</strong>。",
+      "<strong>小推车背光位</strong>：若放落地盆栽，选耐阴且对狗无毒的<strong>一叶兰 / 袖珍椰子 / 圆叶竹芋</strong>；若光线偏弱，保持干净通畅、靠餐边柜鲜花/富贵竹提生机就够了。",
+      "<strong>安全小提醒</strong>：木衣架顶部高处的文竹盆栽建议挪到低处台面，防拿外套/头盔时碰落。"
     ]
   },
   living: {
-    title: "客厅（中偏东 · 约 4.0m × 3.9m）",
+    title: "客厅（中偏西 · 3.8m × 3.4m）",
     verified: true,
     items: [
-      "<strong>已按实际方向校正</strong>：东墙为客厅沙发（背靠藤编推拉门连着东南书房），西墙为移动电视架与白色书柜，南侧为拱形阳台门。",
-      "<strong>稳住沙发靠山</strong>：沙发背后的藤编推拉门日常保持闭合，条件允许可在书房一侧加一层素色亚麻帘，坐着会更踏实。",
-      "<strong>居家防滑防碰</strong>：把移动电视架底部的滑轮锁死；电视旁地上的玻璃水培瓶挪到不易碰到的地方；备孕及以后孕期尽量少坐客厅中间带滑轮的转椅。"
+      "<strong>CAD 与实拍 100% 对齐</strong>：东墙为客厅沙发 + 藤编推拉门（连通东南绿墙书房），西墙为移动电视架 + 白色书柜（背靠南次卧），南侧为拱形阳台门。",
+      "<strong>稳住沙发靠山</strong>：藤编推拉门日常保持闭合，条件允许可在书房侧加一层素色亚麻帘，坐着更踏实。",
+      "<strong>防滑防碰</strong>：锁死移动电视架底部滑轮，地上玻璃花瓶移到不易碰到的地方，备孕及孕期少坐中间带滑轮转椅。"
     ]
   },
   se_study: {
-    title: "东南次卧（绿墙书房 · 约 3.0m × 3.9m）",
+    title: "东南次卧 · 绿墙书房（中偏东 · 3.0m × 3.4m）",
     verified: true,
     items: [
-      "<strong>已按实际位置校正</strong>：位于客厅东侧，西边通过藤编推拉门与客厅沙发相连，南边连着双开间南阳台的东半段。",
-      "<strong>先收起立体龙形挂件</strong>：古琴很雅致可以保留，绿墙上的立体龙形挂件在传统安胎讲究里偏刚猛带锐气，建议备孕和孕期先收起来，留白或换柔和的植物画。",
-      "<strong>保持生机温润</strong>：东南方五行属木，配合你家这面柔和的鼠尾草绿墙本来就很有生发之气，收掉尖锐/刚猛摆件就很舒服。"
+      "<strong>连接关系已精确还原</strong>：西侧通过藤编推拉门与客厅沙发背相连，南侧直通双开间南阳台东半段。",
+      "<strong>先收起龙形挂件</strong>：古琴雅致可保留，绿墙上的立体龙形挂件气场偏刚猛，备孕和孕期建议先收起，留白或换柔和植物画。"
     ]
   },
   balcony: {
-    title: "双开间南阳台（连客厅 + 东南次卧 · 约 7.0m × 1.5m）",
+    title: "双开间南阳台（6.8m × 1.6m · 连客厅 + 东南绿墙书房）",
     verified: true,
     items: [
-      "<strong>已校正连接关系</strong>：双开间南阳台横跨客厅与东南次卧，采光面非常舒展。",
-      "<strong>拱形门很加分</strong>：客厅通往阳台的拱形门造型圆润柔和，天然化尖角。",
-      "<strong>白纱帘柔化气流</strong>：白天常拉上白纱帘，既保留充足阳光，又能把南北直通的急风柔化下来，春秋冬也不易着凉。"
+      "横跨客厅与东南次卧，面宽达 6.8 米，采光通风非常舒展。",
+      "客厅拱形门造型圆润柔和；白天常拉上白纱帘，既保采光又能柔化南北急风。"
+    ]
+  },
+  kitchen: {
+    title: "厨房（餐厅正北 · 3.8m × 4.2m · CAD 精确位置）",
+    verified: false,
+    items: [
+      "已按《苏州尹山湖.dwg》校正至<strong>餐厅正北侧</strong>（含燃气壁挂炉及北窗）。",
+      "备孕及孕期厨房重点是<strong>油烟排净、地面防滑、厨门随手关</strong>，避免油烟窜入客餐厅和卧室。"
+    ]
+  },
+  guest_bath: {
+    title: "客卫（餐厅西侧 · 1.6m × 3.0m · 干湿分离）",
+    verified: false,
+    items: [
+      "已按《苏州尹山湖.dwg》校正至<strong>餐厅与玄关西侧</strong>（紧邻南次卧北侧）。",
+      "日常保持干燥通风、随手关门、马桶盖不用时盖上即可。"
     ]
   },
   master_bath: {
-    title: "主卫 + 衣帽间（西南主卧北侧）",
+    title: "主卫 + 衣帽间（主卧北侧 · 3.7m × 5.1m）",
     verified: false,
     items: [
-      "主卧套房带独立卫生间，最容易忽略的是潮气和异味往床铺方向渗透。",
-      "养成<strong>主卫门随手关紧、马桶不用时盖上盖子、洗完澡多开会儿换气扇</strong>的习惯即可（传统叫锁秽气，科学上也是防潮防菌）。"
+      "套间卫生间最容易忽略潮气向床铺渗透，养成<strong>主卫门随手关紧、盖马桶盖、浴后多开换气扇</strong>的习惯。"
     ]
   },
   south_bed: {
-    title: "南次卧（客厅西侧 · 未实拍）",
+    title: "南次卧（客厅西侧 · 3.1m × 4.9m · 未实拍）",
     verified: false,
     items: [
-      "位于客厅西侧（移动电视架与白色书柜背后），面积约 3.0m × 4.3m，带独立南窗。",
-      "因为暂未拍照片，目前按标准格局留白示意；未来如果打算布置成<strong>儿童房/婴儿房</strong>，备孕期保持干净通风、少堆杂物就很好，之后拍给我可以再细看。"
+      "位于客厅西侧（移动电视架与白色书柜背后），带独立南向飘窗，不连阳台。",
+      "未来若规划为婴儿房/儿童房，备孕期保持干净通风、少堆杂物就很好。"
+    ]
+  },
+  north_bed: {
+    title: "北次卧（厨房东侧 · 3.0m × 4.2m · 未实拍）",
+    verified: false,
+    items: [
+      "位于厨房东侧、东南绿墙书房正北，带北窗；目前按 CAD 轮廓留白示意。"
     ]
   }
 };
@@ -677,15 +487,12 @@ function selectRoom(id) {
   document.querySelectorAll('.pill').forEach(el => {
     el.classList.toggle('active', el.getAttribute('onclick').includes("'" + id + "'"));
   });
-  const panel = document.getElementById('detail-panel');
-  panel.innerHTML = `
+  document.getElementById('detail-panel').innerHTML = `
     <div class="detail-head">
       <h3 class="detail-title">${data.title}</h3>
-      <span class="tag ${data.verified ? 'tag-verified' : 'tag-unseen'}">${data.verified ? '已按实拍校正' : '未实拍 · 标准示意'}</span>
+      <span class="tag ${data.verified ? 'tag-verified' : 'tag-unseen'}">${data.verified ? 'CAD + 实拍双确认' : 'CAD 精确轮廓 · 未实拍'}</span>
     </div>
-    <div class="detail-body">
-      <ul>${data.items.map(i => `<li>${i}</li>`).join('')}</ul>
-    </div>
+    <div class="detail-body"><ul>${data.items.map(i => `<li>${i}</li>`).join('')}</ul></div>
   `;
 }
 

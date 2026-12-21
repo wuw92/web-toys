@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+<title>观澜逸品北区 602 · 实景尺寸布局与备孕期优化图</title>
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --card: #ffffff;
+    --ink: #24303c;
+    --muted: #66727e;
+    --line: #e2dcd0;
+    --wall: #2c3e50;
+    --green: #218c54;
+    --green-soft: #e8f5ee;
+    --amber: #c96a16;
+    --amber-soft: #fdf2e6;
+    --purple: #7d3c98;
+    --purple-soft: #f4ecf7;
+    --blue: #2471a3;
+    --blue-soft: #ebf5fb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px 14px 44px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(19px, 4.2vw, 26px);
+    letter-spacing: 0.02em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .mode-switch {
+    display: inline-flex;
+    background: #eae4d8;
+    padding: 4px;
+    border-radius: 12px;
+    gap: 4px;
+  }
+  .mode-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mode-btn.active {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(36,48,60,0.1);
+  }
+  .plan-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 6px 24px rgba(36,48,60,0.05);
+  }
+  .plan-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .svg-stage {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    background: #fbf9f5;
+    border: 1px solid #eee8dc;
+  }
+  svg#floorplan {
+    display: block;
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+    user-select: none;
+  }
+  .room-hit {
+    cursor: pointer;
+    transition: opacity 0.18s ease, filter 0.18s ease;
+  }
+  .room-hit:hover {
+    filter: brightness(0.96);
+  }
+  .room-hit.selected > rect.room-bg {
+    stroke: #c0392b;
+    stroke-width: 4;
+  }
+  .opt-only {
+    transition: opacity 0.25s ease;
+  }
+  body.mode-current .opt-only {
+    opacity: 0;
+    pointer-events: none;
+  }
+  body.mode-optimized .curr-only {
+    opacity: 0.22;
+  }
+  .curr-only {
+    transition: opacity 0.25s ease;
+  }
+  .detail-panel {
+    margin-top: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 4px 16px rgba(36,48,60,0.04);
+  }
+  .detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .detail-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .tag-verified { background: var(--green-soft); color: var(--green); }
+  .tag-unseen { background: #eef1f4; color: #5c6873; }
+  .detail-body {
+    font-size: 14px;
+    color: #3a4652;
+  }
+  .detail-body ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+  }
+  .detail-body li { margin-bottom: 5px; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .info-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .info-card h2 {
+    margin: 0 0 10px;
+    font-size: 15.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .info-card ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    color: #3d4852;
+  }
+  .info-card li { margin-bottom: 6px; }
+  .pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #f3efe7;
+    color: #4a5560;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .pill.active {
+    background: #24303c;
+    color: #fff;
+  }
+  .foot-note {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body class="mode-optimized">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>观澜逸品北区 602 · 实景比例布局与备孕期优化图</h1>
+      <p class="subtitle">134.86㎡ 四开间朝南（602 镜像实际朝向 · 上北下南，左西右东 · 比例尺 1m = 80px · 点击任意房间查看详情）</p>
+    </div>
+    <div class="mode-switch" role="tablist" aria-label="视图切换">
+      <button class="mode-btn active" id="btn-opt" onclick="setMode('optimized')">备孕优化版</button>
+      <button class="mode-btn" id="btn-curr" onclick="setMode('current')">现状实景</button>
+    </div>
+  </header>
+
+  <div class="plan-card">
+    <div class="plan-toolbar">
+      <div class="legend">
+        <span><i class="dot" style="background:#218c54"></i>① 玄关绿植位</span>
+        <span><i class="dot" style="background:#c96a16"></i>② 书房与藤编门</span>
+        <span><i class="dot" style="background:#7d3c98"></i>③ 主卧安神核心</span>
+        <span><i class="dot" style="background:#2471a3"></i>④ 阳台与客厅安全</span>
+        <span><i class="dot" style="background:#9aa5b1"></i>灰底=未实拍示意</span>
+      </div>
+      <div>手机端可左右滑动或双指放大</div>
+    </div>
+
+    <div class="svg-stage">
+      <!-- Real-scale SVG: 1m = 80px. Total house width = 13.5m (1080px), depth = 10.6m (848px) -->
+      <!-- Margins: left=70, top=70 -> viewBox 0 0 1220 980 -->
+      <svg id="floorplan" viewBox="0 0 1220 980" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid1m" width="80" height="80" patternUnits="userSpaceOnUse" x="70" y="70">
+            <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#ece6da" stroke-width="1" />
+          </pattern>
+          <pattern id="rattan" width="10" height="10" patternUnits="userSpaceOnUse">
+            <rect width="10" height="10" fill="#d9934c" />
+            <path d="M0 0L10 10M10 0L0 10" stroke="#9e5d1e" stroke-width="1.2" opacity="0.55"/>
+          </pattern>
+        </defs>
+
+        <!-- Background 1m x 1m architectural grid -->
+        <rect x="70" y="70" width="1080" height="848" fill="url(#grid1m)" />
+
+        <!-- Compass -->
+        <g transform="translate(1165, 52)">
+          <circle r="24" fill="#fff" stroke="#4a5b6c" stroke-width="2"/>
+          <polygon points="0,-17 -6,3 0,-2 6,3" fill="#c0392b"/>
+          <text x="0" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#2c3e50">北 N</text>
+        </g>
+
+        <!-- Top total width dimension line (13.5m) -->
+        <g stroke="#7f8c8d" stroke-width="1.2" fill="#5c6b78" font-size="12">
+          <line x1="70" y1="42" x2="1150" y2="42"/>
+          <line x1="70" y1="35" x2="70" y2="50"/>
+          <line x1="350" y1="35" x2="350" y2="50"/>
+          <line x1="590" y1="35" x2="590" y2="50"/>
+          <line x1="910" y1="35" x2="910" y2="50"/>
+          <line x1="1150" y1="35" x2="1150" y2="50"/>
+          <text x="210" y="34" text-anchor="middle">西跨 ~3.5m</text>
+          <text x="470" y="34" text-anchor="middle">中偏西 ~3.0m</text>
+          <text x="750" y="34" text-anchor="middle">中偏东（客餐厅）~4.0m</text>
+          <text x="1030" y="34" text-anchor="middle">东跨 ~3.0m</text>
+        </g>
+
+        <!-- Left total depth dimension line (10.6m) -->
+        <g stroke="#7f8c8d" stroke-width="1.2" fill="#5c6b78" font-size="12">
+          <line x1="40" y1="70" x2="40" y2="918"/>
+          <line x1="33" y1="70" x2="48" y2="70"/>
+          <line x1="33" y1="310" x2="48" y2="310"/>
+          <line x1="33" y1="486" x2="48" y2="486"/>
+          <line x1="33" y1="798" x2="48" y2="798"/>
+          <line x1="33" y1="918" x2="48" y2="918"/>
+          <text x="30" y="190" text-anchor="middle" transform="rotate(-90 30 190)">北段 ~3.0m</text>
+          <text x="30" y="398" text-anchor="middle" transform="rotate(-90 30 398)">中段 ~2.2m</text>
+          <text x="30" y="642" text-anchor="middle" transform="rotate(-90 30 642)">南主段 ~3.9m</text>
+          <text x="30" y="858" text-anchor="middle" transform="rotate(-90 30 858)">阳台 ~1.5m</text>
+        </g>
+
+        <!-- ================= ROOMS ================= -->
+
+        <!-- 1. NW Bedroom (unseen) : x=70..350 (3.5m), y=70..310 (3.0m) -->
+        <g class="room-hit" data-room="nw_bed" onclick="selectRoom('nw_bed')">
+          <rect class="room-bg" x="70" y="70" width="280" height="240" fill="#eceae4" />
+          <text x="210" y="182" text-anchor="middle" font-size="17" font-weight="700" fill="#5b6670">北次卧（西北）</text>
+          <text x="210" y="206" text-anchor="middle" font-size="12" fill="#828d97">约 3.5m × 3.0m · 未实拍</text>
+        </g>
+
+        <!-- 2. Master Bath + Walk-in Closet (unseen) : x=70..350, y=310..486 (2.2m) -->
+        <g class="room-hit" data-room="master_bath" onclick="selectRoom('master_bath')">
+          <rect class="room-bg" x="70" y="310" width="280" height="176" fill="#e6eef3" />
+          <text x="210" y="388" text-anchor="middle" font-size="16" font-weight="700" fill="#466075">主卫 + 衣帽间</text>
+          <text x="210" y="410" text-anchor="middle" font-size="12" fill="#6b8294">约 3.5m × 2.2m · 未实拍</text>
+          <g class="opt-only">
+            <rect x="115" y="424" width="190" height="26" rx="8" fill="#7d3c98" opacity="0.9"/>
+            <text x="210" y="441" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">随手关紧主卫门 · 盖马桶盖</text>
+          </g>
+        </g>
+
+        <!-- 3. Master Bedroom (SW, VERIFIED) : x=70..350 (3.5m), y=486..830 (4.3m) -->
+        <g class="room-hit" data-room="master_bed" onclick="selectRoom('master_bed')">
+          <rect class="room-bg" x="70" y="486" width="280" height="344" fill="#dfeaf5" />
+          <text x="210" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#2c4359">主卧（西南 · 保胎核心）</text>
+          <text x="210" y="534" text-anchor="middle" font-size="12" fill="#5e768c">约 3.5m × 4.3m · 已按实拍还原</text>
+
+          <!-- Bed: 1.8m x 2.0m = 144px x 160px, headboard on WEST wall -->
+          <rect x="78" y="562" width="160" height="144" rx="8" fill="#9fbfe0" stroke="#5b82ab" stroke-width="2" class="curr-only"/>
+          <rect x="78" y="562" width="160" height="144" rx="8" fill="#f5e3cc" stroke="#c89b6e" stroke-width="2.2" class="opt-only"/>
+          <!-- Wave wooden headboard on West wall -->
+          <rect x="78" y="562" width="16" height="144" rx="3" fill="#b8733a" stroke="#7d491f" stroke-width="1.5"/>
+          <text x="164" y="630" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2c3e50">双人床 1.8×2.0m</text>
+          <text x="164" y="650" text-anchor="middle" font-size="11.5" fill="#7d3c98" class="opt-only">换米白/浅杏暖色床品</text>
+          <text x="164" y="650" text-anchor="middle" font-size="11.5" fill="#3a5c7d" class="curr-only">现状：雾霾蓝床品</text>
+
+          <!-- Vanity + round mirror (West wall near South window) -->
+          <rect x="78" y="724" width="68" height="82" rx="6" fill="#b8733a" stroke="#7d491f" stroke-width="1.8"/>
+          <circle cx="112" cy="755" r="14" fill="#eef6fc" stroke="#c0392b" stroke-width="2.2" class="curr-only"/>
+          <circle cx="112" cy="755" r="14" fill="#f4ecf7" stroke="#7d3c98" stroke-width="2.2" stroke-dasharray="3 2" class="opt-only"/>
+          <text x="112" y="789" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">梳妆台</text>
+
+          <!-- Dog bed (Shiba Inu!) under South window -->
+          <rect x="166" y="768" width="94" height="46" rx="14" fill="#2d8659" stroke="#1d5c3b" stroke-width="1.8"/>
+          <text x="213" y="796" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">小柴犬窝</text>
+
+          <!-- Bed-end rattan bench (East of bed) -->
+          <rect x="254" y="582" width="32" height="106" rx="6" fill="#d4a05e" stroke="#8c5f28" stroke-width="1.5" class="curr-only"/>
+          <rect x="272" y="582" width="30" height="96" rx="6" fill="#d4a05e" stroke="#7d3c98" stroke-width="1.8" stroke-dasharray="4 2" class="opt-only"/>
+          <text x="270" y="638" text-anchor="middle" font-size="10.5" fill="#5c3d15" transform="rotate(90 270 638)">床尾凳</text>
+
+          <!-- Clothes rack near bedroom door (East wall) -->
+          <rect x="320" y="548" width="24" height="96" rx="4" fill="#d5dae0" stroke="#7f8c8d" stroke-width="1.5"/>
+          <text x="332" y="598" text-anchor="middle" font-size="10.5" fill="#4a5560" transform="rotate(90 332 598)">衣架</text>
+
+          <!-- Opt badge ③ -->
+          <g class="opt-only">
+            <circle cx="112" cy="755" r="10" fill="#7d3c98"/>
+            <text x="112" y="759" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">③</text>
+            <rect x="82" y="838" width="256" height="28" rx="8" fill="#7d3c98"/>
+            <text x="210" y="857" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">③ 睡前盖圆镜 · 夜拉窗帘 · 留宽过道</text>
+          </g>
+        </g>
+
+        <!-- 4. Hallway (Center-West) : x=350..590, y=310..486 -->
+        <g class="room-hit" data-room="hallway" onclick="selectRoom('hallway')">
+          <rect class="room-bg" x="350" y="310" width="240" height="176" fill="#f7f4ec" />
+          <text x="470" y="402" text-anchor="middle" font-size="14" fill="#8b857a">过道动线区</text>
+        </g>
+
+        <!-- 5. South Secondary Bedroom (unseen, West of Living Room!) : x=350..590 (3.0m), y=486..830 (4.3m) -->
+        <g class="room-hit" data-room="south_bed" onclick="selectRoom('south_bed')">
+          <rect class="room-bg" x="350" y="486" width="240" height="344" fill="#eceae4" />
+          <text x="470" y="646" text-anchor="middle" font-size="17" font-weight="700" fill="#5b6670">南次卧</text>
+          <text x="470" y="670" text-anchor="middle" font-size="12" fill="#828d97">约 3.0m × 4.3m · 未实拍</text>
+          <text x="470" y="692" text-anchor="middle" font-size="11.5" fill="#828d97">（在客厅西侧电视墙背后）</text>
+        </g>
+
+        <!-- 6. Foyer + Dining (Center-East North) : x=590..910 (4.0m), y=70..486 (5.2m) -->
+        <g class="room-hit" data-room="foyer_dining" onclick="selectRoom('foyer_dining')">
+          <rect class="room-bg" x="590" y="70" width="320" height="416" fill="#faf6ee" />
+          <text x="750" y="100" text-anchor="middle" font-size="16" font-weight="700" fill="#4e473c">玄关 &amp; 餐厅</text>
+
+          <!-- Entry cabinet along North wall -->
+          <rect x="670" y="114" width="196" height="44" rx="5" fill="#ffffff" stroke="#a69e92" stroke-width="2"/>
+          <text x="768" y="141" text-anchor="middle" font-size="12" font-weight="600" fill="#5c554b">白色玄关柜（正对缓冲）</text>
+
+          <!-- Front door on West/left side of foyer -->
+          <rect x="590" y="130" width="14" height="78" fill="#7d4320"/>
+          <text x="610" y="174" font-size="12" font-weight="700" fill="#7d4320">入户门</text>
+
+          <!-- Side vertical mirror (West wall, does NOT face door) -->
+          <line x1="596" y1="220" x2="596" y2="266" stroke="#2980b9" stroke-width="5"/>
+          <text x="606" y="247" font-size="11" fill="#2471a3">侧墙竖镜(OK)</text>
+
+          <!-- Mint-green sideboard + fridge + orchid on West side -->
+          <rect x="596" y="286" width="54" height="168" rx="6" fill="#a8ceb9" stroke="#5a876e" stroke-width="2"/>
+          <text x="623" y="348" text-anchor="middle" font-size="11.5" font-weight="600" fill="#214631">薄荷绿</text>
+          <text x="623" y="366" text-anchor="middle" font-size="11.5" font-weight="600" fill="#214631">餐边柜</text>
+          <text x="623" y="392" text-anchor="middle" font-size="11" fill="#214631">蝴蝶兰</text>
+          <text x="623" y="410" text-anchor="middle" font-size="11" fill="#214631">可放富贵竹</text>
+
+          <!-- Wooden coat rack on East wall -->
+          <rect x="862" y="236" width="40" height="100" rx="5" fill="#d6ac7e" stroke="#8c6239" stroke-width="1.8"/>
+          <text x="882" y="290" text-anchor="middle" font-size="11" font-weight="600" fill="#5c3917">木衣架</text>
+
+          <!-- Rolling cart (current) -> Shade-tolerant plant (optimized) at East foyer corner -->
+          <rect x="816" y="200" width="42" height="46" rx="6" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1.5" class="curr-only"/>
+          <text x="837" y="227" text-anchor="middle" font-size="10.5" fill="#4b5563" class="curr-only">小推车</text>
+
+          <g class="opt-only">
+            <circle cx="836" cy="218" r="22" fill="#218c54" opacity="0.22" stroke="#218c54" stroke-width="2.5"/>
+            <circle cx="836" cy="218" r="11" fill="#218c54"/>
+            <text x="836" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">①</text>
+            <rect x="688" y="168" width="186" height="24" rx="7" fill="#218c54"/>
+            <text x="781" y="184" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">① 耐阴无毒绿植（一叶兰等）</text>
+          </g>
+
+          <!-- Round wooden dining table (East side) -->
+          <circle cx="806" cy="406" r="56" fill="#dab48a" stroke="#8c6239" stroke-width="2"/>
+          <text x="806" y="402" text-anchor="middle" font-size="13.5" font-weight="700" fill="#55371c">圆餐桌</text>
+          <text x="806" y="422" text-anchor="middle" font-size="11" fill="#6e4b2a">鲜花区</text>
+        </g>
+
+        <!-- 7. Living Room (Center-East South, VERIFIED) : x=590..910 (4.0m), y=486..798 (3.9m) -->
+        <g class="room-hit" data-room="living" onclick="selectRoom('living')">
+          <rect class="room-bg" x="590" y="486" width="320" height="312" fill="#fcf8f0" />
+          <text x="750" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#3a4552">客厅（约 4.0m × 3.9m）</text>
+
+          <!-- West wall: White bookcase + Mobile TV stand (VERIFIED RIGHT side when facing South!) -->
+          <rect x="598" y="534" width="42" height="118" rx="5" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.8"/>
+          <text x="619" y="597" text-anchor="middle" font-size="11" fill="#4a5560" transform="rotate(-90 619 597)">白色书柜</text>
+
+          <rect x="602" y="668" width="54" height="82" rx="6" fill="#42505e" stroke="#24303c" stroke-width="1.8"/>
+          <text x="629" y="706" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">移动</text>
+          <text x="629" y="722" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">电视架</text>
+
+          <!-- Swivel chair in center -->
+          <circle cx="718" cy="656" r="28" fill="#c7bfb6" stroke="#7d766e" stroke-width="1.8"/>
+          <text x="718" y="660" text-anchor="middle" font-size="11.5" fill="#4a4540">转椅</text>
+
+          <!-- East wall: Sofa backed against Rattan Sliding Door into SE Green Study! -->
+          <rect x="814" y="536" width="84" height="214" rx="12" fill="#e6dccb" stroke="#948064" stroke-width="2"/>
+          <text x="856" y="638" text-anchor="middle" font-size="14" font-weight="700" fill="#5c4c38">客厅沙发</text>
+          <text x="856" y="658" text-anchor="middle" font-size="11" fill="#7c6950">靠藤编推拉门</text>
+
+          <!-- Rattan Sliding Door connecting Living Room & SE Green Study (x=910) -->
+          <rect x="903" y="530" width="14" height="228" rx="3" fill="url(#rattan)" stroke="#9e5d1e" stroke-width="1.5"/>
+
+          <!-- Opt badge ④ -->
+          <g class="opt-only">
+            <rect x="606" y="758" width="194" height="26" rx="8" fill="#2471a3"/>
+            <text x="703" y="775" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">④ 锁死电视轮 · 少坐滚轮转椅</text>
+          </g>
+        </g>
+
+        <!-- 8. Kitchen (NE, unseen) : x=910..1150 (3.0m), y=70..310 (3.0m) -->
+        <g class="room-hit" data-room="kitchen" onclick="selectRoom('kitchen')">
+          <rect class="room-bg" x="910" y="70" width="240" height="240" fill="#eceae4" />
+          <text x="1030" y="182" text-anchor="middle" font-size="17" font-weight="700" fill="#5b6670">厨房（东北）</text>
+          <text x="1030" y="206" text-anchor="middle" font-size="12" fill="#828d97">约 3.0m × 3.0m · 未实拍</text>
+        </g>
+
+        <!-- 9. Guest Bath (East-mid, unseen) : x=910..1150 (3.0m), y=310..486 (2.2m) -->
+        <g class="room-hit" data-room="guest_bath" onclick="selectRoom('guest_bath')">
+          <rect class="room-bg" x="910" y="310" width="240" height="176" fill="#e6eef3" />
+          <text x="1030" y="394" text-anchor="middle" font-size="16" font-weight="700" fill="#466075">客卫（干湿分离）</text>
+          <text x="1030" y="416" text-anchor="middle" font-size="12" fill="#6b8294">约 3.0m × 2.2m · 未实拍</text>
+        </g>
+
+        <!-- 10. SE Green Study (VERIFIED! East of Living Room, connected to South Balcony!) : x=910..1150 (3.0m), y=486..798 (3.9m) -->
+        <g class="room-hit" data-room="se_study" onclick="selectRoom('se_study')">
+          <rect class="room-bg" x="910" y="486" width="240" height="312" fill="#e2efe4" />
+          <text x="1030" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#276238">东南次卧（绿墙书房）</text>
+          <text x="1030" y="534" text-anchor="middle" font-size="12" fill="#4f7d5b">约 3.0m × 3.9m · 连着南阳台</text>
+
+          <!-- Guqin on North/East green wall -->
+          <rect x="944" y="556" width="28" height="84" rx="5" fill="#825230" stroke="#553219" stroke-width="1.5"/>
+          <text x="958" y="601" text-anchor="middle" font-size="11" font-weight="600" fill="#fff" transform="rotate(-90 958 601)">古琴</text>
+
+          <!-- Dragon ornament (current only -> removed in optimized!) -->
+          <g class="curr-only">
+            <rect x="992" y="556" width="54" height="54" rx="8" fill="#e67e22" opacity="0.28" stroke="#c96a16" stroke-width="1.8"/>
+            <text x="1019" y="587" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9c4d08">龙挂件</text>
+          </g>
+
+          <!-- Study Desk on East wall -->
+          <rect x="1068" y="574" width="66" height="144" rx="6" fill="#d6b28a" stroke="#87623c" stroke-width="2"/>
+          <text x="1101" y="650" text-anchor="middle" font-size="13" font-weight="700" fill="#553719">书桌</text>
+
+          <!-- Opt badge ② -->
+          <g class="opt-only">
+            <rect x="926" y="732" width="208" height="46" rx="8" fill="#c96a16"/>
+            <text x="1030" y="751" text-anchor="middle" font-size="11.5" font-weight="600" fill="#fff">② 先收起龙形挂件</text>
+            <text x="1030" y="769" text-anchor="middle" font-size="11" fill="#fff5eb">藤编门常闭合/内侧加素色布帘</text>
+          </g>
+        </g>
+
+        <!-- 11. Double-Bay South Balcony (Spans Living Room + SE Green Study!! VERIFIED!) : x=590..1150 (7.0m), y=798..918 (1.5m) -->
+        <g class="room-hit" data-room="balcony" onclick="selectRoom('balcony')">
+          <rect class="room-bg" x="590" y="798" width="560" height="120" fill="#e7f3f7" />
+          <text x="870" y="848" text-anchor="middle" font-size="17" font-weight="700" fill="#21618c">双开间南阳台（连客厅 + 东南次卧 · 约 7.0m × 1.5m）</text>
+          <text x="870" y="874" text-anchor="middle" font-size="12.5" fill="#467c9e">客厅侧为拱形阳台门（柔化尖角） · 白天常拉白纱帘柔化南北穿堂风</text>
+          <!-- Arched balcony doorway indicator -->
+          <line x1="635" y1="798" x2="865" y2="798" stroke="#2471a3" stroke-width="8" stroke-dasharray="10 4"/>
+          <line x1="945" y1="798" x2="1115" y2="798" stroke="#2471a3" stroke-width="6" stroke-dasharray="8 4"/>
+        </g>
+
+        <!-- ================= WALLS & WINDOWS ================= -->
+        <g fill="none" stroke="#2c3e50" stroke-width="6" stroke-linejoin="round">
+          <!-- Outer walls -->
+          <path d="M 70 70 L 350 70 L 350 310 L 590 310 L 590 70 L 1150 70 L 1150 798 L 590 798 L 590 830 L 70 830 Z" />
+          <!-- Inner dividers -->
+          <line x1="70" y1="310" x2="350" y2="310"/>
+          <line x1="70" y1="486" x2="590" y2="486"/>
+          <line x1="350" y1="310" x2="350" y2="830"/>
+          <line x1="590" y1="486" x2="590" y2="830"/>
+          <line x1="910" y1="70" x2="910" y2="530"/>
+          <line x1="910" y1="758" x2="910" y2="798"/>
+          <line x1="910" y1="310" x2="1150" y2="310"/>
+          <line x1="910" y1="486" x2="1150" y2="486"/>
+        </g>
+        <!-- Balcony glass railing -->
+        <rect x="590" y="798" width="560" height="120" fill="none" stroke="#3b7a9e" stroke-width="4"/>
+
+        <!-- Windows (bright blue segments) -->
+        <g stroke="#3498db" stroke-width="7">
+          <line x1="130" y1="70" x2="290" y2="70"/>     <!-- NW Bed N -->
+          <line x1="965" y1="70" x2="1095" y2="70"/>   <!-- Kitchen N -->
+          <line x1="1150" y1="355" x2="1150" y2="440"/><!-- Guest Bath E -->
+          <line x1="110" y1="830" x2="310" y2="830"/>  <!-- Master Bed S -->
+          <line x1="395" y1="830" x2="545" y2="830"/>  <!-- South Bed S -->
+          <line x1="620" y1="918" x2="1120" y2="918"/> <!-- Balcony S -->
+        </g>
+
+        <!-- Scale bar bottom-left -->
+        <g transform="translate(80, 938)">
+          <line x1="0" y1="10" x2="160" y2="10" stroke="#2c3e50" stroke-width="2.5"/>
+          <line x1="0" y1="4" x2="0" y2="16" stroke="#2c3e50" stroke-width="2.5"/>
+          <line x1="80" y1="6" x2="80" y2="14" stroke="#2c3e50" stroke-width="2"/>
+          <line x1="160" y1="4" x2="160" y2="16" stroke="#2c3e50" stroke-width="2.5"/>
+          <text x="0" y="30" font-size="11.5" fill="#55606c">0m</text>
+          <text x="72" y="30" font-size="11.5" fill="#55606c">1m</text>
+          <text x="150" y="30" font-size="11.5" fill="#55606c">2m（1格=1m×1m）</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="pill-list" id="room-pills">
+      <button class="pill active" onclick="selectRoom('master_bed')">主卧（核心）</button>
+      <button class="pill" onclick="selectRoom('foyer_dining')">玄关与餐厅</button>
+      <button class="pill" onclick="selectRoom('living')">客厅</button>
+      <button class="pill" onclick="selectRoom('se_study')">东南书房（绿墙）</button>
+      <button class="pill" onclick="selectRoom('balcony')">双开间南阳台</button>
+      <button class="pill" onclick="selectRoom('master_bath')">主卫</button>
+      <button class="pill" onclick="selectRoom('south_bed')">南次卧（未实拍）</button>
+    </div>
+  </div>
+
+  <!-- Dynamic Detail Panel -->
+  <div class="detail-panel" id="detail-panel"></div>
+
+  <!-- Practical Guides Grid -->
+  <div class="grid-2">
+    <div class="info-card">
+      <h2>🎋 富贵竹能放玄关吗？（+ 绿植宠物安全）</h2>
+      <ul>
+        <li><strong>可以放，而且很耐阴</strong>：富贵竹非常适合背光玄关，寓意也温润吉利（步步高升）。</li>
+        <li><strong>唯一要注意：放高处防小柴犬啃咬</strong>：富贵竹对狗狗有<strong>轻度毒性</strong>（误嚼可能引起呕吐/流口水）。所以<strong>不要放在地上小推车的位置</strong>，建议放在<strong>白色玄关柜中间台面</strong>或<strong>薄荷绿餐边柜靠右端（现有蝴蝶兰旁）</strong>，水培每周换一次清水，保持枝叶鲜绿即可。</li>
+        <li><strong>如果玄关小推车位要放落地盆栽</strong>：优先选耐阴且<strong>对狗狗完全无毒</strong>的<strong>一叶兰（蜘蛛抱蛋）、袖珍椰子、夏威夷竹、圆叶竹芋</strong>；避开绿萝、橡皮树、龟背竹、虎皮兰、金钱树。</li>
+      </ul>
+    </div>
+
+    <div class="info-card">
+      <h2>📐 目前待确认 / 未实拍区域（随时可补全）</h2>
+      <ul>
+        <li><strong>精确墙体尺寸</strong>：目前按绿城观澜逸品 134.86㎡ 四开间朝南标准开间/进深（总宽约 13.5m × 深 10.6m，图中每格 = 1m×1m）等比绘制；如果你手头有量房尺寸，发给我即可直接更新成毫米级。</li>
+        <li><strong>未实拍的 4 个区域</strong>（图中浅灰底）：<strong>南次卧</strong>（客厅西侧）、<strong>北次卧</strong>（西北）、<strong>主卫/客卫内部</strong>、<strong>厨房内部</strong>，仅作标准格局示意，未臆测家具。</li>
+        <li><strong>已 100% 对齐的实拍区</strong>：西南主卧、客厅（东墙沙发+藤编门、西墙电视+书柜）、东南绿墙书房、双开间南阳台（连客厅+东南次卧）、北玄关与餐厅。</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="foot-note">备孕期温馨提示：居家调整重在安心、舒适、安全与好睡眠，配合规律作息与科学产检，祝早日接好孕 🌿</p>
+</div>
+
+<script>
+const ROOMS = {
+  master_bed: {
+    title: "主卧（西南 · 保胎安神核心）",
+    verified: true,
+    items: [
+      "<strong>底子很好</strong>：床头靠西侧实墙（有靠山）、波浪木床头圆润无尖角、无横梁压床、南向大窗采光充足。",
+      "<strong>梳妆台圆镜（最优先）</strong>：西墙靠窗梳妆台的圆镜斜对着床面，睡前盖一块素色软布或转朝墙面，避免起夜受惊。",
+      "<strong>夜拉窗帘 + 增暖色</strong>：天黑后拉好窗帘避开黑玻璃倒影；目前蓝墙+蓝帘+蓝床品偏冷，换一套<strong>米白/浅杏/淡暖黄纯棉床品</strong>再加盏暖黄光小夜灯，卧室气场会温润很多。",
+      "<strong>理顺起夜动线</strong>：床尾藤编长凳往东微挪留宽过道，地面体重秤收齐，门口衣架定期精简；小柴犬按时驱虫安心陪伴即可。"
+    ]
+  },
+  foyer_dining: {
+    title: "玄关 & 餐厅（北侧入户区）",
+    verified: true,
+    items: [
+      "<strong>拐角玄关很加分</strong>：入户门在西侧、正对白色玄关柜，侧墙竖镜不冲大门，不算严重的直冲穿堂煞。",
+      "<strong>富贵竹放哪最合适</strong>：富贵竹非常耐阴，但对狗狗有轻度毒性，建议放在<strong>玄关柜中台</strong>或<strong>薄荷绿餐边柜靠右端（蝴蝶兰旁）</strong>，避开小柴犬啃咬。",
+      "<strong>东侧小推车位（背光）</strong>：如果要放落地盆栽，移开小推车放耐阴且对狗无毒的<strong>一叶兰 / 袖珍椰子 / 圆叶竹芋</strong>；若光线太弱，直接保持干净通畅、用餐边柜上的蝴蝶兰/富贵竹提生机就够了。",
+      "<strong>安全小提醒</strong>：木衣架最顶部那盆文竹放得偏高且无挡边，建议移到台面低处防拿外套时碰落。"
+    ]
+  },
+  living: {
+    title: "客厅（中偏东 · 约 4.0m × 3.9m）",
+    verified: true,
+    items: [
+      "<strong>已按实际方向校正</strong>：东墙为客厅沙发（背靠藤编推拉门连着东南书房），西墙为移动电视架与白色书柜，南侧为拱形阳台门。",
+      "<strong>稳住沙发靠山</strong>：沙发背后的藤编推拉门日常保持闭合，条件允许可在书房一侧加一层素色亚麻帘，坐着会更踏实。",
+      "<strong>居家防滑防碰</strong>：把移动电视架底部的滑轮锁死；电视旁地上的玻璃水培瓶挪到不易碰到的地方；备孕及以后孕期尽量少坐客厅中间带滑轮的转椅。"
+    ]
+  },
+  se_study: {
+    title: "东南次卧（绿墙书房 · 约 3.0m × 3.9m）",
+    verified: true,
+    items: [
+      "<strong>已按实际位置校正</strong>：位于客厅东侧，西边通过藤编推拉门与客厅沙发相连，南边连着双开间南阳台的东半段。",
+      "<strong>先收起立体龙形挂件</strong>：古琴很雅致可以保留，绿墙上的立体龙形挂件在传统安胎讲究里偏刚猛带锐气，建议备孕和孕期先收起来，留白或换柔和的植物画。",
+      "<strong>保持生机温润</strong>：东南方五行属木，配合你家这面柔和的鼠尾草绿墙本来就很有生发之气，收掉尖锐/刚猛摆件就很舒服。"
+    ]
+  },
+  balcony: {
+    title: "双开间南阳台（连客厅 + 东南次卧 · 约 7.0m × 1.5m）",
+    verified: true,
+    items: [
+      "<strong>已校正连接关系</strong>：双开间南阳台横跨客厅与东南次卧，采光面非常舒展。",
+      "<strong>拱形门很加分</strong>：客厅通往阳台的拱形门造型圆润柔和，天然化尖角。",
+      "<strong>白纱帘柔化气流</strong>：白天常拉上白纱帘，既保留充足阳光，又能把南北直通的急风柔化下来，春秋冬也不易着凉。"
+    ]
+  },
+  master_bath: {
+    title: "主卫 + 衣帽间（西南主卧北侧）",
+    verified: false,
+    items: [
+      "主卧套房带独立卫生间，最容易忽略的是潮气和异味往床铺方向渗透。",
+      "养成<strong>主卫门随手关紧、马桶不用时盖上盖子、洗完澡多开会儿换气扇</strong>的习惯即可（传统叫锁秽气，科学上也是防潮防菌）。"
+    ]
+  },
+  south_bed: {
+    title: "南次卧（客厅西侧 · 未实拍）",
+    verified: false,
+    items: [
+      "位于客厅西侧（移动电视架与白色书柜背后），面积约 3.0m × 4.3m，带独立南窗。",
+      "因为暂未拍照片，目前按标准格局留白示意；未来如果打算布置成<strong>儿童房/婴儿房</strong>，备孕期保持干净通风、少堆杂物就很好，之后拍给我可以再细看。"
+    ]
+  }
+};
+
+function selectRoom(id) {
+  const data = ROOMS[id] || ROOMS.master_bed;
+  document.querySelectorAll('.room-hit').forEach(el => {
+    el.classList.toggle('selected', el.dataset.room === id);
+  });
+  document.querySelectorAll('.pill').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('onclick').includes("'" + id + "'"));
+  });
+  const panel = document.getElementById('detail-panel');
+  panel.innerHTML = `
+    <div class="detail-head">
+      <h3 class="detail-title">${data.title}</h3>
+      <span class="tag ${data.verified ? 'tag-verified' : 'tag-unseen'}">${data.verified ? '已按实拍校正' : '未实拍 · 标准示意'}</span>
+    </div>
+    <div class="detail-body">
+      <ul>${data.items.map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>
+  `;
+}
+
+function setMode(mode) {
+  document.body.className = 'mode-' + mode;
+  document.getElementById('btn-opt').classList.toggle('active', mode === 'optimized');
+  document.getElementById('btn-curr').classList.toggle('active', mode === 'current');
+}
+
+selectRoom('master_bed');
+</script>
+</body>
+</html>

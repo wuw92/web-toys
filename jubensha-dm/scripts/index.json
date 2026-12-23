@@ -1,0 +1,44 @@
+{
+  "scripts": [
+    {
+      "id": "ai-summit",
+      "file": "scripts/ai-summit.json",
+      "title": "《奇点之夜：AI 峰会失窃案》",
+      "subtitle": "百亿估值、万卡算力与一只不翼而飞的基座权重冷钱包",
+      "duration": "3–3.5 小时",
+      "playerRange": {
+        "min": 6,
+        "max": 12,
+        "recommended": 11
+      },
+      "tags": [
+        "欢乐阵营",
+        "轻推理",
+        "机制博弈",
+        "无性别限制"
+      ],
+      "badge": "科技职场 · 欢乐阵营",
+      "accent": "#00d4aa"
+    },
+    {
+      "id": "republic-manor",
+      "file": "scripts/republic-manor.json",
+      "title": "《姑苏夜宴：沈园遗嘱失窃案》",
+      "subtitle": "三百万银圆遗产、一纸不翼而飞的遗嘱，与满堂各怀鬼胎的体面人",
+      "duration": "3–3.5 小时",
+      "playerRange": {
+        "min": 6,
+        "max": 12,
+        "recommended": 11
+      },
+      "tags": [
+        "欢乐阵营",
+        "轻推理",
+        "机制博弈",
+        "无性别限制"
+      ],
+      "badge": "民国豪门 · 欢乐阵营",
+      "accent": "#d4a853"
+    }
+  ]
+}
